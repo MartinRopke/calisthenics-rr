@@ -2,13 +2,13 @@
    Execution cues paraphrased from the wiki pages; muscles are general information. */
 
 export const WIKI_BASE = 'https://www.reddit.com/r/bodyweightfitness/wiki/exercises/';
-export function ytUrl(q) {
+export const ytUrl = (q) => {
   return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
-}
+};
 
 /* Rep ranges: strength 5 to 8, core 8 to 12, holds 10 to 30 s. */
-function mk(id, name, kind, opts) {
-  opts = opts || {};
+const mk = (id, name, kind, options) => {
+  const opts = options || {};
   const core = !!opts.core;
   const lvl = {
     id: id,
@@ -26,7 +26,7 @@ function mk(id, name, kind, opts) {
     step: kind === 'hold' ? 5 : 1,
   };
   return lvl;
-}
+};
 
 export const SLOTS = {
   pullup: {

@@ -5,30 +5,30 @@ import * as D from './data.js';
 /* Countdown before the second side of a one-sided hold, to change position. */
 export const SIDE_SWITCH_SECS = 15;
 
-function pad2(n) {
+const pad2 = (n) => {
   return n < 10 ? '0' + n : '' + n;
-}
-export function isoDate(d) {
-  d = d || new Date();
+};
+export const isoDate = (date) => {
+  const d = date || new Date();
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-}
-function parseISO(s) {
+};
+const parseISO = (s) => {
   const p = s.split('-');
   return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
-}
-function dayDiff(a, b) {
+};
+const dayDiff = (a, b) => {
   return Math.round((parseISO(a) - parseISO(b)) / 86400000);
-}
-function weekStartISO(s) {
+};
+const weekStartISO = (s) => {
   const d = parseISO(s);
   const dow = (d.getUTCDay() + 6) % 7; /* Monday = 0 */
   d.setUTCDate(d.getUTCDate() - dow);
   return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
-}
+};
 
-export function defaultState() {
+export const defaultState = () => {
   const levels = {};
-  Object.keys(D.LADDERS).forEach(function (slot) {
+  Object.keys(D.LADDERS).forEach((slot) => {
     levels[slot] = { path: D.LADDERS[slot].defaultPath, idx: D.START_LEVELS[slot] || 0 };
   });
   return {
@@ -37,26 +37,26 @@ export function defaultState() {
     levels: levels,
     sessions: [],
   };
-}
+};
 
-export function ladderOf(state, slot) {
+export const ladderOf = (state, slot) => {
   const L = state.levels[slot];
   const path = D.LADDERS[slot].paths[L.path] || D.LADDERS[slot].paths[D.LADDERS[slot].defaultPath];
   return path.levels;
-}
-export function currentLevel(state, slot) {
+};
+export const currentLevel = (state, slot) => {
   const lad = ladderOf(state, slot);
   const idx = Math.max(0, Math.min(lad.length - 1, state.levels[slot].idx));
   return lad[idx];
-}
-export function isActive(state, slot) {
+};
+export const isActive = (state, slot) => {
   if (D.SLOTS[slot].needsBar && !state.settings.hasBar) return false;
   if (D.SLOTS[slot].needsDip && !state.settings.hasDip) return false;
   return true;
-}
+};
 
 /* Last session in which this exercise was done at this level, with at least one set. */
-function lastEntry(state, slot, levelId) {
+const lastEntry = (state, slot, levelId) => {
   let best = null;
   for (let i = 0; i < state.sessions.length; i++) {
     const e = state.sessions[i].entries && state.sessions[i].entries[slot];
@@ -65,18 +65,18 @@ function lastEntry(state, slot, levelId) {
       best = { date: state.sessions[i].date, entry: e };
   }
   return best;
-}
+};
 
-function clamp(x, lo, hi) {
+const clamp = (x, lo, hi) => {
   return Math.max(lo, Math.min(hi, x));
-}
+};
 
 /* Target for each of the 3 sets.
    First time at the level: everything at the minimum. After that the next target depends only on the previous
    targets and on whether they were all hit: if so, each goes up one step (1 rep, or 5 s for holds), capped at the
    top of the range; otherwise the same targets repeat. Doing more or less than a target never changes its value.
    Old entries saved without targets fall back to what was done. */
-export function targetsFor(level, last) {
+export const targetsFor = (level, last) => {
   const n = 3,
     out = [];
   let i;
@@ -95,65 +95,65 @@ export function targetsFor(level, last) {
     out.push(clamp(clean ? base + level.step : base, level.lo, level.hi));
   }
   return out;
-}
+};
 
 /* What to store for one set. The workout only asks "did you hit the target?", so a hit stores the target and a
    miss stores one step below it, which keeps `sets` numeric for the history and for the "all targets hit" check. */
-export function setResult(level, target, hit) {
+export const setResult = (level, target, hit) => {
   return hit ? target : Math.max(0, target - level.step);
-}
+};
 
-export function prescribe(state, slot) {
+export const prescribe = (state, slot) => {
   const level = currentLevel(state, slot);
   const last = lastEntry(state, slot, level.id);
   return { slot: slot, level: level, targets: targetsFor(level, last), first: !last, last: last };
-}
+};
 
-function mastered(level, sets) {
+const mastered = (level, sets) => {
   if (!sets || sets.length < 3) return false;
   for (let i = 0; i < sets.length; i++) if (sets[i] < level.hi) return false;
   return true;
-}
+};
 
 /* Workout steps: the warmup is left out. Each group alternates its exercises, set by set. */
-export function buildSteps(state) {
+export const buildSteps = (state) => {
   const steps = [];
-  function group(slots, kind) {
-    const act = slots.filter(function (s) {
+  const group = (slots, kind) => {
+    const act = slots.filter((s) => {
       return isActive(state, s);
     });
     for (let set = 1; set <= 3; set++)
-      act.forEach(function (s) {
+      act.forEach((s) => {
         steps.push({ slot: s, set: set, group: kind });
       });
-  }
-  D.PAIRS.forEach(function (p, i) {
+  };
+  D.PAIRS.forEach((p, i) => {
     group(p, 'p' + (i + 1));
   });
   group(D.CORE, 'core');
   return steps;
-}
+};
 
-export function restSeconds(state, slot) {
+export const restSeconds = (state, slot) => {
   return D.SLOTS[slot].core ? state.settings.restCore : state.settings.restMain;
-}
+};
 
-export function warmupItems(state) {
+export const warmupItems = (state) => {
   const alt = (state.settings && state.settings.warmAlt) || {};
-  const items = D.WARMUP.map(function (w) {
-    const a = (w.alts || []).filter(function (x) {
+  const items = D.WARMUP.map((w) => {
+    const a = (w.alts || []).filter((x) => {
       return x.id === alt[w.id];
     })[0];
     if (!a) return w;
     const y = {};
-    Object.keys(a).forEach(function (k) {
+    Object.keys(a).forEach((k) => {
       y[k] = a[k];
     });
     y.base = w.id;
     y.fromGuide = false;
     return y;
   });
-  D.WARMUP_EXTRAS.forEach(function (x) {
+  D.WARMUP_EXTRAS.forEach((x) => {
     if (!(isActive(state, x.slot) && state.levels[x.slot].idx >= x.minIdx)) return;
     if (!x.prevLevel) {
       items.push(x);
@@ -162,7 +162,7 @@ export function warmupItems(state) {
     const p = ladderOf(state, x.slot)[state.levels[x.slot].idx - 1];
     if (!p) return;
     const y = {};
-    Object.keys(x).forEach(function (k) {
+    Object.keys(x).forEach((k) => {
       y[k] = x[k];
     });
     y.name = p.name;
@@ -171,11 +171,11 @@ export function warmupItems(state) {
     items.push(y);
   });
   return items;
-}
+};
 
 /* Finishes the workout without touching the state. Returns the session (null when no set was logged), the
    levels after any promotion and the promotions. W.logged[slot] = { levelId, sets, targets }. */
-export function finishWorkout(state, W, date, durationSec) {
+export const finishWorkout = (state, W, date, durationSec) => {
   const entries = {},
     promotions = [],
     levels = {};
@@ -212,27 +212,27 @@ export function finishWorkout(state, W, date, durationSec) {
       }
     : null;
   return { session, levels, promotions };
-}
+};
 
 /* Sessions in date order, then by id. Sorts in place and returns the array. */
-export function sortSessions(sessions) {
+export const sortSessions = (sessions) => {
   return sessions.sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1
   );
-}
+};
 
 /* The state after a finished workout: the session added in date order and the promotions applied. Only the
    promoted exercises take the result's level, so a level changed after the workout started is kept. */
-export function applyFinish(state, result) {
+export const applyFinish = (state, result) => {
   const sessions = result.session
     ? state.sessions.concat([result.session])
     : state.sessions.slice();
   const levels = { ...state.levels };
   for (const p of result.promotions || []) levels[p.slot] = result.levels[p.slot];
   return { ...state, levels, sessions: sortSessions(sessions) };
-}
+};
 
-export function weeklyCounts(sessions, nWeeks, todayStr) {
+export const weeklyCounts = (sessions, nWeeks, todayStr) => {
   const start = weekStartISO(todayStr);
   const weeks = [];
   for (let i = nWeeks - 1; i >= 0; i--) {
@@ -243,17 +243,17 @@ export function weeklyCounts(sessions, nWeeks, todayStr) {
       n: 0,
     });
   }
-  sessions.forEach(function (s) {
+  sessions.forEach((s) => {
     const ws = weekStartISO(s.date);
     for (let j = 0; j < weeks.length; j++) if (weeks[j].start === ws) weeks[j].n++;
   });
   return weeks;
-}
+};
 
 /* Metric series per session for an exercise: total reps or seconds. */
 /* Last `nWeeks` weeks, oldest first, each with its 7 days (Monday to Sunday). A day counts once however many
    workouts it had. `goalMet` is true at `goal` workout days in the week. */
-export function weekCalendar(sessions, nWeeks, todayStr, goal) {
+export const weekCalendar = (sessions, nWeeks, todayStr, goal) => {
   const trained = new Set(sessions.map((s) => s.date));
   const thisWeek = weekStartISO(todayStr);
   return weeklyCounts([], nWeeks, todayStr).map((w) => {
@@ -272,26 +272,26 @@ export function weekCalendar(sessions, nWeeks, todayStr, goal) {
     const n = days.filter((d) => d.trained).length;
     return { start: w.start, days: days, n: n, goalMet: n >= goal, current: w.start === thisWeek };
   });
-}
+};
 
 /* Weeks in a row that met the goal, counted back from the latest. The current week never breaks the streak
    while it is unfinished, and adds to it once it meets the goal. */
-export function weekStreak(weeks) {
+export const weekStreak = (weeks) => {
   let streak = 0;
   for (let i = weeks.length - 1; i >= 0; i--) {
     if (weeks[i].goalMet) streak++;
     else if (!weeks[i].current) break;
   }
   return streak;
-}
+};
 
-export function seriesFor(state, slot) {
+export const seriesFor = (state, slot) => {
   const out = [];
-  state.sessions.forEach(function (s) {
+  state.sessions.forEach((s) => {
     const e = s.entries && s.entries[slot];
     if (!e || !e.sets || !e.sets.length) return;
     let tot = 0;
-    e.sets.forEach(function (x) {
+    e.sets.forEach((x) => {
       tot += x;
     });
     out.push({
@@ -305,12 +305,12 @@ export function seriesFor(state, slot) {
     });
   });
   return out;
-}
+};
 
 /* Day hint: follows Mon, Wed and Fri, with at least one day between workouts. */
-export function scheduleHint(sessions, todayStr) {
+export const scheduleHint = (sessions, todayStr) => {
   let last = null;
-  sessions.forEach(function (s) {
+  sessions.forEach((s) => {
     if (!last || s.date > last) last = s.date;
   });
   const dow = (parseISO(todayStr).getUTCDay() + 6) % 7; /* seg = 0 */
@@ -327,33 +327,33 @@ export function scheduleHint(sessions, todayStr) {
     kind: 'off',
     text: 'Today is a skill, mobility or rest day. You can still train if you want.',
   };
-}
+};
 
 /* Upcoming workouts (Monday, Wednesday and Friday) if you hit all targets. Simulates on a copy of the state, without touching the real one.
    If today is a workout day and it is not done yet, it is simulated first and does not appear in the list (it is already in "Today's workout"). */
-export function projectWorkouts(state, todayStr, count) {
+export const projectWorkouts = (state, todayStr, count) => {
   const st = JSON.parse(JSON.stringify(state)),
     out = [];
   let day = todayStr,
     guard = 0,
     k = 0;
-  const doneToday = st.sessions.some(function (x) {
+  const doneToday = st.sessions.some((x) => {
     return x.date === todayStr;
   });
-  function dow(d) {
+  const dow = (d) => {
     return (parseISO(d).getUTCDay() + 6) % 7;
-  }
-  function nextDay(d) {
+  };
+  const nextDay = (d) => {
     const p = parseISO(d);
     p.setUTCDate(p.getUTCDate() + 1);
     return p.getUTCFullYear() + '-' + pad2(p.getUTCMonth() + 1) + '-' + pad2(p.getUTCDate());
-  }
+  };
   const todayPlanned = !doneToday && dow(todayStr) % 2 === 0 && dow(todayStr) <= 4;
   /* What the workout before looked like, per exercise. Each projected item is compared with it. */
   let before = {};
-  D.SLOT_ORDER.filter(function (sl) {
+  D.SLOT_ORDER.filter((sl) => {
     return isActive(st, sl);
-  }).forEach(function (sl) {
+  }).forEach((sl) => {
     const p = prescribe(st, sl);
     before[sl] = { levelId: p.level.id, name: p.level.name, targets: p.targets.slice() };
   });
@@ -364,9 +364,9 @@ export function projectWorkouts(state, todayStr, count) {
         const items = [],
           logged = {},
           warm = warmupItems(st);
-        D.SLOT_ORDER.filter(function (sl) {
+        D.SLOT_ORDER.filter((sl) => {
           return isActive(st, sl);
-        }).forEach(function (sl) {
+        }).forEach((sl) => {
           const p = prescribe(st, sl);
           logged[sl] = { levelId: p.level.id, sets: p.targets.slice(), targets: p.targets.slice() };
           items.push({
@@ -379,7 +379,7 @@ export function projectWorkouts(state, todayStr, count) {
           });
         });
         const now = {};
-        items.forEach(function (it) {
+        items.forEach((it) => {
           const pv = before[it.slot];
           it.prev = pv ? { name: pv.name, targets: pv.targets.slice() } : null;
           it.change = !pv
@@ -394,8 +394,8 @@ export function projectWorkouts(state, todayStr, count) {
         before = now;
         const r = finishWorkout(st, { startedAt: ++k, logged: logged }, day, 0);
         Object.assign(st, applyFinish(st, r));
-        r.promotions.forEach(function (pr) {
-          items.forEach(function (it) {
+        r.promotions.forEach((pr) => {
+          items.forEach((it) => {
             if (it.slot === pr.slot) it.promotedTo = pr.to;
           });
         });
@@ -405,9 +405,9 @@ export function projectWorkouts(state, todayStr, count) {
     day = nextDay(day);
   }
   return out;
-}
+};
 
-export function sessionSummaryText(entry) {
+export const sessionSummaryText = (entry) => {
   const unit = entry.kind === 'hold' ? ' s' : '';
   return entry.sets.join(' · ') + unit;
-}
+};

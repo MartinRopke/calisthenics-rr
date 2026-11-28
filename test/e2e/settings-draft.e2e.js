@@ -17,7 +17,7 @@ describe('settings, draft and backup', () => {
     await server?.stop();
   });
 
-  async function newPage({ nodb = false, dark = false } = {}) {
+  const newPage = async ({ nodb = false, dark = false } = {}) => {
     const ctx = await newMobileContext(browser, { colorScheme: dark ? 'dark' : 'light' });
     if (nodb) {
       // no server state: the app falls back to localStorage
@@ -29,7 +29,7 @@ describe('settings, draft and backup', () => {
     await pg.goto(server.url);
     await pg.waitForTimeout(500);
     return { ctx, pg };
-  }
+  };
 
   it('1) with bar: pull-up, timed hold, skip, leave and continue', async () => {
     const { ctx, pg } = await newPage();

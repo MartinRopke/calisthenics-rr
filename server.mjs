@@ -32,7 +32,7 @@ const TYPES = {
 };
 
 // Maps a URL path to a file inside src/, or returns null when there is none to serve.
-function staticFile(urlPath) {
+const staticFile = (urlPath) => {
   let rel;
   try {
     rel = decodeURIComponent(urlPath);
@@ -46,7 +46,7 @@ function staticFile(urlPath) {
   const type = TYPES[extname(file)];
   if (!type || !existsSync(file) || !statSync(file).isFile()) return null;
   return [file, type];
-}
+};
 
 const send = (res, code, type, body) => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });

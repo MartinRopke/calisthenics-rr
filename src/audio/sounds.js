@@ -21,11 +21,11 @@ const CUES = {
   },
 };
 
-export function createSounds({ AudioContextClass, vibrate } = {}) {
+export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
   let ctx = null;
   let busyUntil = 0;
 
-  function wake() {
+  const wake = () => {
     if (!AudioContextClass) return null;
     try {
       if (!ctx || ctx.state === 'closed') ctx = new AudioContextClass();
@@ -37,9 +37,9 @@ export function createSounds({ AudioContextClass, vibrate } = {}) {
       /* sound is optional: a failure here must never break the workout */
     }
     return ctx;
-  }
+  };
 
-  function tone(c, at, [freq, t, dur, vol]) {
+  const tone = (c, at, [freq, t, dur, vol]) => {
     const o = c.createOscillator(),
       g = c.createGain(),
       start = at + t;
@@ -51,9 +51,9 @@ export function createSounds({ AudioContextClass, vibrate } = {}) {
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     o.start(start);
     o.stop(start + dur + 0.02);
-  }
+  };
 
-  function play(name) {
+  const play = (name) => {
     const cue = CUES[name];
     if (!cue) return;
     if (cue.vibrate && vibrate) {
@@ -78,7 +78,7 @@ export function createSounds({ AudioContextClass, vibrate } = {}) {
     } catch {
       /* optional feature, ignoring failure is fine */
     }
-  }
+  };
 
   return { play, wake, state: () => (ctx ? ctx.state : null) };
-}
+};

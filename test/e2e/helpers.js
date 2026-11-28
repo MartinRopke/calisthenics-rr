@@ -14,7 +14,7 @@ const SHOTS = join(ROOT, 'shots');
 // Console errors that are noise: blocked network calls in sandboxes and Chromium internals.
 const IGNORED_CONSOLE = ['ERR_TUNNEL', 'ERR_NAME', 'ERR_INTERNET', 'compute-pressure'];
 
-function freePort() {
+const freePort = () => {
   return new Promise((resolve, reject) => {
     const s = createServer();
     s.on('error', reject);
@@ -23,12 +23,12 @@ function freePort() {
       s.close(() => resolve(port));
     });
   });
-}
+};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Start a fresh server (empty history, nothing written to data/). Returns { url, stop }. */
-export async function startServer() {
+export const startServer = async () => {
   const port = await freePort();
   const dataDir = mkdtempSync(join(tmpdir(), 'rr-e2e-'));
   const proc = spawn('node', ['server.mjs'], {
@@ -58,14 +58,14 @@ export async function startServer() {
     throw new Error('server did not start');
   }
   return { url, stop };
-}
+};
 
-export function launchBrowser() {
+export const launchBrowser = () => {
   return chromium.launch();
-}
+};
 
 /** A mobile-sized context (390 x 844, touch). */
-export function newMobileContext(browser, options = {}) {
+export const newMobileContext = (browser, options = {}) => {
   return browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -73,10 +73,10 @@ export function newMobileContext(browser, options = {}) {
     hasTouch: true,
     ...options,
   });
-}
+};
 
 /** Record page errors and console errors on `page` into `errors`. `extraIgnore` lists more text to ignore. */
-export function collectErrors(page, errors, extraIgnore = []) {
+export const collectErrors = (page, errors, extraIgnore = []) => {
   const ignored = [...IGNORED_CONSOLE, ...extraIgnore];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e));
   page.on('console', (m) => {
@@ -84,10 +84,10 @@ export function collectErrors(page, errors, extraIgnore = []) {
       errors.push('console.' + m.type() + ': ' + m.text());
     }
   });
-}
+};
 
 /** Save a screenshot as shots/<name>.png. */
-export function shot(page, name, options = {}) {
+export const shot = (page, name, options = {}) => {
   mkdirSync(SHOTS, { recursive: true });
   return page.screenshot({ path: join(SHOTS, name + '.png'), ...options });
-}
+};
