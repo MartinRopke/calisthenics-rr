@@ -1,5 +1,3 @@
-// Shared setup for the e2e tests: start server.mjs on a free port with a temp data dir,
-// launch Chromium, and collect page errors.
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -11,7 +9,7 @@ import { chromium } from 'playwright';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SHOTS = join(ROOT, 'shots');
 
-// Console errors that are noise: blocked network calls in sandboxes and Chromium internals.
+// WHY: these console errors are noise: blocked network calls in sandboxes and Chromium internals.
 const IGNORED_CONSOLE = ['ERR_TUNNEL', 'ERR_NAME', 'ERR_INTERNET', 'compute-pressure'];
 
 const freePort = () => {
@@ -27,7 +25,6 @@ const freePort = () => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Start a fresh server (empty history, nothing written to data/). Returns { url, stop }. */
 export const startServer = async () => {
   const port = await freePort();
   const dataDir = mkdtempSync(join(tmpdir(), 'rr-e2e-'));
@@ -64,7 +61,6 @@ export const launchBrowser = () => {
   return chromium.launch();
 };
 
-/** A mobile-sized context (390 x 844, touch). */
 export const newMobileContext = (browser, options = {}) => {
   return browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -75,7 +71,6 @@ export const newMobileContext = (browser, options = {}) => {
   });
 };
 
-/** Record page errors and console errors on `page` into `errors`. `extraIgnore` lists more text to ignore. */
 export const collectErrors = (page, errors, extraIgnore = []) => {
   const ignored = [...IGNORED_CONSOLE, ...extraIgnore];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e));
@@ -86,7 +81,6 @@ export const collectErrors = (page, errors, extraIgnore = []) => {
   });
 };
 
-/** Save a screenshot as shots/<name>.png. */
 export const shot = (page, name, options = {}) => {
   mkdirSync(SHOTS, { recursive: true });
   return page.screenshot({ path: join(SHOTS, name + '.png'), ...options });

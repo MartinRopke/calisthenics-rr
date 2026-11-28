@@ -1,12 +1,9 @@
-/* Sound module: plays the workout's sound cues ('tick', 'go', 'chime') behind one call per sound.
-   It keeps one AudioContext alive across screen locks: iOS leaves the context "interrupted" (or even "closed")
-   after the screen locks, so anything that is not "running" is resumed, and a closed one is replaced.
-   Sounds share one queue so chimes never overlap, but a countdown beep (tick, go) has to be heard exactly when
-   the number changes, so it never waits. AudioContextClass and vibrate are injected so tests can fake them. */
+// WHY: iOS leaves the AudioContext "interrupted" or even "closed" after the screen locks, so wake()
+// resumes any context that is not running and replaces a closed one. Chimes share one queue so they never
+// overlap, but a countdown beep (tick, go) must sound exactly when the number changes, so it never waits.
 const MAX_WAIT = 1.2;
 const GAP = 0.04;
 
-/* Each cue: its length in the queue, whether it plays on time, and its tones [freq, start, duration, volume]. */
 const CUES = {
   tick: { len: 0.14, onTime: true, tones: [[660, 0, 0.12, 0.25]] },
   go: { len: 0.47, onTime: true, tones: [[1175, 0, 0.45, 0.3]], vibrate: 120 },
@@ -34,7 +31,7 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
         if (p && p.catch) p.catch(() => {});
       }
     } catch {
-      /* sound is optional: a failure here must never break the workout */
+      // WHY: sound is optional, so a failure here must never break the workout.
     }
     return ctx;
   };
@@ -60,7 +57,7 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
       try {
         vibrate(cue.vibrate);
       } catch {
-        /* optional feature, ignoring failure is fine */
+        // WHY: vibration is optional, so a failure is ignored.
       }
     }
     try {
@@ -71,12 +68,12 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
       if (cue.onTime) busyUntil = Math.max(busyUntil, now + cue.len + GAP);
       else {
         offset = Math.max(0, busyUntil - now);
-        if (offset > MAX_WAIT) return; /* too late: discard */
+        if (offset > MAX_WAIT) return;
         busyUntil = now + offset + cue.len + GAP;
       }
       for (const t of cue.tones) tone(c, now + offset, t);
     } catch {
-      /* optional feature, ignoring failure is fine */
+      // WHY: sound is optional, so a failure here must never break the workout.
     }
   };
 

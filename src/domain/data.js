@@ -1,12 +1,8 @@
-/* Exercise data: progression ladders of the Recommended Routine (r/bodyweightfitness).
-   Execution cues paraphrased from the wiki pages; muscles are general information. */
-
 export const WIKI_BASE = 'https://www.reddit.com/r/bodyweightfitness/wiki/exercises/';
 export const ytUrl = (q) => {
   return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
 };
 
-/* Rep ranges: strength 5 to 8, core 8 to 12, holds 10 to 30 s. */
 const mk = (id, name, kind, options) => {
   const opts = options || {};
   const core = !!opts.core;
@@ -125,12 +121,9 @@ export const SLOTS = {
   },
 };
 
-/* Each slot has paths, each with its own ladder of levels. The first is the default path.
-   equip: what the exercise needs, with the options. Empty when nothing is needed. */
 const EQ_ROW = 'low bar, rings or a sturdy table';
 const EQ_BAR = 'pull-up bar, monkey bars or rings';
 const EQ_DIP = 'parallel bars, two sturdy chairs or a counter corner';
-/* Equipment options: setup lists the alternatives besides the default (std). With k, uses a video from videos.js; without k, the app shows a YouTube search with q. */
 const ROW_SETUP = [
   { k: 'eq.row.table', label: 'Table' },
   { k: 'eq.row.sheet', label: 'Bedsheet and door' },
@@ -612,7 +605,6 @@ export const LADDERS = {
   },
 };
 
-/* Workout order: three strength pairs and the core trio. */
 export const PAIRS = [
   ['pullup', 'squat'],
   ['dip', 'hinge'],
@@ -621,7 +613,6 @@ export const PAIRS = [
 export const CORE = ['core_ae', 'core_ar', 'core_ex'];
 export const SLOT_ORDER = [].concat.apply([], PAIRS).concat(CORE);
 
-/* Starting level of each exercise (index in the default ladder), per the plan. */
 export const START_LEVELS = {
   pushup: 3,
   row: 1,
@@ -634,8 +625,6 @@ export const START_LEVELS = {
   core_ex: 0,
 };
 
-/* Warmup from the guide, plus the extras that come in as you level up.
-   n and unit form the target ("5 to 10" + "reps"); secs turns on a timer; how are the steps. */
 export const WARMUP = [
   {
     id: 'shoulder',
@@ -649,7 +638,7 @@ export const WARMUP = [
       'Take the band over your head to behind your body and come back the same way',
       'Slowly and with straight elbows. If it gets stuck, widen your hands',
     ],
-    /* Swaps without equipment, outside the guide. The app shows them as "not from the guide". */
+    // WHY: these swaps are not from the guide, and the app labels them that way.
     alts: [
       {
         id: 'shoulder_wall',
@@ -717,7 +706,6 @@ export const WARMUP = [
     ],
   },
 ];
-/* Extras: appear when the exercise reaches the given index. prevLevel uses the level below the current one. */
 export const WARMUP_EXTRAS = [
   {
     id: 'x_arch',

@@ -1,4 +1,3 @@
-// Pause and resume on the rest timer: the clock freezes while paused and continues after.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
@@ -19,7 +18,7 @@ describe('pause button', () => {
     const page = await ctx.newPage();
     await page.goto(server.url);
     await page.click('[data-act=start]');
-    await page.click('[data-act=w-begin]'); // skip the warm-up
+    await page.click('[data-act=w-begin]');
     await page.click('[data-act=w-log][data-hit="1"]');
     const clock = () => page.locator('#restTime').innerText();
 

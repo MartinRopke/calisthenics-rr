@@ -1,5 +1,3 @@
-// Layout regressions on desktop-sized windows: the video card must stay inside its space, and the
-// yellow "then: ..." label must not break across lines.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import * as L from '../../src/domain/logic.js';
@@ -26,7 +24,7 @@ describe('layout on a desktop window', () => {
     const ctx = await browser.newContext({ viewport, colorScheme: 'dark' });
     const page = await ctx.newPage();
     await page.goto(server.url);
-    await page.waitForTimeout(700); // the screen slides in at first
+    await page.waitForTimeout(700); // WHY: the screen slides in at first
     return { ctx, page };
   };
 
@@ -40,7 +38,7 @@ describe('layout on a desktop window', () => {
       const { ctx, page } = await open(viewport);
       await page.click('[data-act=start]');
       await page.waitForTimeout(700);
-      await page.locator('[data-act=warm-swap]').last().dispatchEvent('click'); // the longest warm-up screen; it may sit behind the video
+      await page.locator('[data-act=warm-swap]').last().dispatchEvent('click'); // WHY: the longest warm-up screen. It may sit behind the video, so the click is dispatched.
       await page.waitForTimeout(300);
       const swap = await rect(page, '.swap');
       const box = await rect(page, '.vid-box');
@@ -145,7 +143,7 @@ describe('layout on a desktop window', () => {
       return { room: row.getBoundingClientRect().bottom - b.bottom };
     });
     assert.ok(chips.room >= 4, `only ${chips.room}px under the chips, so their shadow is cut`);
-    // Hover lifts the chip 2px and grows its shadow to 5px: both must stay inside the scrolling row.
+    // WHY: Hover lifts the chip 2px and grows its shadow to 5px: both must stay inside the scrolling row.
     await page.hover('.swap .pathsel button');
     await page.waitForTimeout(300);
     const lifted = await page.evaluate(() => {
@@ -172,7 +170,7 @@ describe('layout on a desktop window', () => {
   });
 
   it('keeps the yellow "then: ..." label and the "+1 rep" chip in one piece', async () => {
-    // Wednesday 2026-03-04: Romanian deadlift targets are 3 x 7 today and 3 x 8 on Friday, when it levels up.
+    // WHY: Wednesday 2026-03-04: Romanian deadlift targets are 3 x 7 today and 3 x 8 on Friday, when it levels up.
     const s = L.defaultState();
     for (const [date, reps] of [
       ['2026-02-25', 5],

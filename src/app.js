@@ -1,4 +1,3 @@
-/* App: the imperative shell. Renders the screens, maps clicks to workout events, runs the timer loop and plays sounds. */
 import { SLOTS, LADDERS, SLOT_ORDER, WARMUP, WIKI_BASE, ytUrl } from './domain/data.js';
 import { VIDEOS } from './domain/videos.js';
 import { start, advance, readout } from './domain/workout.js';
@@ -32,12 +31,12 @@ const store = createHistoryStore();
 
 let state = defaultState();
 let tab = 'today';
-let W = null; /* workout in progress, changed only through the workout module */
-let summary = null; /* result shown after the workout */
-let progTab = 'overview'; /* Progress screen tab: overview, exercises, history */
+let W = null;
+let summary = null;
+let progTab = 'overview';
 let dayIdx = 0,
-  previewWarm = null; /* day shown on the Today screen: 0 = today, 1..3 = upcoming */
-let sheetCtx = null; /* {slot, ctx} of the open sheet */
+  previewWarm = null;
+let sheetCtx = null;
 const sounds = createSounds({
   AudioContextClass: window.AudioContext || window.webkitAudioContext,
   vibrate: navigator.vibrate ? (ms) => navigator.vibrate(ms) : null,
@@ -50,8 +49,6 @@ const $ = (s) => {
   return document.querySelector(s);
 };
 
-/* ---------- Storage ---------- */
-/* Every change goes through the history store, which writes the browser copy and queues the file. */
 const save = () => {
   store.save(state);
 };
@@ -59,7 +56,6 @@ store.onStatus(() => {
   if (tab === 'settings') render();
 });
 
-/* ---------- Workout draft ---------- */
 const saveDraft = () => {
   store.saveDraft(W);
 };
@@ -70,7 +66,6 @@ const loadDraft = () => {
   return store.loadDraft();
 };
 
-/* ---------- Small formatters ---------- */
 const toast = (msg) => {
   const t = $('#toast');
   t.innerHTML = '<div class="toast" role="status">' + esc(msg) + '</div>';
@@ -80,7 +75,6 @@ const toast = (msg) => {
   }, 2200);
 };
 
-/* ---------- Screens ---------- */
 let lastTab = '';
 const render = () => {
   let v;
@@ -102,8 +96,8 @@ const render = () => {
   lastTab = tab;
 };
 
-/* ---------- Exercise sheet ---------- */
-/* Video: the box shows the thumbnail and only loads the player when tapped (saves data and avoids restarting on every screen). */
+// WHY: the box shows the thumbnail and loads the player only on tap, which saves data and keeps the
+// video from restarting on every screen.
 const videoHtml = (key, q) => {
   const v = VIDEOS[key];
   if (!v)
@@ -128,8 +122,8 @@ const videoHtml = (key, q) => {
     '</p></div>'
   );
 };
-/* Switches the captions off in a YouTube player: after it loads (and again as it reports ready), tell it to
-   unload its captions module. cc_load_policy=0 in the URL is only a default. */
+// WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
+// reports ready) it is told to unload its captions module.
 const YT_ORIGIN = 'https://www.youtube-nocookie.com';
 const muteCaptions = (frame) => {
   const send = () => {
@@ -138,7 +132,7 @@ const muteCaptions = (frame) => {
       w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
       w.postMessage(videoCommand('unloadModule', ['captions']), YT_ORIGIN);
     } catch {
-      /* the frame is gone or not ready: the next try will do */
+      // WHY: the frame is gone or not ready, and the next try will do.
     }
   };
   for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) setTimeout(send, ms);
@@ -151,7 +145,7 @@ document.addEventListener(
   },
   true
 );
-/* The player reports "onReady" once. Later messages (position updates, many per second) are ignored. */
+// WHY: the player reports onReady once, and later messages (many position updates per second) are ignored.
 const readySeen = new WeakSet();
 window.addEventListener('message', (e) => {
   if (e.origin !== YT_ORIGIN || typeof e.data !== 'string') return;
@@ -243,7 +237,6 @@ const openSheet = (slot, ctx, lvlId) => {
   sheetCtx = { slot: slot, ctx: ctx, lvlId: lvlId || '' };
   renderSheet();
 };
-/* With the sheet open, the page behind does not scroll. On the workout screen it is already locked. */
 const lockPage = (on) => {
   document.documentElement.classList.toggle('no-scroll', on);
   document.body.classList.toggle('no-scroll', on);
@@ -446,8 +439,6 @@ const confirmBox = (title, text, buttons) => {
   sheetCtx = null;
 };
 
-/* ---------- Guided workout ---------- */
-/* Plays the sound cues the workout module returns. */
 const playSounds = (names) => names.forEach(sounds.play);
 const prepAudio = () => {
   sounds.wake();
@@ -460,15 +451,14 @@ const prepAudio = () => {
         () => {}
       );
   } catch {
-    /* optional feature, ignoring failure is fine */
+    // WHY: the wake lock is optional, so a failure is ignored.
   }
 };
-/* What the screen shows: it changes when the workout moves, not on every tick. */
+// WHY: the key changes when the workout moves, not on every tick, so a tick re-renders only when needed.
 const screenKey = (w) => {
   return [w.phase, w.i, w.side, w.warmI, !!w.warmEnd, !!w.holdStart, !!w.pausedAt].join(':');
 };
-/* Every change to the workout goes through the workout module: the shell sends an event, plays the sounds,
-   saves the draft and renders. A quiet event (the timer tick) only saves and renders when something moved. */
+// WHY: a quiet event (the timer tick) saves and renders only when something moved.
 const send = (event, quiet) => {
   const before = screenKey(W),
     r = advance(W, event, Date.now());
@@ -482,7 +472,6 @@ const send = (event, quiet) => {
   if (!quiet || moved || r.sounds.length) saveDraft();
   if (!quiet || moved) renderWorkout();
 };
-/* The finished result: applied to the state in one place, saved, then the summary. */
 const applyFinished = (f) => {
   state = applyFinish(state, f);
   if (f.session) save();
@@ -513,7 +502,7 @@ const resumeWorkout = () => {
   prepAudio();
   startTick();
   renderWorkout();
-  /* A rest that ran out while away moves on now. */
+  // WHY: a rest that ran out while the app was away moves on at once.
   send({ type: 'tick' }, true);
 };
 const startTick = () => {
@@ -526,7 +515,7 @@ const stopTick = () => {
   try {
     if (wakeLock && wakeLock.release) wakeLock.release();
   } catch {
-    /* optional feature, ignoring failure is fine */
+    // WHY: the wake lock is optional, so a failure is ignored.
   }
   wakeLock = null;
 };
@@ -542,12 +531,11 @@ const subUpdate = (label, pct) => {
   if (b) b.style.width = Math.max(0, Math.min(100, pct)) + '%';
   if (l) l.textContent = label;
 };
-/* Hold and warmup timers: the 3, 2, 1 digit before the start, then the seconds left. */
 const timerText = (ro) => {
   if (ro.countdown) return String(ro.countdown);
   return Math.max(0, Math.ceil(ro.remaining)) + ' s';
 };
-/* During the 3, 2, 1 the adjust buttons are disabled. The time only changes after the count starts. */
+// WHY: the time only changes once the count starts, so the adjust buttons are off during the 3, 2, 1.
 const lockAdj = (act, on) => {
   const bs = document.querySelectorAll('[data-act="' + act + '"]');
   for (let i = 0; i < bs.length; i++) bs[i].disabled = on;
@@ -559,10 +547,9 @@ const pauseBtn = () => {
     '</button>'
   );
 };
-/* The timer loop: one tick event, the returned sounds, and the clocks on screen. */
 const tick = () => {
   if (!W || W.phase === 'summary' || W.pausedAt) return;
-  /* The browser may suspend the audio mid-workout: wake it every second so the beeps are never lost. */
+  // WHY: the browser may suspend the audio mid-workout, so it is woken every second and no beep is lost.
   if (sounds.state() && sounds.state() !== 'running') sounds.wake();
   send({ type: 'tick' }, true);
   if (!W || W.phase === 'summary') return;
@@ -814,7 +801,8 @@ const renderWorkout = () => {
       '</div>' +
       '<div style="margin-top:auto;padding-top:22px"><button class="btn tape" data-act="w-close">Close</button></div></div>';
   }
-  /* Keeps the video iframe between renders (if the video is the same), so it does not reload on every tap. */
+  // WHY: the video iframe is kept between renders when the video is the same, so it does not reload on
+  // every tap.
   const oldK = ov.querySelector('.vid-keep'),
     oldBody = ov.querySelector('.w-body');
   const key = W.phase + ':' + W.i + ':' + (W.side || 0),
@@ -832,7 +820,7 @@ const renderWorkout = () => {
     oldK.parentNode.className === 'w-body' &&
     newK.parentNode.className === 'w-body'
   ) {
-    /* Same video: replace everything around it without touching the iframe (moving an iframe reloads the video). */
+    // WHY: moving an iframe reloads the video, so everything around it is replaced instead.
     const ob = oldK.parentNode,
       nb = newK.parentNode;
     ov.querySelector('.w-head').replaceWith(tmp.querySelector('.w-head'));
@@ -860,7 +848,6 @@ const closeWorkout = () => {
   render();
 };
 
-/* ---------- Events ---------- */
 const H = {
   tab: (el) => {
     tab = el.dataset.tab;
@@ -985,7 +972,7 @@ const H = {
         done = true;
       }
     } catch {
-      /* optional feature, ignoring failure is fine */
+      // WHY: the clipboard is optional, and the toast below asks for a manual copy.
     }
     if (!done) toast('Text selected, copy it manually');
   },
@@ -1061,7 +1048,6 @@ const H = {
     el.classList.add('sel');
     box.querySelector('.chart-cap').textContent = el.getAttribute('data-cap');
   },
-  /* workout */
   'w-exit': () => {
     const any = Object.keys(W.logged).some((k) => {
       return W.logged[k].sets.length;
@@ -1184,7 +1170,8 @@ document.addEventListener('keydown', (e) => {
     H.bar(e.target);
   }
 });
-/* iOS only lets a tap bring the sound back after the screen locked, so every tap during a workout checks it. */
+// WHY: iOS only lets a tap bring the sound back after the screen locked, so every tap during a workout
+// checks it.
 document.addEventListener('pointerdown', () => {
   if (W) sounds.wake();
 });

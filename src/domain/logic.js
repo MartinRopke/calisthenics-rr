@@ -1,8 +1,5 @@
-/* Pure app logic: levels, targets, progression, workout order and counts.
-   Nothing here touches the DOM, so it can be tested in Node. The rules read the exercise data directly. */
 import * as D from './data.js';
 
-/* Countdown before the second side of a one-sided hold, to change position. */
 export const SIDE_SWITCH_SECS = 15;
 
 const pad2 = (n) => {
@@ -21,7 +18,7 @@ const dayDiff = (a, b) => {
 };
 const weekStartISO = (s) => {
   const d = parseISO(s);
-  const dow = (d.getUTCDay() + 6) % 7; /* Monday = 0 */
+  const dow = (d.getUTCDay() + 6) % 7; // WHY: shifts the week so Monday is 0.
   d.setUTCDate(d.getUTCDate() - dow);
   return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
 };
@@ -55,7 +52,6 @@ export const isActive = (state, slot) => {
   return true;
 };
 
-/* Last session in which this exercise was done at this level, with at least one set. */
 const lastEntry = (state, slot, levelId) => {
   let best = null;
   for (let i = 0; i < state.sessions.length; i++) {
@@ -71,11 +67,8 @@ const clamp = (x, lo, hi) => {
   return Math.max(lo, Math.min(hi, x));
 };
 
-/* Target for each of the 3 sets.
-   First time at the level: everything at the minimum. After that the next target depends only on the previous
-   targets and on whether they were all hit: if so, each goes up one step (1 rep, or 5 s for holds), capped at the
-   top of the range; otherwise the same targets repeat. Doing more or less than a target never changes its value.
-   Old entries saved without targets fall back to what was done. */
+// WHY: what was done above or below a target never changes it (ADR 0011). Old entries saved without
+// targets fall back to what was done.
 export const targetsFor = (level, last) => {
   const n = 3,
     out = [];
@@ -97,8 +90,8 @@ export const targetsFor = (level, last) => {
   return out;
 };
 
-/* What to store for one set. The workout only asks "did you hit the target?", so a hit stores the target and a
-   miss stores one step below it, which keeps `sets` numeric for the history and for the "all targets hit" check. */
+// WHY: a miss stores one step below the target, so `sets` stays numeric for the history and for the
+// "all targets hit" check.
 export const setResult = (level, target, hit) => {
   return hit ? target : Math.max(0, target - level.step);
 };
@@ -115,7 +108,6 @@ const mastered = (level, sets) => {
   return true;
 };
 
-/* Workout steps: the warmup is left out. Each group alternates its exercises, set by set. */
 export const buildSteps = (state) => {
   const steps = [];
   const group = (slots, kind) => {
@@ -173,8 +165,6 @@ export const warmupItems = (state) => {
   return items;
 };
 
-/* Finishes the workout without touching the state. Returns the session (null when no set was logged), the
-   levels after any promotion and the promotions. W.logged[slot] = { levelId, sets, targets }. */
 export const finishWorkout = (state, W, date, durationSec) => {
   const entries = {},
     promotions = [],
@@ -214,15 +204,14 @@ export const finishWorkout = (state, W, date, durationSec) => {
   return { session, levels, promotions };
 };
 
-/* Sessions in date order, then by id. Sorts in place and returns the array. */
 export const sortSessions = (sessions) => {
   return sessions.sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1
   );
 };
 
-/* The state after a finished workout: the session added in date order and the promotions applied. Only the
-   promoted exercises take the result's level, so a level changed after the workout started is kept. */
+// WHY: only the promoted exercises take the result's level, so a level changed after the workout
+// started is kept.
 export const applyFinish = (state, result) => {
   const sessions = result.session
     ? state.sessions.concat([result.session])
@@ -250,9 +239,6 @@ export const weeklyCounts = (sessions, nWeeks, todayStr) => {
   return weeks;
 };
 
-/* Metric series per session for an exercise: total reps or seconds. */
-/* Last `nWeeks` weeks, oldest first, each with its 7 days (Monday to Sunday). A day counts once however many
-   workouts it had. `goalMet` is true at `goal` workout days in the week. */
 export const weekCalendar = (sessions, nWeeks, todayStr, goal) => {
   const trained = new Set(sessions.map((s) => s.date));
   const thisWeek = weekStartISO(todayStr);
@@ -274,8 +260,8 @@ export const weekCalendar = (sessions, nWeeks, todayStr, goal) => {
   });
 };
 
-/* Weeks in a row that met the goal, counted back from the latest. The current week never breaks the streak
-   while it is unfinished, and adds to it once it meets the goal. */
+// WHY: the current week never breaks the streak while it is unfinished, and adds to it once it meets
+// the goal.
 export const weekStreak = (weeks) => {
   let streak = 0;
   for (let i = weeks.length - 1; i >= 0; i--) {
@@ -307,13 +293,12 @@ export const seriesFor = (state, slot) => {
   return out;
 };
 
-/* Day hint: follows Mon, Wed and Fri, with at least one day between workouts. */
 export const scheduleHint = (sessions, todayStr) => {
   let last = null;
   sessions.forEach((s) => {
     if (!last || s.date > last) last = s.date;
   });
-  const dow = (parseISO(todayStr).getUTCDay() + 6) % 7; /* seg = 0 */
+  const dow = (parseISO(todayStr).getUTCDay() + 6) % 7; // WHY: shifts the week so Monday is 0.
   const gap = last ? dayDiff(todayStr, last) : null;
   if (gap === 0) return { kind: 'done', text: 'You already trained today.' };
   if (gap === 1)
@@ -329,8 +314,8 @@ export const scheduleHint = (sessions, todayStr) => {
   };
 };
 
-/* Upcoming workouts (Monday, Wednesday and Friday) if you hit all targets. Simulates on a copy of the state, without touching the real one.
-   If today is a workout day and it is not done yet, it is simulated first and does not appear in the list (it is already in "Today's workout"). */
+// WHY: today, when it is a workout day not done yet, is simulated first but left out of the list,
+// because it already shows in "Today's workout".
 export const projectWorkouts = (state, todayStr, count) => {
   const st = JSON.parse(JSON.stringify(state)),
     out = [];
@@ -349,7 +334,6 @@ export const projectWorkouts = (state, todayStr, count) => {
     return p.getUTCFullYear() + '-' + pad2(p.getUTCMonth() + 1) + '-' + pad2(p.getUTCDate());
   };
   const todayPlanned = !doneToday && dow(todayStr) % 2 === 0 && dow(todayStr) <= 4;
-  /* What the workout before looked like, per exercise. Each projected item is compared with it. */
   let before = {};
   D.SLOT_ORDER.filter((sl) => {
     return isActive(st, sl);

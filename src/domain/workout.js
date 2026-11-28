@@ -1,9 +1,5 @@
-/* The guided workout as a pure module driven by events (ADR 0012).
-   start(state, now) builds a workout that carries everything it needs, so it never reads the live state again.
-   advance(workout, event, now) returns { workout, sounds, finished }: the next workout, the sound cues to play
-   ('tick', 'go', 'chime') and, only when this event ended the workout, the finished result.
-   readout(workout, now) gives the screen its time math and progress.
-   Times are absolute clock times in ms (restEnd, warmEnd, holdStart), so a locked screen loses nothing. */
+// WHY: a workout carries everything it needs, so it never reads the live state again (ADR 0012).
+// Times are absolute clock times in ms (restEnd, warmEnd, holdStart), so a locked screen loses nothing.
 import {
   SIDE_SWITCH_SECS,
   isoDate,
@@ -17,7 +13,6 @@ import {
 } from './logic.js';
 import { SLOT_ORDER } from './data.js';
 
-/* Drafts saved with another version are not offered for resume. */
 export const WORKOUT_VERSION = 2;
 
 const COUNTDOWN_SECS = 3;
@@ -61,7 +56,7 @@ export const start = (state, now) => {
   };
 };
 
-/* ---------- helpers on a workout being changed (w is always a private copy) ---------- */
+// WHY: these helpers change w in place, which is safe because w is always a private copy.
 
 const clockOf = (w, now) => w.pausedAt || now;
 const curStep = (w) => w.steps[w.i];
@@ -74,7 +69,6 @@ const nextIndex = (w, from) => {
   return -1;
 };
 
-/* Plays a countdown cue once per key: n > 0 is a tick, 0 is go. */
 const cue = (w, out, key, n) => {
   if (w.cue === key) return;
   w.cue = key;
@@ -88,7 +82,7 @@ const setDefault = (w) => {
   w.right = null;
 };
 
-/* Holds start on their own: lead = seconds of countdown before (0 when the rest just counted 3, 2, 1). */
+// WHY: the lead is 0 when the rest just counted 3, 2, 1, so the count is not played twice.
 const autoStartHold = (w, now, lead) => {
   w.holdTotal = Math.max(1, w.value || 0);
   w.holdStart = now + lead * 1000;
@@ -220,7 +214,7 @@ const warmNext = (w, out, now) => {
 
 const warmGoal = (w) => w.warmTotal || w.warmup[w.warmI].secs;
 
-/* The time only changes after the 3, 2, 1, and never to a goal below what has already passed. */
+// WHY: the time only changes after the 3, 2, 1, and never to a goal below what has already passed.
 const warmAdjust = (w, now, d) => {
   if (!w.warmEnd) return;
   const goal = warmGoal(w),
@@ -258,7 +252,6 @@ const changeLevel = (w, ev) => {
   if (w.phase === 'set' && curStep(w).slot === slot) setDefault(w);
 };
 
-/* Countdown cues for a timer: before the start (3, 2, 1), the start (go) and the last 3 s of a long timer. */
 const timerCues = (w, out, prefix, total, elapsed) => {
   if (elapsed < 0) {
     if (elapsed >= -COUNTDOWN_SECS) cue(w, out, prefix + Math.ceil(-elapsed), Math.ceil(-elapsed));
@@ -342,9 +335,6 @@ export const advance = (workout, event, now) => {
   return { workout: w, sounds: out.sounds, finished: out.finished };
 };
 
-/* Everything the screen and the timer loop need to show the clock and the progress bar.
-   remaining and total are seconds; countdown is the 3, 2, 1 digit before a timer starts (0 otherwise);
-   next is the step index shown during rest (-1 when none is left). */
 export const readout = (w, now) => {
   const clock = clockOf(w, now);
   const wn = w.warmup.length,

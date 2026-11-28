@@ -1,5 +1,3 @@
-// Local server, no dependencies: serves the src/ folder at http://localhost:8000
-// and keeps the history in data/treino.json (the data/ folder is git-ignored).
 import { createServer } from 'node:http';
 import {
   readFileSync,
@@ -18,11 +16,11 @@ const root = dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : join(root, 'data');
 const dataFile = join(dataDir, 'treino.json');
 const port = Number(process.env.PORT) || 8000;
-// Listens on all interfaces by default so the iPhone can reach it over Wi-Fi.
-// Use HOST=127.0.0.1 for local-only access.
+// WHY: listen on all interfaces by default so the iPhone can reach the server over Wi-Fi.
+// HOST=127.0.0.1 keeps it local-only.
 const host = process.env.HOST || '0.0.0.0';
 
-// Only src/ is served. Everything else (data/, package.json, test/, node_modules) is a 404.
+// WHY: only src/ is served, so data/, package.json, test/ and node_modules answer 404.
 const srcDir = join(root, 'src');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -31,7 +29,6 @@ const TYPES = {
   '.json': 'application/json',
 };
 
-// Maps a URL path to a file inside src/, or returns null when there is none to serve.
 const staticFile = (urlPath) => {
   let rel;
   try {

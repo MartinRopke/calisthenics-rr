@@ -1,4 +1,3 @@
-// The video box: a YouTube link shows up if the player never loads, and stays hidden if it does.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
@@ -24,9 +23,9 @@ describe('video box', () => {
   };
 
   it('shows a link to YouTube when the player never loads', async () => {
-    const { ctx, page } = await openWorkout(() => {}); // the request hangs: no load event
+    const { ctx, page } = await openWorkout(() => {}); // WHY: the request hangs, so no load event fires.
     const link = page.locator('.vid-fallback').first();
-    assert.equal(await link.isVisible(), false); // not right away
+    assert.equal(await link.isVisible(), false); // WHY: not right away.
     await page.waitForTimeout(8600);
     assert.equal(await link.isVisible(), true);
     assert.match(await link.getAttribute('href'), /^https:\/\/www\.youtube\.com\/watch\?v=/);
