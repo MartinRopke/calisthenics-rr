@@ -3,14 +3,14 @@ import { COMMIT_MESSAGE, proseLines } from './prose.mjs';
 const DASH_CHARS = /[\u2013\u2014]/;
 const SPACED_DOUBLE_HYPHEN = / -- /;
 
-const allLines = (text, path) =>
+const linesToScan = (text, path) =>
   path === COMMIT_MESSAGE
     ? proseLines(text, path)
     : text.split('\n').map((line, i) => ({ line: i + 1, text: line }));
 
 export const findDashes = (text, path) => {
   const dashLines = new Set(
-    allLines(text, path)
+    linesToScan(text, path)
       .filter(({ text: line }) => DASH_CHARS.test(line))
       .map(({ line }) => line)
   );

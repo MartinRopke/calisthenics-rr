@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findSynonyms, isScanned, parseAvoid } from '../../scripts/lib/glossary.mjs';
+import { findSynonyms, isScanned, parseAvoid, synonymFinder } from '../../scripts/lib/glossary.mjs';
 
 const GLOSSARY = `# Glossary
 
@@ -52,14 +52,21 @@ test('matches a phrase across any spacing, hyphen or underscore', () => {
   );
 });
 
-test('scans code and docs but not the glossary, its own test, the lockfile or .scratch', () => {
+test('scans code and docs but not the glossary, its own test or .scratch', () => {
   const paths = [
     'src/app.js',
     'README.md',
     'GLOSSARY.md',
     'test/scripts/glossary.test.js',
-    'package-lock.json',
     '.scratch/rearchitecture/spec.md',
   ];
   assert.deepEqual(paths.filter(isScanned), ['src/app.js', 'README.md']);
+});
+
+test('as a text check, gives each synonym as a finding and skips the files it does not scan', () => {
+  const find = synonymFinder(ENTRIES);
+  assert.deepEqual(find('ok\nPick a rung.', 'src/app.js'), [
+    { line: 2, message: '"rung" is a synonym to avoid, use "Level" (GLOSSARY.md)' },
+  ]);
+  assert.deepEqual(find('Pick a rung.', 'GLOSSARY.md'), []);
 });

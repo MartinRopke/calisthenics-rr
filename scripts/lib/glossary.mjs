@@ -21,7 +21,7 @@ export const parseAvoid = (glossary) => {
 };
 
 // WHY: the glossary and this check's own test name the synonyms on purpose. `.scratch/` holds unversioned notes.
-const SKIPPED = ['GLOSSARY.md', 'test/scripts/glossary.test.js', 'package-lock.json'];
+const SKIPPED = ['GLOSSARY.md', 'test/scripts/glossary.test.js'];
 export const isScanned = (path) => !SKIPPED.includes(path) && !path.startsWith('.scratch/');
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -46,3 +46,11 @@ export const findSynonyms = (text, entries) => {
   });
   return found;
 };
+
+export const synonymFinder = (entries) => (text, path) =>
+  isScanned(path)
+    ? findSynonyms(text, entries).map(({ line, word, term }) => ({
+        line,
+        message: `"${word}" is a synonym to avoid, use "${term}" (GLOSSARY.md)`,
+      }))
+    : [];
