@@ -1,0 +1,11 @@
+#!/bin/sh
+# Rejects a commit message with a dash between sentences or with text that is not English.
+# Enabled by `npm install` (the prepare script). Skip once with: git commit --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+failed=0
+node scripts/checks/dashes.mjs --message-file "$1" || failed=1
+node scripts/checks/english.mjs --message-file "$1" || failed=1
+if [ "$failed" -ne 0 ]; then
+  echo "commit-msg: the message failed the dash or English check (see above)" >&2
+  exit 1
+fi
