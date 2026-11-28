@@ -39,6 +39,12 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 - The warmup has one screen per item, with no choices. The extras come in on their own according to level.
 - The starting levels are in `START_LEVELS` and came from Martin's training plan. Changing them changes his workout, so agree first.
 
+## Git flow
+
+- One branch and one pull request per ticket. Never commit to `main` directly.
+- CI (`.github/workflows/ci.yml`, job `check`) runs `npm run check` and the e2e on every pull request. It must be green before merging, and branch protection on `main` requires it.
+- Claude opens the pull request. Martin reviews and merges. Dependabot pull requests follow the same rule.
+
 ## Known pending items
 
 - Visual redesign (colors), requested by Martin.
