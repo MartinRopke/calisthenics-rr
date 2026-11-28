@@ -155,7 +155,7 @@ const log = (w, out, now, hit) => {
       if (lvl.kind === 'hold') autoStartHold(w, now, SIDE_SWITCH_SECS);
       return;
     }
-    w.value = Math.min(w.right == null ? w.value : w.right, w.value);
+    w.value = Math.min(w.right ?? w.value, w.value);
   }
   logSet(w, out, now);
 };
@@ -183,7 +183,7 @@ const back = (w) => {
   w.i = p;
   w.phase = 'set';
   setDefault(w);
-  if (prev != null) w.value = prev;
+  w.value = prev ?? w.value;
 };
 
 const startWarmTimer = (w, now, it) => {

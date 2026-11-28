@@ -9,7 +9,7 @@ const NON_ARROW_FUNCTION =
 const rules = {
   'no-var': 'error',
   'prefer-const': 'error',
-  eqeqeq: ['error', 'smart'],
+  eqeqeq: 'error',
   'no-unused-vars': 'warn',
   'no-param-reassign': 'error',
   'func-style': ['error', 'expression'],

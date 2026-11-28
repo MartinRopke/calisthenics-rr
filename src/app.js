@@ -558,11 +558,11 @@ const tick = () => {
     const el = $('#restTime');
     if (el) el.textContent = fmtClock(ro.remaining);
     subUpdate(fmtClock(ro.remaining), 100 * (1 - ro.remaining / ro.total));
-  } else if (ro.phase === 'warmup' && ro.remaining != null) {
+  } else if (ro.phase === 'warmup' && (ro.remaining ?? null) !== null) {
     const we = $('#warmTime');
     if (we) we.textContent = timerText(ro);
     lockAdj('w-warm-adj', ro.countdown > 0);
-  } else if (ro.phase === 'set' && ro.remaining != null) {
+  } else if (ro.phase === 'set' && (ro.remaining ?? null) !== null) {
     const el2 = $('#holdTime');
     if (el2) el2.textContent = timerText(ro);
   }

@@ -83,8 +83,7 @@ export const targetsFor = (level, last) => {
     if (e.targets && e.sets[i] < e.targets[i]) clean = false;
   }
   for (i = 0; i < n; i++) {
-    const base =
-      e.targets && e.targets[i] != null ? e.targets[i] : i < e.sets.length ? e.sets[i] : level.lo;
+    const base = e.targets?.[i] ?? (i < e.sets.length ? e.sets[i] : level.lo);
     out.push(clamp(clean ? base + level.step : base, level.lo, level.hi));
   }
   return out;
