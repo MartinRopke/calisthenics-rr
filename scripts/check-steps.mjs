@@ -13,5 +13,6 @@ export const STEPS = [
   { name: 'knip', command: 'knip --no-progress' },
   { name: 'dashes', fast: true, command: 'node scripts/checks/dashes.mjs' },
   { name: 'English', fast: true, command: 'node scripts/checks/english.mjs' },
+  { name: 'dependencies', fast: true, command: 'node scripts/checks/dependencies.mjs' },
   { name: 'server tests', command: 'node --test --test-reporter=dot "test/server/*.test.js"' },
 ];
