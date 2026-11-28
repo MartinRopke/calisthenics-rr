@@ -5,5 +5,5 @@ CLAUDE.local.md
 data/
 reference/
 .claude/worktrees/
-scripts/
+scripts/personal/
 .scratch/

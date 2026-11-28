@@ -4,12 +4,12 @@ import * as D from '../../../src/domain/data.js';
 import * as L from '../../../src/domain/logic.js';
 import * as V from '../../../src/ui/views.js';
 
-const NOW = new Date('2026-03-04T10:00:00'); // a Wednesday
+const NOW = new Date('2026-03-04T10:00:00'); // WHY: a Wednesday.
 const TODAY = '2026-03-04';
 
 const fresh = () => L.defaultState();
 
-// Adds a finished workout: sets is {slot: [reps...]}, using the current prescription for targets.
+// WHY: a finished workout stores the prescription of its day as targets, so these sessions do too.
 const addSession = (state, date, sets) => {
   const logged = {};
   Object.keys(sets).forEach((slot) => {
@@ -67,14 +67,14 @@ describe('small helpers', () => {
     );
   });
 
-  it('levelText and rungsHtml follow the level index', () => {
+  it('levelText and levelBarsHtml follow the level index', () => {
     const s = fresh();
     const n = L.ladderOf(s, 'pushup').length;
     assert.equal(V.levelText(s, 'pushup'), 'Level ' + (s.levels.pushup.idx + 1) + ' of ' + n);
-    const rungs = V.rungsHtml(s, 'pushup');
-    assert.equal(count(rungs, 'class="rung '), n);
-    assert.equal(count(rungs, 'rung cur'), 1);
-    assert.equal(count(rungs, 'rung done'), s.levels.pushup.idx);
+    const bars = V.levelBarsHtml(s, 'pushup');
+    assert.equal(count(bars, 'class="level-bar '), n);
+    assert.equal(count(bars, 'level-bar cur'), 1);
+    assert.equal(count(bars, 'level-bar done'), s.levels.pushup.idx);
   });
 
   it('metaLine adds the slot label only when it differs from the level name', () => {
@@ -165,7 +165,6 @@ describe('viewToday', () => {
       const lvl = L.currentLevel(s, slot);
       if (lvl.equip) assert.ok(html.includes('Needs: ' + V.esc(lvl.equip)), slot);
     });
-    // a level without equip renders no Needs line at all
     const none = D.SLOT_ORDER.map((slot) => L.currentLevel(s, slot)).find((l) => !l.equip);
     if (none) assert.equal(V.equipHtml(none), '');
   });
@@ -391,8 +390,8 @@ describe('progress week calendar', () => {
 
   it('marks the days with a workout and today', () => {
     const s = fresh();
-    addSession(s, '2026-03-02', { pushup: [5, 5, 5] }); // Monday
-    addSession(s, '2026-03-04', { pushup: [5, 5, 5] }); // Wednesday, which is today
+    addSession(s, '2026-03-02', { pushup: [5, 5, 5] }); // WHY: a Monday.
+    addSession(s, '2026-03-04', { pushup: [5, 5, 5] }); // WHY: a Wednesday, which is today.
     const html = progress(s);
     assert.equal(html.match(/class="cal-day[^"]*\bdone\b/g).length, 2);
     assert.equal(html.match(/class="cal-day[^"]*\btoday\b/g).length, 1);
@@ -453,7 +452,7 @@ describe('preview of a future workout: what changed', () => {
     const s = fresh();
     addSession(s, '2026-02-25', { pushup: [5, 5, 5] });
     addSession(s, '2026-02-27', { pushup: [6, 6, 6] });
-    addSession(s, '2026-03-02', { pushup: [7, 7, 7] }); // today hits 8 and moves up
+    addSession(s, '2026-03-02', { pushup: [7, 7, 7] }); // WHY: today hits 8 and moves up
     const html = preview(s);
     assert.ok(html.includes('<span class="chg">New level</span>'));
     assert.ok(html.includes('was: Diamond push-up'));
@@ -483,7 +482,7 @@ describe('settings: sound check', () => {
 describe('todayProjection', () => {
   it('starts with the next workout day when today is already done', () => {
     const s = fresh();
-    addSession(s, '2026-11-27', { row: [5, 5, 5] }); // Friday
+    addSession(s, '2026-11-27', { row: [5, 5, 5] }); // WHY: a Friday.
     const { doneToday, proj } = V.todayProjection(s, '2026-11-27');
     assert.ok(doneToday);
     assert.deepEqual(

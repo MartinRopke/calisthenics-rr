@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+// WHY: no YAML parser is a dependency, and these files are flat enough to read line by line.
+const values = (text, key) =>
+  [...text.matchAll(new RegExp(`^\\s*(?:- )?${key}: (.+)$`, 'gm'))].map((m) => m[1].trim());
+
+const workflow = read('.github/workflows/ci.yml');
+
+test('CI runs the same entry points as the git hooks, in order', () => {
+  assert.deepEqual(values(workflow, 'run'), [
+    'npm ci',
+    'npm run check',
+    'npx playwright install --with-deps chromium',
+    'npm run test:e2e',
+  ]);
+});
+
+test('CI takes Node from .nvmrc and caches npm', () => {
+  assert.deepEqual(values(workflow, 'node-version-file'), ['.nvmrc']);
+  assert.deepEqual(values(workflow, 'cache'), ['npm']);
+});
+
+test('CI runs on pull requests and on pushes to main, with read-only access', () => {
+  assert.match(workflow, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m);
+  assert.match(workflow, /^permissions:\n {2}contents: read\n/m);
+});
+
+test('CI has one job named check, the name branch protection requires', () => {
+  assert.match(workflow, /^jobs:\n {2}check:\n {4}name: check\n/m);
+});
+
+test('CI uploads the screenshots only when a step fails', () => {
+  const upload = workflow.slice(workflow.indexOf('actions/upload-artifact'));
+  assert.match(upload, /if: failure\(\)/);
+  assert.match(upload, /path: shots\//);
+});
+
+test('every action is pinned to a major version', () => {
+  const uses = values(workflow, 'uses');
+  assert.ok(uses.length >= 3);
+  for (const action of uses) assert.match(action, /^actions\/[a-z-]+@v\d+$/);
+});
+
+test('Dependabot updates npm and GitHub Actions every week', () => {
+  const dependabot = read('.github/dependabot.yml');
+  assert.deepEqual(values(dependabot, 'package-ecosystem'), ['npm', 'github-actions']);
+  assert.deepEqual(values(dependabot, 'interval'), ['weekly', 'weekly']);
+});

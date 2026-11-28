@@ -4,5 +4,6 @@ docs/
 reference/
 shots/
 data/
-.claude/
-scripts/
+.claude/worktrees/
+.claude/settings.local.json
+scripts/personal/

@@ -15,3 +15,4 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0011 Targets depend only on hitting them](0011-targets-depend-only-on-hitting-them.md)
 - [0012 The guided workout is a pure module driven by events](0012-workout-is-a-pure-module-driven-by-events.md)
 - [0013 The server file is the source of truth for the history](0013-server-file-is-the-source-of-truth.md)
+- [0014 Deterministic first: where each rule lives](0014-deterministic-first.md)

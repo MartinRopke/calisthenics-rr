@@ -4,7 +4,6 @@ import * as D from '../../../src/domain/data.js';
 import * as L from '../../../src/domain/logic.js';
 import { VIDEOS } from '../../../src/domain/videos.js';
 
-// sets: {slot: [reps...]}
 const mkW = (state, sets) => {
   const logged = {};
   Object.keys(sets).forEach((s) => {
@@ -13,7 +12,7 @@ const mkW = (state, sets) => {
   });
   return { startedAt: 1, logged, warmDone: 4 };
 };
-// Finishes a workout and applies the result to `state` in place, as the shell does. Returns the result.
+// WHY: applies the result to `state` in place, as the shell does.
 const finish = (state, W, date, dur) => {
   const r = L.finishWorkout(state, W, date, dur);
   Object.assign(state, L.applyFinish(state, r));
@@ -49,7 +48,7 @@ describe('target progression', () => {
 
   it('ignores reps above the target: only hitting it matters', () => {
     const s = L.defaultState();
-    finish(s, mkW(s, { pushup: [7, 6, 5] }), '2026-11-16', 3000); // targets 5,5,5
+    finish(s, mkW(s, { pushup: [7, 6, 5] }), '2026-11-16', 3000); // WHY: targets 5, 5, 5.
     assert.deepEqual(L.prescribe(s, 'pushup').targets, [6, 6, 6]);
   });
 
@@ -62,7 +61,7 @@ describe('target progression', () => {
   it('repeats the same targets when any target was missed', () => {
     const s = L.defaultState();
     finish(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-16', 0);
-    finish(s, mkW(s, { pushup: [6, 5, 4] }), '2026-11-18', 0); // targets 6,6,6, did 6,5,4
+    finish(s, mkW(s, { pushup: [6, 5, 4] }), '2026-11-18', 0); // WHY: targets 6, 6, 6, did 6, 5, 4.
     assert.deepEqual(L.prescribe(s, 'pushup').targets, [6, 6, 6]);
   });
 
@@ -70,7 +69,7 @@ describe('target progression', () => {
     const s = L.defaultState();
     finish(s, mkW(s, { dip: [10, 10, 10] }), '2026-11-16', 0);
     finish(s, mkW(s, { dip: [15, 15, 15] }), '2026-11-18', 0);
-    finish(s, mkW(s, { dip: [5, 15, 15] }), '2026-11-20', 0); // targets 20,20,20
+    finish(s, mkW(s, { dip: [5, 15, 15] }), '2026-11-20', 0); // WHY: targets 20, 20, 20.
     assert.deepEqual(L.prescribe(s, 'dip').targets, [20, 20, 20]);
   });
 
@@ -172,7 +171,7 @@ describe('workout structure', () => {
     s.settings.hasDip = true;
     const st = L.buildSteps(s);
     assert.ok(!st.some((x) => x.slot === 'pullup'));
-    assert.equal(st.length, 3 * 2 + 3 * 2 + 3 * 2 + 3 * 3 - 3); // pairs: 1+2+2 = 5 exercises, core 3
+    assert.equal(st.length, 3 * 2 + 3 * 2 + 3 * 2 + 3 * 3 - 3); // WHY: pairs give 1 + 2 + 2 = 5 exercises, plus core 3.
   });
 
   it('orders a pair as A,B,A,B,A,B when the bar is available', () => {
@@ -258,15 +257,15 @@ describe('schedule', () => {
   });
 
   it('gives the right hint for the day', () => {
-    assert.equal(L.scheduleHint([], '2026-11-16').kind, 'go'); // Monday
-    assert.equal(L.scheduleHint([], '2026-11-17').kind, 'off'); // Tuesday
+    assert.equal(L.scheduleHint([], '2026-11-16').kind, 'go'); // WHY: a Monday.
+    assert.equal(L.scheduleHint([], '2026-11-17').kind, 'off'); // WHY: a Tuesday.
     assert.equal(L.scheduleHint([{ date: '2026-11-16' }], '2026-11-17').kind, 'rest');
     assert.equal(L.scheduleHint([{ date: '2026-11-16' }], '2026-11-16').kind, 'done');
   });
 
   it('projects the next Monday, Wednesday and Friday with rising targets', () => {
     const s = L.defaultState();
-    const p = L.projectWorkouts(s, '2026-11-16', 3); // Monday with no workout done: today is simulated and left out of the list
+    const p = L.projectWorkouts(s, '2026-11-16', 3); // WHY: a Monday with no workout done, so today is simulated and left out of the list.
     assert.deepEqual(
       p.map((x) => x.date),
       ['2026-11-18', '2026-11-20', '2026-11-23']
@@ -274,8 +273,8 @@ describe('schedule', () => {
     const row = (x) => x.items.find((i) => i.slot === 'row').targets;
     assert.deepEqual(row(p[0]), [6, 6, 6]);
     assert.deepEqual(row(p[1]), [7, 7, 7]);
-    assert.equal(s.sessions.length, 0); // does not touch the real state
-    const q = L.projectWorkouts(s, '2026-11-17', 1); // Tuesday: starts on Wednesday, today is not simulated
+    assert.equal(s.sessions.length, 0); // WHY: the real state stays untouched.
+    const q = L.projectWorkouts(s, '2026-11-17', 1); // WHY: a Tuesday, so the list starts on Wednesday and today is not simulated.
     assert.equal(q[0].date, '2026-11-18');
     assert.deepEqual(row(q[0]), [5, 5, 5]);
   });
@@ -334,7 +333,7 @@ describe('content data', () => {
 });
 
 describe('week calendar', () => {
-  // 2026-11-18 is a Wednesday, so the week runs from Monday 2026-11-16 to Sunday 2026-11-22.
+  // WHY: 2026-11-18 is a Wednesday, so the week runs from Monday 2026-11-16 to Sunday 2026-11-22.
   const TODAY = '2026-11-18';
   const sess = (...dates) => dates.map((date, i) => ({ id: 's' + i, date, entries: {} }));
 
@@ -412,7 +411,7 @@ describe('week streak', () => {
 });
 
 describe('projected workouts: what changed', () => {
-  const TODAY = '2026-11-18'; // Wednesday: today's workout is planned, the next one is Friday
+  const TODAY = '2026-11-18'; // WHY: a Wednesday, so today's workout is planned and the next one is Friday.
   const item = (out, slot) => out.find((i) => i.slot === slot);
 
   it('flags raised targets against the workout before, and keeps the old ones', () => {
@@ -428,8 +427,8 @@ describe('projected workouts: what changed', () => {
     const s = L.defaultState();
     finish(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-09', 0);
     finish(s, mkW(s, { pushup: [6, 6, 6] }), '2026-11-11', 0);
-    finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-13', 0); // targets are now 8, 8, 8
-    const out = L.projectWorkouts(s, TODAY, 2); // today hits 8 and moves up
+    finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-13', 0); // WHY: targets are now 8, 8, 8.
+    const out = L.projectWorkouts(s, TODAY, 2); // WHY: today hits 8 and moves up
     const row = item(out[0].items, 'pushup');
     assert.equal(row.change, 'level');
     assert.equal(row.prev.name, 'Diamond push-up');
@@ -445,7 +444,7 @@ describe('projected workouts: what changed', () => {
 
   it('reports no change when nothing differs from the workout before', () => {
     const s = L.defaultState();
-    s.levels.pushup.idx = 4; // last step of its ladder: it never promotes, so at 8 reps nothing moves
+    s.levels.pushup.idx = 4; // WHY: the last step of its ladder never promotes, so at 8 reps nothing moves.
     finish(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-09', 0);
     finish(s, mkW(s, { pushup: [6, 6, 6] }), '2026-11-11', 0);
     finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-13', 0);

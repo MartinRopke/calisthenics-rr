@@ -27,7 +27,8 @@ const memoryStore = (initial = {}) => {
   };
 };
 
-// State as saved before schemaVersion existed: only `v: 1`, real-looking sessions.
+// WHY: the migration must keep every field of a state saved before schemaVersion existed, so this
+// fixture has full settings, levels and sessions rather than a minimal stub.
 const oldState = () => ({
   v: 1,
   settings: { hasBar: true, hasDip: false, restMain: 90, restCore: 60 },
@@ -103,7 +104,6 @@ const defaults = () => ({
 const sess = (id, date = '2026-10-0' + id.slice(1)) => ({ id, date, entries: {} });
 const stateWith = (...sessions) => ({ ...defaults(), sessions });
 
-// A fake /api/state: GET answers `file` (null = endpoint missing), PUTs are recorded and answer `putOk`.
 const fakeServer = ({ file = null, putOk = true, hangPut = false } = {}) => {
   const srv = { file, puts: [], putOk, release: [] };
   srv.fetch = async (url, opts = {}) => {

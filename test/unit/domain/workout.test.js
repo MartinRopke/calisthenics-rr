@@ -3,15 +3,14 @@ import assert from 'node:assert/strict';
 import * as L from '../../../src/domain/logic.js';
 import { start, advance, readout, WORKOUT_VERSION } from '../../../src/domain/workout.js';
 
-const T0 = new Date('2026-11-16T10:00:00').getTime(); // a Monday
+const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 const sec = (n) => n * 1000;
 
-// Default state: 4 warmup items (the last, Dead bug, has a 30 s timer), 7 active exercises and 21 steps.
-// Steps: squat, hinge (pair 2), row and pushup (pair 3), then the core trio. Plank is a hold,
-// the Copenhagen plank a hold per side.
+// WHY: the step counts below come from the default state: 4 warmup items (the last, Dead bug,
+// has a 30 s timer), 7 active exercises and 21 steps: squat, hinge (pair 2), row and pushup
+// (pair 3), then the core trio. Plank is a hold, the Copenhagen plank a hold per side.
 const fresh = () => L.defaultState();
 
-// Sends events in order, carrying the clock. Returns the last result plus every sound played.
 const run = (w, events, now = T0) => {
   let r = { workout: w, sounds: [], finished: undefined };
   const sounds = [];
@@ -24,7 +23,6 @@ const run = (w, events, now = T0) => {
   return { ...r, all: sounds };
 };
 const step = (w) => w.steps[w.i];
-// A workout in its first set, the squat.
 const inFirstSet = (state = fresh()) => advance(start(state, T0), { type: 'begin' }, T0).workout;
 
 describe('starting a workout', () => {
@@ -92,7 +90,7 @@ describe('logging sets and resting', () => {
 
   it('a unilateral set counts after both sides and keeps the lower side', () => {
     const s = fresh();
-    s.levels.squat.idx = 2; // Split squat, per side
+    s.levels.squat.idx = 2; // WHY: Split squat, per side
     let r = advance(inFirstSet(s), { type: 'hit' }, T0);
     assert.equal(r.workout.phase, 'set');
     assert.equal(r.workout.side, 1);
@@ -135,9 +133,9 @@ describe('logging sets and resting', () => {
   });
 
   it('readout names the next step during rest, past skipped exercises', () => {
-    let w = run(inFirstSet(), ['hit', 'restSkip', 'hit', 'restSkip', 'hit']).workout; // squat 3 done
+    let w = run(inFirstSet(), ['hit', 'restSkip', 'hit', 'restSkip', 'hit']).workout; // WHY: squat 3 done
     assert.equal(w.steps[readout(w, T0).next].slot, 'hinge');
-    w = run(inFirstSet(), ['skip', 'skip', 'hit']).workout; // squat and hinge skipped, row 1 done
+    w = run(inFirstSet(), ['skip', 'skip', 'hit']).workout; // WHY: squat and hinge skipped, row 1 done
     assert.equal(w.steps[readout(w, T0).next].slot, 'pushup');
   });
 });
@@ -192,7 +190,7 @@ describe('finishing', () => {
       const ev = r.workout.phase === 'rest' ? 'restSkip' : 'hit';
       r = advance(r.workout, { type: ev }, T0 + sec(1800));
       if (r.finished) return r;
-      // holds start on their own: log them straight away
+      // WHY: holds start on their own: log them straight away
     }
     return r;
   };
@@ -271,9 +269,7 @@ describe('progress', () => {
   });
 });
 
-// A workout at the plank (10 s hold), reached by skipping the four strength exercises at T0.
 const atPlank = () => run(inFirstSet(), ['skip', 'skip', 'skip', 'skip']).workout;
-// Ticks every 250 ms from `from` to `to` (ms after T0), like the timer loop. Returns the last result and all sounds.
 const tickRange = (w, from, to) => {
   let r = { workout: w, sounds: [] };
   const all = [];
@@ -336,7 +332,7 @@ describe('holds', () => {
   });
 
   it('a hold after a rest starts at once: the rest already counted 3, 2, 1', () => {
-    const w = run(atPlank(), ['hit']).workout; // plank 1 done, rest 60 s, then the Copenhagen plank
+    const w = run(atPlank(), ['hit']).workout; // WHY: plank 1 done, rest 60 s, then the Copenhagen plank
     const r = tickRange(w, sec(57), sec(61));
     assert.deepEqual(r.all, [
       [57000, 'tick'],
@@ -348,7 +344,7 @@ describe('holds', () => {
   });
 
   it('a hold per side gives the switch time before the second side', () => {
-    let w = run(atPlank(), ['hit', 'restSkip']).workout; // Copenhagen plank, right side
+    let w = run(atPlank(), ['hit', 'restSkip']).workout; // WHY: Copenhagen plank, right side
     assert.equal(step(w).slot, 'core_ar');
     w = advance(w, { type: 'hit' }, T0).workout;
     assert.equal(w.side, 1);
@@ -362,7 +358,7 @@ describe('holds', () => {
   });
 
   it('Start timer on a hold counts 3, 2, 1 again', () => {
-    const w = run(atPlank(), ['back', 'skip']).workout; // back to pushup 3, skip it: plank again
+    const w = run(atPlank(), ['back', 'skip']).workout; // WHY: back to pushup 3, skip it: plank again
     const r = advance(w, { type: 'holdStart' }, T0 + sec(30));
     assert.equal(readout(r.workout, T0 + sec(30)).countdown, 3);
   });
@@ -377,7 +373,7 @@ describe('holds', () => {
 });
 
 describe('warmup', () => {
-  // Dead bug is the 4th item, with a 30 s timer.
+  // WHY: Dead bug is the 4th item, with a 30 s timer.
   const atDeadBug = () => run(start(fresh(), T0), ['warmNext', 'warmNext', 'warmNext']).workout;
 
   it('Done marks the item, chimes and moves on', () => {
@@ -437,9 +433,9 @@ describe('warmup', () => {
     let r = advance(w, { type: 'warmAdjust', d: 20 }, T0 + sec(5));
     assert.equal(readout(r.workout, T0 + sec(5)).total, 50);
     assert.equal(readout(r.workout, T0 + sec(5)).remaining, 48);
-    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(25)); // 22 s passed: 10 s would be below
+    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(25)); // WHY: 22 s passed: 10 s would be below
     assert.equal(readout(r.workout, T0 + sec(25)).total, 30);
-    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(8)); // 5 s passed: 10 s is fine
+    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(8)); // WHY: 5 s passed: 10 s is fine
     assert.equal(readout(r.workout, T0 + sec(8)).total, 10);
   });
 
@@ -455,8 +451,8 @@ describe('warmup', () => {
 
 describe('pause', () => {
   it('freezes the rest and keeps the time left on resume', () => {
-    const w = run(inFirstSet(), ['hit']).workout; // rest 90 s from T0
-    const p = advance(w, { type: 'pause' }, T0 + sec(65)).workout; // 25 s left
+    const w = run(inFirstSet(), ['hit']).workout; // WHY: rest 90 s from T0
+    const p = advance(w, { type: 'pause' }, T0 + sec(65)).workout; // WHY: 25 s left
     assert.equal(readout(p, T0 + sec(500)).remaining, 25);
     assert.equal(advance(p, { type: 'tick' }, T0 + sec(500)).workout.phase, 'rest');
     const r = advance(p, { type: 'pause' }, T0 + sec(500)).workout;
@@ -472,8 +468,8 @@ describe('pause', () => {
   });
 
   it('freezes a warmup timer', () => {
-    const w = run(start(fresh(), T0), ['warmNext', 'warmNext', 'warmNext']).workout; // Dead bug, 3 + 30 s
-    const p = advance(w, { type: 'pause' }, T0 + sec(13)).workout; // 20 s left
+    const w = run(start(fresh(), T0), ['warmNext', 'warmNext', 'warmNext']).workout; // WHY: Dead bug, 3 + 30 s
+    const p = advance(w, { type: 'pause' }, T0 + sec(13)).workout; // WHY: 20 s left
     assert.equal(readout(p, T0 + sec(99)).remaining, 20);
     const r = advance(p, { type: 'pause' }, T0 + sec(99)).workout;
     assert.equal(readout(r, T0 + sec(99)).remaining, 20);
@@ -541,7 +537,7 @@ describe('resuming a draft', () => {
   it('a rest that ran out before the last set lands on that set', () => {
     let w = inFirstSet();
     for (let k = 0; k < 6; k++) w = advance(w, { type: 'skip' }, T0).workout;
-    w = run(w, ['hit', 'restSkip', 'hit']).workout; // core_ex 1 and 2 done
+    w = run(w, ['hit', 'restSkip', 'hit']).workout; // WHY: core_ex 1 and 2 done
     assert.equal(w.phase, 'rest');
     const r = advance(roundTrip(w), { type: 'tick' }, T0 + sec(3600));
     assert.equal(step(r.workout).set, 3);

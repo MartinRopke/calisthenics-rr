@@ -1,9 +1,5 @@
-/* The guided workout as a pure module driven by events (ADR 0012).
-   start(state, now) builds a workout that carries everything it needs, so it never reads the live state again.
-   advance(workout, event, now) returns { workout, sounds, finished }: the next workout, the sound cues to play
-   ('tick', 'go', 'chime') and, only when this event ended the workout, the finished result.
-   readout(workout, now) gives the screen its time math and progress.
-   Times are absolute clock times in ms (restEnd, warmEnd, holdStart), so a locked screen loses nothing. */
+// WHY: a workout carries everything it needs, so it never reads the live state again (ADR 0012).
+// Times are absolute clock times in ms (restEnd, warmEnd, holdStart), so a locked screen loses nothing.
 import {
   SIDE_SWITCH_SECS,
   isoDate,
@@ -17,13 +13,12 @@ import {
 } from './logic.js';
 import { SLOT_ORDER } from './data.js';
 
-/* Drafts saved with another version are not offered for resume. */
 export const WORKOUT_VERSION = 2;
 
 const COUNTDOWN_SECS = 3;
 const REST_ADD_SECS = 15;
 
-export function start(state, now) {
+export const start = (state, now) => {
   const logged = {};
   for (const slot of SLOT_ORDER.filter((s) => isActive(state, s))) {
     const p = prescribe(state, slot);
@@ -59,9 +54,9 @@ export function start(state, now) {
     pausedAt: null,
     cue: null,
   };
-}
+};
 
-/* ---------- helpers on a workout being changed (w is always a private copy) ---------- */
+// WHY: these helpers change w in place, which is safe because w is always a private copy.
 
 const clockOf = (w, now) => w.pausedAt || now;
 const curStep = (w) => w.steps[w.i];
@@ -69,41 +64,40 @@ const target = (w) => {
   const st = curStep(w);
   return w.logged[st.slot].targets[st.set - 1];
 };
-function nextIndex(w, from) {
+const nextIndex = (w, from) => {
   for (let i = from; i < w.steps.length; i++) if (!w.skipped.includes(w.steps[i].slot)) return i;
   return -1;
-}
+};
 
-/* Plays a countdown cue once per key: n > 0 is a tick, 0 is go. */
-function cue(w, out, key, n) {
+const cue = (w, out, key, n) => {
   if (w.cue === key) return;
   w.cue = key;
   out.sounds.push(n > 0 ? 'tick' : 'go');
-}
+};
 
-function setDefault(w) {
+const setDefault = (w) => {
   w.value = target(w);
   w.holdStart = null;
   w.side = 0;
   w.right = null;
-}
+};
 
-/* Holds start on their own: lead = seconds of countdown before (0 when the rest just counted 3, 2, 1). */
-function autoStartHold(w, now, lead) {
+// WHY: the lead is 0 when the rest just counted 3, 2, 1, so the count is not played twice.
+const autoStartHold = (w, now, lead) => {
   w.holdTotal = Math.max(1, w.value || 0);
   w.holdStart = now + lead * 1000;
   w.cue = lead ? null : 'h' + w.i + ':go';
-}
+};
 
-function goSet(w, now, idx, lead = COUNTDOWN_SECS) {
+const goSet = (w, now, idx, lead = COUNTDOWN_SECS) => {
   w.pausedAt = null;
   w.i = idx;
   w.phase = 'set';
   setDefault(w);
   if (w.logged[curStep(w).slot].level.kind === 'hold') autoStartHold(w, now, lead);
-}
+};
 
-function finish(w, out, now) {
+const finish = (w, out, now) => {
   const dur = Math.round((now - w.startedAt) / 1000);
   const warmDone = Object.keys(w.warmed).filter((k) => w.warmed[k]).length;
   const r = finishWorkout(
@@ -118,21 +112,21 @@ function finish(w, out, now) {
   w.warmEnd = 0;
   w.holdStart = null;
   out.finished = { ...r, durationSec: dur };
-}
+};
 
-function goNextSet(w, out, now, lead) {
+const goNextSet = (w, out, now, lead) => {
   const n = nextIndex(w, w.i + 1);
   if (n >= 0) goSet(w, now, n, lead);
   else finish(w, out, now);
-}
+};
 
-function begin(w, out, now) {
+const begin = (w, out, now) => {
   const n = nextIndex(w, 0);
   if (n < 0) finish(w, out, now);
   else goSet(w, now, n);
-}
+};
 
-function logSet(w, out, now) {
+const logSet = (w, out, now) => {
   w.pausedAt = null;
   const st = curStep(w),
     L = w.logged[st.slot];
@@ -145,9 +139,9 @@ function logSet(w, out, now) {
   w.restTotal = L.rest;
   w.restEnd = now + L.rest * 1000;
   w.holdStart = null;
-}
+};
 
-function log(w, out, now, hit) {
+const log = (w, out, now, hit) => {
   const L = w.logged[curStep(w).slot],
     lvl = L.level;
   w.value = setResult(lvl, target(w), hit);
@@ -161,12 +155,12 @@ function log(w, out, now, hit) {
       if (lvl.kind === 'hold') autoStartHold(w, now, SIDE_SWITCH_SECS);
       return;
     }
-    w.value = Math.min(w.right == null ? w.value : w.right, w.value);
+    w.value = Math.min(w.right ?? w.value, w.value);
   }
   logSet(w, out, now);
-}
+};
 
-function back(w) {
+const back = (w) => {
   w.pausedAt = null;
   const from = w.phase === 'rest' ? w.i : w.i - 1;
   let p = -1;
@@ -189,16 +183,16 @@ function back(w) {
   w.i = p;
   w.phase = 'set';
   setDefault(w);
-  if (prev != null) w.value = prev;
-}
+  w.value = prev ?? w.value;
+};
 
-function startWarmTimer(w, now, it) {
+const startWarmTimer = (w, now, it) => {
   w.warmEnd = now + (it.secs + COUNTDOWN_SECS) * 1000;
   w.warmTotal = it.secs;
   w.cue = null;
-}
+};
 
-function warmGo(w, out, now, d) {
+const warmGo = (w, out, now, d) => {
   w.pausedAt = null;
   const i = w.warmI + d;
   w.warmEnd = 0;
@@ -209,19 +203,19 @@ function warmGo(w, out, now, d) {
   w.warmI = Math.max(0, i);
   const next = w.warmup[w.warmI];
   if (d > 0 && next && next.secs) startWarmTimer(w, now, next);
-}
+};
 
-function warmNext(w, out, now) {
+const warmNext = (w, out, now) => {
   const it = w.warmup[w.warmI];
   if (it) w.warmed[it.id] = true;
   out.sounds.push('chime');
   warmGo(w, out, now, 1);
-}
+};
 
 const warmGoal = (w) => w.warmTotal || w.warmup[w.warmI].secs;
 
-/* The time only changes after the 3, 2, 1, and never to a goal below what has already passed. */
-function warmAdjust(w, now, d) {
+// WHY: the time only changes after the 3, 2, 1, and never to a goal below what has already passed.
+const warmAdjust = (w, now, d) => {
   if (!w.warmEnd) return;
   const goal = warmGoal(w),
     elapsed = goal - (w.warmEnd - clockOf(w, now)) / 1000;
@@ -230,9 +224,9 @@ function warmAdjust(w, now, d) {
   if (newGoal <= elapsed + 1) return;
   w.warmEnd += (newGoal - goal) * 1000;
   w.warmTotal = newGoal;
-}
+};
 
-function pause(w, now) {
+const pause = (w, now) => {
   if (!w.pausedAt) {
     w.pausedAt = now;
     return;
@@ -243,9 +237,9 @@ function pause(w, now) {
   if (w.holdStart) w.holdStart += delta;
   w.pausedAt = null;
   w.cue = null;
-}
+};
 
-function changeLevel(w, ev) {
+const changeLevel = (w, ev) => {
   const { slot, prescription, idx } = ev;
   w.logged[slot] = {
     ...w.logged[slot],
@@ -256,18 +250,17 @@ function changeLevel(w, ev) {
   };
   if (w.levels[slot]) w.levels[slot] = { ...w.levels[slot], idx };
   if (w.phase === 'set' && curStep(w).slot === slot) setDefault(w);
-}
+};
 
-/* Countdown cues for a timer: before the start (3, 2, 1), the start (go) and the last 3 s of a long timer. */
-function timerCues(w, out, prefix, total, elapsed) {
+const timerCues = (w, out, prefix, total, elapsed) => {
   if (elapsed < 0) {
     if (elapsed >= -COUNTDOWN_SECS) cue(w, out, prefix + Math.ceil(-elapsed), Math.ceil(-elapsed));
   } else if (elapsed < 1) cue(w, out, prefix + 'go', 0);
   else if (total - elapsed <= 3 && total - elapsed > 0 && total > 6)
     cue(w, out, prefix + 'e' + Math.ceil(total - elapsed), 1);
-}
+};
 
-function tick(w, out, now) {
+const tick = (w, out, now) => {
   if (w.pausedAt) return;
   if (w.phase === 'rest') {
     const rem = (w.restEnd - now) / 1000;
@@ -294,7 +287,7 @@ function tick(w, out, now) {
       log(w, out, now, true);
     }
   }
-}
+};
 
 const HANDLERS = {
   begin: (w, out, now) => begin(w, out, now),
@@ -333,19 +326,16 @@ const HANDLERS = {
   tick: (w, out, now) => tick(w, out, now),
 };
 
-export function advance(workout, event, now) {
+export const advance = (workout, event, now) => {
   const out = { sounds: [], finished: undefined };
   const h = HANDLERS[event.type];
   if (!h || workout.phase === 'summary') return { workout, ...out };
   const w = JSON.parse(JSON.stringify(workout));
   h(w, out, now, event);
   return { workout: w, sounds: out.sounds, finished: out.finished };
-}
+};
 
-/* Everything the screen and the timer loop need to show the clock and the progress bar.
-   remaining and total are seconds; countdown is the 3, 2, 1 digit before a timer starts (0 otherwise);
-   next is the step index shown during rest (-1 when none is left). */
-export function readout(w, now) {
+export const readout = (w, now) => {
   const clock = clockOf(w, now);
   const wn = w.warmup.length,
     totalUnits = wn + w.steps.length;
@@ -376,4 +366,4 @@ export function readout(w, now) {
     timed(w.holdTotal || target(w), (clock - w.holdStart) / 1000);
   }
   return out;
-}
+};

@@ -1,4 +1,3 @@
-/* App: the imperative shell. Renders the screens, maps clicks to workout events, runs the timer loop and plays sounds. */
 import { SLOTS, LADDERS, SLOT_ORDER, WARMUP, WIKI_BASE, ytUrl } from './domain/data.js';
 import { VIDEOS } from './domain/videos.js';
 import { start, advance, readout } from './domain/workout.js';
@@ -32,12 +31,12 @@ const store = createHistoryStore();
 
 let state = defaultState();
 let tab = 'today';
-let W = null; /* workout in progress, changed only through the workout module */
-let summary = null; /* result shown after the workout */
-let progTab = 'overview'; /* Progress screen tab: overview, exercises, history */
+let W = null;
+let summary = null;
+let progTab = 'overview';
 let dayIdx = 0,
-  previewWarm = null; /* day shown on the Today screen: 0 = today, 1..3 = upcoming */
-let sheetCtx = null; /* {slot, ctx} of the open sheet */
+  previewWarm = null;
+let sheetCtx = null;
 const sounds = createSounds({
   AudioContextClass: window.AudioContext || window.webkitAudioContext,
   vibrate: navigator.vibrate ? (ms) => navigator.vibrate(ms) : null,
@@ -46,43 +45,38 @@ let wakeLock = null,
   tickTimer = null,
   toastTimer = null;
 
-function $(s) {
+const $ = (s) => {
   return document.querySelector(s);
-}
+};
 
-/* ---------- Storage ---------- */
-/* Every change goes through the history store, which writes the browser copy and queues the file. */
-function save() {
+const save = () => {
   store.save(state);
-}
+};
 store.onStatus(() => {
   if (tab === 'settings') render();
 });
 
-/* ---------- Workout draft ---------- */
-function saveDraft() {
+const saveDraft = () => {
   store.saveDraft(W);
-}
-function clearDraft() {
+};
+const clearDraft = () => {
   store.clearDraft();
-}
-function loadDraft() {
+};
+const loadDraft = () => {
   return store.loadDraft();
-}
+};
 
-/* ---------- Small formatters ---------- */
-function toast(msg) {
+const toast = (msg) => {
   const t = $('#toast');
   t.innerHTML = '<div class="toast" role="status">' + esc(msg) + '</div>';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () {
+  toastTimer = setTimeout(() => {
     t.innerHTML = '';
   }, 2200);
-}
+};
 
-/* ---------- Screens ---------- */
 let lastTab = '';
-function render() {
+const render = () => {
   let v;
   if (tab === 'today') {
     const today = isoDate(),
@@ -100,11 +94,11 @@ function render() {
   $('#app').innerHTML =
     '<div class="' + (tab !== lastTab ? 'view-enter' : '') + '">' + v + '</div>' + tabbar(tab);
   lastTab = tab;
-}
+};
 
-/* ---------- Exercise sheet ---------- */
-/* Video: the box shows the thumbnail and only loads the player when tapped (saves data and avoids restarting on every screen). */
-function videoHtml(key, q) {
+// WHY: the box shows the thumbnail and loads the player only on tap, which saves data and keeps the
+// video from restarting on every screen.
+const videoHtml = (key, q) => {
   const v = VIDEOS[key];
   if (!v)
     return (
@@ -127,22 +121,22 @@ function videoHtml(key, q) {
     esc(v.c) +
     '</p></div>'
   );
-}
-/* Switches the captions off in a YouTube player: after it loads (and again as it reports ready), tell it to
-   unload its captions module. cc_load_policy=0 in the URL is only a default. */
+};
+// WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
+// reports ready) it is told to unload its captions module.
 const YT_ORIGIN = 'https://www.youtube-nocookie.com';
-function muteCaptions(frame) {
+const muteCaptions = (frame) => {
   const send = () => {
     try {
       const w = frame.contentWindow;
       w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
       w.postMessage(videoCommand('unloadModule', ['captions']), YT_ORIGIN);
     } catch {
-      /* the frame is gone or not ready: the next try will do */
+      // WHY: the frame is gone or not ready, and the next try will do.
     }
   };
   for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) setTimeout(send, ms);
-}
+};
 document.addEventListener(
   'load',
   (e) => {
@@ -151,7 +145,7 @@ document.addEventListener(
   },
   true
 );
-/* The player reports "onReady" once. Later messages (position updates, many per second) are ignored. */
+// WHY: the player reports onReady once, and later messages (many position updates per second) are ignored.
 const readySeen = new WeakSet();
 window.addEventListener('message', (e) => {
   if (e.origin !== YT_ORIGIN || typeof e.data !== 'string') return;
@@ -170,8 +164,8 @@ window.addEventListener('message', (e) => {
     muteCaptions(frame);
   }
 });
-function warmSwap(it) {
-  const base = WARMUP.filter(function (w) {
+const warmSwap = (it) => {
+  const base = WARMUP.filter((w) => {
     return w.id === (it.base || it.id);
   })[0];
   if (!base || !base.alts) return '';
@@ -186,7 +180,7 @@ function warmSwap(it) {
     'Band or t-shirt' +
     '</button>' +
     base.alts
-      .map(function (a) {
+      .map((a) => {
         return (
           '<button data-act="warm-swap" data-base="' +
           base.id +
@@ -202,8 +196,8 @@ function warmSwap(it) {
       .join('') +
     '</div></div>'
   );
-}
-function vidTabs(lvl) {
+};
+const vidTabs = (lvl) => {
   if (!lvl.setup || !lvl.setup.length) return '';
   const q = esc(lvl.q + ' tutorial');
   return (
@@ -215,7 +209,7 @@ function vidTabs(lvl) {
     esc(lvl.std) +
     '</button>' +
     lvl.setup
-      .map(function (o) {
+      .map((o) => {
         return (
           '<button data-act="vid-tab" data-key="' +
           (o.k || '') +
@@ -229,8 +223,8 @@ function vidTabs(lvl) {
       .join('') +
     '</div>'
   );
-}
-function vidBlock(lvl) {
+};
+const vidBlock = (lvl) => {
   return (
     '<div class="vid-wrap">' +
     vidTabs(lvl) +
@@ -238,22 +232,21 @@ function vidBlock(lvl) {
     videoHtml(lvl.id, lvl.q + ' tutorial') +
     '</div></div>'
   );
-}
-function openSheet(slot, ctx, lvlId) {
+};
+const openSheet = (slot, ctx, lvlId) => {
   sheetCtx = { slot: slot, ctx: ctx, lvlId: lvlId || '' };
   renderSheet();
-}
-/* With the sheet open, the page behind does not scroll. On the workout screen it is already locked. */
-function lockPage(on) {
+};
+const lockPage = (on) => {
   document.documentElement.classList.toggle('no-scroll', on);
   document.body.classList.toggle('no-scroll', on);
-}
-function closeSheet() {
+};
+const closeSheet = () => {
   sheetCtx = null;
   $('#sheet').innerHTML = '';
   lockPage(!!W);
-}
-function levelLocked() {
+};
+const levelLocked = () => {
   return !!(
     W &&
     sheetCtx &&
@@ -261,8 +254,8 @@ function levelLocked() {
     W.logged[sheetCtx.slot] &&
     W.logged[sheetCtx.slot].sets.length
   );
-}
-function renderSheet() {
+};
+const renderSheet = () => {
   if (!sheetCtx) return;
   lockPage(true);
   const slot = sheetCtx.slot,
@@ -272,18 +265,18 @@ function renderSheet() {
     lvl = lad[cur];
   const preview = !!sheetCtx.lvlId;
   if (preview)
-    lad.forEach(function (l, i) {
+    lad.forEach((l, i) => {
       if (l.id === sheetCtx.lvlId) {
         lvl = l;
         cur = i;
       }
     });
   const locked = levelLocked();
-  const li = function (arr) {
+  const li = (arr) => {
     return (
       '<ul class="bul">' +
       arr
-        .map(function (c) {
+        .map((c) => {
           return '<li>' + esc(c) + '</li>';
         })
         .join('') +
@@ -296,7 +289,7 @@ function renderSheet() {
   const ladHtml =
     '<div class="ladder">' +
     lad
-      .map(function (l, i) {
+      .map((l, i) => {
         return (
           '<button class="' +
           (i < cur ? 'done' : i === cur ? 'cur' : '') +
@@ -321,7 +314,7 @@ function renderSheet() {
     pathHtml =
       '<h3>Variation</h3><div class="pathsel">' +
       Object.keys(paths)
-        .map(function (k) {
+        .map((k) => {
           return (
             '<button data-act="set-path" data-slot="' +
             slot +
@@ -340,7 +333,7 @@ function renderSheet() {
   const hist = seriesFor(state, slot)
     .slice(-3)
     .reverse()
-    .map(function (s) {
+    .map((s) => {
       return (
         '<li>' +
         shortDate(s.date) +
@@ -383,16 +376,16 @@ function renderSheet() {
       : '<h3>Progression ladder</h3>' +
         (locked
           ? '<p class="muted small" style="margin-bottom:6px">You already did sets of this exercise today, so the level can only change in your next workout.</p>'
-          : '<p class="muted small" style="margin-bottom:6px">Tap a step to change level. Use it to adjust your starting point.</p>') +
+          : '<p class="muted small" style="margin-bottom:6px">Tap a level to switch to it. Use it to adjust your starting point.</p>') +
         ladHtml +
         pathHtml) +
     (hist && !preview ? '<h3>Recent records</h3><ul class="bul">' + hist + '</ul>' : '') +
     '<div class="btn-row" style="margin-top:22px"><button class="btn ghost" data-act="sheet-close">Close</button></div></div>';
   $('#sheet').innerHTML = html;
-}
+};
 
-function openWarm(id) {
-  const it = (dayIdx > 0 && previewWarm ? previewWarm : warmupItems(state)).filter(function (x) {
+const openWarm = (id) => {
+  const it = (dayIdx > 0 && previewWarm ? previewWarm : warmupItems(state)).filter((x) => {
     return x.id === id;
   })[0];
   if (!it) return;
@@ -409,16 +402,16 @@ function openWarm(id) {
     (it.equip ? '<span class="chip">' + ICON_EQUIP + ' Needs: ' + esc(it.equip) + '</span>' : '') +
     '<h3>How to</h3><ul class="bul">' +
     it.how
-      .map(function (c) {
+      .map((c) => {
         return '<li>' + esc(c) + '</li>';
       })
       .join('') +
     '</ul>' +
     (it.q ? '<h3>Video</h3>' + videoHtml('w.' + it.id, it.q) : '') +
     '<div class="btn-row" style="margin-top:22px"><button class="btn ghost" data-act="sheet-close">Close</button></div></div>';
-}
+};
 
-function confirmBox(title, text, buttons) {
+const confirmBox = (title, text, buttons) => {
   $('#sheet').innerHTML =
     '<div class="sheet-bg" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' +
     esc(title) +
@@ -428,7 +421,7 @@ function confirmBox(title, text, buttons) {
     esc(text) +
     '</p><div style="margin-top:18px;display:grid;gap:10px">' +
     buttons
-      .map(function (b) {
+      .map((b) => {
         return (
           '<button class="btn ' +
           (b.cls || '') +
@@ -444,32 +437,29 @@ function confirmBox(title, text, buttons) {
       .join('') +
     '</div></div>';
   sheetCtx = null;
-}
+};
 
-/* ---------- Guided workout ---------- */
-/* Plays the sound cues the workout module returns. */
 const playSounds = (names) => names.forEach(sounds.play);
-function prepAudio() {
+const prepAudio = () => {
   sounds.wake();
   try {
     if (navigator.wakeLock && navigator.wakeLock.request)
       navigator.wakeLock.request('screen').then(
-        function (l) {
+        (l) => {
           wakeLock = l;
         },
-        function () {}
+        () => {}
       );
   } catch {
-    /* optional feature, ignoring failure is fine */
+    // WHY: the wake lock is optional, so a failure is ignored.
   }
-}
-/* What the screen shows: it changes when the workout moves, not on every tick. */
-function screenKey(w) {
+};
+// WHY: the key changes when the workout moves, not on every tick, so a tick re-renders only when needed.
+const screenKey = (w) => {
   return [w.phase, w.i, w.side, w.warmI, !!w.warmEnd, !!w.holdStart, !!w.pausedAt].join(':');
-}
-/* Every change to the workout goes through the workout module: the shell sends an event, plays the sounds,
-   saves the draft and renders. A quiet event (the timer tick) only saves and renders when something moved. */
-function send(event, quiet) {
+};
+// WHY: a quiet event (the timer tick) saves and renders only when something moved.
+const send = (event, quiet) => {
   const before = screenKey(W),
     r = advance(W, event, Date.now());
   W = r.workout;
@@ -481,9 +471,8 @@ function send(event, quiet) {
   const moved = screenKey(W) !== before;
   if (!quiet || moved || r.sounds.length) saveDraft();
   if (!quiet || moved) renderWorkout();
-}
-/* The finished result: applied to the state in one place, saved, then the summary. */
-function applyFinished(f) {
+};
+const applyFinished = (f) => {
   state = applyFinish(state, f);
   if (f.session) save();
   clearDraft();
@@ -494,16 +483,16 @@ function applyFinished(f) {
     durationSec: f.durationSec,
   };
   renderWorkout();
-}
-function startWorkout() {
+};
+const startWorkout = () => {
   W = start(state, Date.now());
   summary = null;
   prepAudio();
   startTick();
   saveDraft();
   renderWorkout();
-}
-function resumeWorkout() {
+};
+const resumeWorkout = () => {
   W = loadDraft();
   summary = null;
   if (!W) {
@@ -513,56 +502,54 @@ function resumeWorkout() {
   prepAudio();
   startTick();
   renderWorkout();
-  /* A rest that ran out while away moves on now. */
+  // WHY: a rest that ran out while the app was away moves on at once.
   send({ type: 'tick' }, true);
-}
-function startTick() {
+};
+const startTick = () => {
   clearInterval(tickTimer);
   tickTimer = setInterval(tick, 250);
-}
-function stopTick() {
+};
+const stopTick = () => {
   clearInterval(tickTimer);
   tickTimer = null;
   try {
     if (wakeLock && wakeLock.release) wakeLock.release();
   } catch {
-    /* optional feature, ignoring failure is fine */
+    // WHY: the wake lock is optional, so a failure is ignored.
   }
   wakeLock = null;
-}
-function fmtClock(sec) {
-  sec = Math.max(0, Math.ceil(sec));
+};
+const fmtClock = (secs) => {
+  const sec = Math.max(0, Math.ceil(secs));
   const m = Math.floor(sec / 60),
     s = sec % 60;
   return m + ':' + (s < 10 ? '0' : '') + s;
-}
-function subUpdate(label, pct) {
+};
+const subUpdate = (label, pct) => {
   const b = $('#subBar'),
     l = $('#subLabel');
   if (b) b.style.width = Math.max(0, Math.min(100, pct)) + '%';
   if (l) l.textContent = label;
-}
-/* Hold and warmup timers: the 3, 2, 1 digit before the start, then the seconds left. */
-function timerText(ro) {
+};
+const timerText = (ro) => {
   if (ro.countdown) return String(ro.countdown);
   return Math.max(0, Math.ceil(ro.remaining)) + ' s';
-}
-/* During the 3, 2, 1 the adjust buttons are disabled. The time only changes after the count starts. */
-function lockAdj(act, on) {
+};
+// WHY: the time only changes once the count starts, so the adjust buttons are off during the 3, 2, 1.
+const lockAdj = (act, on) => {
   const bs = document.querySelectorAll('[data-act="' + act + '"]');
   for (let i = 0; i < bs.length; i++) bs[i].disabled = on;
-}
-function pauseBtn() {
+};
+const pauseBtn = () => {
   return (
     '<button class="btn ghost" data-act="w-pause">' +
     (W.pausedAt ? 'Resume' : 'Pause') +
     '</button>'
   );
-}
-/* The timer loop: one tick event, the returned sounds, and the clocks on screen. */
-function tick() {
+};
+const tick = () => {
   if (!W || W.phase === 'summary' || W.pausedAt) return;
-  /* The browser may suspend the audio mid-workout: wake it every second so the beeps are never lost. */
+  // WHY: the browser may suspend the audio mid-workout, so it is woken every second and no beep is lost.
   if (sounds.state() && sounds.state() !== 'running') sounds.wake();
   send({ type: 'tick' }, true);
   if (!W || W.phase === 'summary') return;
@@ -571,21 +558,21 @@ function tick() {
     const el = $('#restTime');
     if (el) el.textContent = fmtClock(ro.remaining);
     subUpdate(fmtClock(ro.remaining), 100 * (1 - ro.remaining / ro.total));
-  } else if (ro.phase === 'warmup' && ro.remaining != null) {
+  } else if (ro.phase === 'warmup' && (ro.remaining ?? null) !== null) {
     const we = $('#warmTime');
     if (we) we.textContent = timerText(ro);
     lockAdj('w-warm-adj', ro.countdown > 0);
-  } else if (ro.phase === 'set' && ro.remaining != null) {
+  } else if (ro.phase === 'set' && (ro.remaining ?? null) !== null) {
     const el2 = $('#holdTime');
     if (el2) el2.textContent = timerText(ro);
   }
-}
-function groupLabel(step) {
+};
+const groupLabel = (step) => {
   if (step.group === 'core') return 'Core';
   return 'Pair ' + step.group.slice(1) + ' of 3';
-}
+};
 let lastKey = '';
-function renderWorkout() {
+const renderWorkout = () => {
   const ov = $('#overlay');
   if (!W) {
     ov.innerHTML = '';
@@ -593,7 +580,7 @@ function renderWorkout() {
     return;
   }
   const ro = readout(W, Date.now());
-  const segs = function () {
+  const segs = () => {
     const p = ro.progress;
     let h = '';
     for (let q = 0; q < p.total; q++)
@@ -608,7 +595,7 @@ function renderWorkout() {
       '</div>'
     );
   };
-  const top = function (label, pct, sub) {
+  const top = (label, pct, sub) => {
     return (
       '<div class="w-head"><div class="w-top"><button class="w-x" data-act="w-exit" aria-label="Leave workout">×</button><div class="w-bars"><div class="w-row">' +
       segs() +
@@ -619,11 +606,11 @@ function renderWorkout() {
       '</div></div></div>'
     );
   };
-  const topFor = function (sub) {
+  const topFor = (sub) => {
     const p = ro.progress;
     return top(Math.min(p.done + 1, p.total) + '/' + p.total, (100 * p.done) / p.total, sub);
   };
-  const subTime = function (label, pct) {
+  const subTime = (label, pct) => {
     return (
       '<div class="w-row"><div class="w-prog sub"><i id="subBar" style="width:' +
       pct +
@@ -776,10 +763,10 @@ function renderWorkout() {
   } else if (W.phase === 'summary') {
     const r = summary,
       mins = Math.max(1, Math.round(r.durationSec / 60));
-    const rows = SLOT_ORDER.filter(function (k) {
+    const rows = SLOT_ORDER.filter((k) => {
       return r.entries[k];
     })
-      .map(function (k) {
+      .map((k) => {
         const e = r.entries[k];
         return (
           '<div class="res"><span>' +
@@ -791,7 +778,7 @@ function renderWorkout() {
       })
       .join('');
     const ups = r.promotions
-      .map(function (p) {
+      .map((p) => {
         return (
           '<div class="up-banner">Level up: ' +
           esc(p.from) +
@@ -814,7 +801,8 @@ function renderWorkout() {
       '</div>' +
       '<div style="margin-top:auto;padding-top:22px"><button class="btn tape" data-act="w-close">Close</button></div></div>';
   }
-  /* Keeps the video iframe between renders (if the video is the same), so it does not reload on every tap. */
+  // WHY: the video iframe is kept between renders when the video is the same, so it does not reload on
+  // every tap.
   const oldK = ov.querySelector('.vid-keep'),
     oldBody = ov.querySelector('.w-body');
   const key = W.phase + ':' + W.i + ':' + (W.side || 0),
@@ -832,7 +820,7 @@ function renderWorkout() {
     oldK.parentNode.className === 'w-body' &&
     newK.parentNode.className === 'w-body'
   ) {
-    /* Same video: replace everything around it without touching the iframe (moving an iframe reloads the video). */
+    // WHY: moving an iframe reloads the video, so everything around it is replaced instead.
     const ob = oldK.parentNode,
       nb = newK.parentNode;
     ov.querySelector('.w-head').replaceWith(tmp.querySelector('.w-head'));
@@ -849,8 +837,8 @@ function renderWorkout() {
   }
   lastKey = key;
   document.body.classList.add('no-scroll');
-}
-function closeWorkout() {
+};
+const closeWorkout = () => {
   W = null;
   summary = null;
   stopTick();
@@ -858,42 +846,41 @@ function closeWorkout() {
   document.body.classList.remove('no-scroll');
   closeSheet();
   render();
-}
+};
 
-/* ---------- Events ---------- */
 const H = {
-  tab: function (el) {
+  tab: (el) => {
     tab = el.dataset.tab;
     render();
     window.scrollTo(0, 0);
   },
-  start: function () {
+  start: () => {
     startWorkout();
   },
-  resume: function () {
+  resume: () => {
     resumeWorkout();
   },
-  'discard-draft': function () {
+  'discard-draft': () => {
     clearDraft();
     render();
   },
-  'open-ex': function (el) {
+  'open-ex': (el) => {
     openSheet(el.dataset.slot, 'home', el.dataset.lvl);
   },
-  'pick-day': function (el) {
+  'pick-day': (el) => {
     dayIdx = +el.dataset.i;
     render();
   },
-  'prog-tab': function (el) {
+  'prog-tab': (el) => {
     progTab = el.dataset.p;
     render();
     window.scrollTo(0, 0);
   },
-  'open-warm': function (el) {
+  'open-warm': (el) => {
     openWarm(el.dataset.id);
   },
-  'vid-tab': function (el) {
-    el.parentNode.querySelectorAll('button').forEach(function (b) {
+  'vid-tab': (el) => {
+    el.parentNode.querySelectorAll('button').forEach((b) => {
       b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
     });
     el.closest('.vid-wrap').querySelector('.vid-slot').innerHTML = videoHtml(
@@ -901,17 +888,17 @@ const H = {
       el.dataset.q
     );
   },
-  'warm-swap': function (el) {
+  'warm-swap': (el) => {
     const m = state.settings.warmAlt || (state.settings.warmAlt = {});
     if (el.dataset.alt) m[el.dataset.base] = el.dataset.alt;
     else delete m[el.dataset.base];
     save();
     if (W) send({ type: 'warmSwap', warmup: warmupItems(state) });
   },
-  'sheet-close': function () {
+  'sheet-close': () => {
     closeSheet();
   },
-  'pick-level': function (el) {
+  'pick-level': (el) => {
     const slot = el.dataset.slot,
       i = +el.dataset.i;
     state.levels[slot].idx = i;
@@ -927,7 +914,7 @@ const H = {
     } else render();
     renderSheet();
   },
-  'set-path': function (el) {
+  'set-path': (el) => {
     const slot = el.dataset.slot,
       path = el.dataset.path;
     if (state.levels[slot].path !== path) {
@@ -937,13 +924,13 @@ const H = {
     render();
     renderSheet();
   },
-  'toggle-dip': function () {
+  'toggle-dip': () => {
     state.settings.hasDip = !state.settings.hasDip;
     save();
     render();
     toast(state.settings.hasDip ? 'Dip added to your workout' : 'Dip left out of your workout');
   },
-  'toggle-bar': function () {
+  'toggle-bar': () => {
     state.settings.hasBar = !state.settings.hasBar;
     save();
     render();
@@ -951,7 +938,7 @@ const H = {
       state.settings.hasBar ? 'Pull-up added to your workout' : 'Pull-up left out of your workout'
     );
   },
-  'rest-main': function (el) {
+  'rest-main': (el) => {
     state.settings.restMain = Math.max(
       30,
       Math.min(300, state.settings.restMain + 15 * +el.dataset.d)
@@ -959,7 +946,7 @@ const H = {
     save();
     $('#rm').textContent = state.settings.restMain + ' s';
   },
-  'rest-core': function (el) {
+  'rest-core': (el) => {
     state.settings.restCore = Math.max(
       30,
       Math.min(300, state.settings.restCore + 15 * +el.dataset.d)
@@ -967,7 +954,7 @@ const H = {
     save();
     $('#rc').textContent = state.settings.restCore + ' s';
   },
-  'copy-bk': function () {
+  'copy-bk': () => {
     const ta = $('#bk');
     ta.focus();
     ta.select();
@@ -975,24 +962,24 @@ const H = {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(ta.value).then(
-          function () {
+          () => {
             toast('Backup copied');
           },
-          function () {
+          () => {
             toast('Text selected, copy it manually');
           }
         );
         done = true;
       }
     } catch {
-      /* optional feature, ignoring failure is fine */
+      // WHY: the clipboard is optional, and the toast below asks for a manual copy.
     }
     if (!done) toast('Text selected, copy it manually');
   },
-  'import-bk': function () {
+  'import-bk': () => {
     try {
       const o = JSON.parse($('#bk').value);
-      if (!o || !o.sessions || !o.levels) throw new Error('formato');
+      if (!o || !o.sessions || !o.levels) throw new Error('invalid format');
       const before = state.sessions.length;
       state = mergeBackup(state, o);
       save();
@@ -1002,13 +989,13 @@ const H = {
       toast('Invalid backup. Paste the full text.');
     }
   },
-  'sess-del-ask': function (el) {
-    const s = state.sessions.filter(function (x) {
+  'sess-del-ask': (el) => {
+    const s = state.sessions.filter((x) => {
       return x.id === el.dataset.id;
     })[0];
     const promoted =
       s &&
-      Object.keys(s.entries).some(function (k) {
+      Object.keys(s.entries).some((k) => {
         return s.entries[k].promotedTo;
       });
     confirmBox(
@@ -1022,8 +1009,8 @@ const H = {
       ]
     );
   },
-  'sess-del-do': function (el) {
-    state.sessions = state.sessions.filter(function (x) {
+  'sess-del-do': (el) => {
+    state.sessions = state.sessions.filter((x) => {
       return x.id !== el.dataset.id;
     });
     save();
@@ -1031,17 +1018,17 @@ const H = {
     render();
     toast('Workout deleted');
   },
-  'reset-ask': function () {
+  'reset-ask': () => {
     confirmBox(
       'Delete everything?',
-      'Your logged workouts are deleted and the levels go back to the start. This cannot be undone.',
+      'Your workout history is deleted and the levels go back to the start. This cannot be undone.',
       [
         { label: 'Delete everything', act: 'reset-do' },
         { label: 'Cancel', act: 'sheet-close', cls: 'ghost' },
       ]
     );
   },
-  'reset-do': function () {
+  'reset-do': () => {
     const keepBar = state.settings.hasBar,
       keepDip = state.settings.hasDip;
     state = defaultState();
@@ -1052,18 +1039,17 @@ const H = {
     render();
     toast('Everything deleted');
   },
-  bar: function (el) {
+  bar: (el) => {
     const box = el.closest('.chart-box');
     if (!box) return;
-    box.querySelectorAll('.bar').forEach(function (b) {
+    box.querySelectorAll('.bar').forEach((b) => {
       b.classList.remove('sel');
     });
     el.classList.add('sel');
     box.querySelector('.chart-cap').textContent = el.getAttribute('data-cap');
   },
-  /* workout */
-  'w-exit': function () {
-    const any = Object.keys(W.logged).some(function (k) {
+  'w-exit': () => {
+    const any = Object.keys(W.logged).some((k) => {
       return W.logged[k].sets.length;
     });
     confirmBox(
@@ -1083,7 +1069,7 @@ const H = {
         ])
     );
   },
-  'w-leave': function () {
+  'w-leave': () => {
     saveDraft();
     W = null;
     stopTick();
@@ -1092,7 +1078,7 @@ const H = {
     closeSheet();
     render();
   },
-  'w-discard': function () {
+  'w-discard': () => {
     clearDraft();
     W = null;
     stopTick();
@@ -1101,43 +1087,43 @@ const H = {
     closeSheet();
     render();
   },
-  'w-finish-ask': function () {
+  'w-finish-ask': () => {
     H['w-exit']();
   },
-  'w-finish': function () {
+  'w-finish': () => {
     closeSheet();
     send({ type: 'finish' });
   },
-  'w-warm-next': function () {
+  'w-warm-next': () => {
     send({ type: 'warmNext' });
   },
-  'w-warm-skip': function () {
+  'w-warm-skip': () => {
     send({ type: 'warmSkip' });
   },
-  'w-warm-back': function () {
+  'w-warm-back': () => {
     send({ type: 'warmBack' });
   },
-  'w-warm-timer': function () {
+  'w-warm-timer': () => {
     prepAudio();
     send({ type: 'warmTimer' });
   },
-  'w-warm-adj': function (el) {
+  'w-warm-adj': (el) => {
     send({ type: 'warmAdjust', d: +el.dataset.d });
   },
-  'w-begin': function () {
+  'w-begin': () => {
     send({ type: 'begin' });
   },
-  'w-back': function () {
+  'w-back': () => {
     send({ type: 'back' });
   },
-  'w-hold-start': function () {
+  'w-hold-start': () => {
     prepAudio();
     send({ type: 'holdStart' });
   },
-  'w-log': function (el) {
+  'w-log': (el) => {
     send({ type: el && el.dataset && el.dataset.hit === '0' ? 'miss' : 'hit' });
   },
-  'sound-test': function () {
+  'sound-test': () => {
     prepAudio();
     sounds.play('chime');
     const st = sounds.state();
@@ -1145,34 +1131,34 @@ const H = {
       st ? 'Sound is ' + st + '. You should hear a chime.' : 'This browser has no sound support.'
     );
   },
-  'w-pause': function () {
+  'w-pause': () => {
     send({ type: 'pause' });
   },
-  'w-rest-add': function () {
+  'w-rest-add': () => {
     send({ type: 'restAdd' });
   },
-  'w-rest-skip': function () {
+  'w-rest-skip': () => {
     send({ type: 'restSkip' });
   },
-  'w-info': function () {
+  'w-info': () => {
     openSheet(W.steps[W.i].slot, 'workout');
   },
-  'w-skip': function () {
+  'w-skip': () => {
     const slot = W.steps[W.i].slot;
     send({ type: 'skip' });
     if (W && W.phase !== 'summary') toast(SLOTS[slot].label + ' skipped today');
   },
-  'w-close': function () {
+  'w-close': () => {
     closeWorkout();
   },
 };
-document.addEventListener('click', function (e) {
+document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const f = H[el.dataset.act];
   if (f) f(el, e);
 });
-document.addEventListener('keydown', function (e) {
+document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('#sheet').innerHTML) closeSheet();
   if (
     (e.key === 'Enter' || e.key === ' ') &&
@@ -1184,18 +1170,19 @@ document.addEventListener('keydown', function (e) {
     H.bar(e.target);
   }
 });
-/* iOS only lets a tap bring the sound back after the screen locked, so every tap during a workout checks it. */
-document.addEventListener('pointerdown', function () {
+// WHY: iOS only lets a tap bring the sound back after the screen locked, so every tap during a workout
+// checks it.
+document.addEventListener('pointerdown', () => {
   if (W) sounds.wake();
 });
-document.addEventListener('visibilitychange', function () {
+document.addEventListener('visibilitychange', () => {
   if (!document.hidden && W) {
     prepAudio();
     tick();
   }
 });
 
-(async function boot() {
+(async () => {
   render();
   state = await store.load(defaultState());
   render();

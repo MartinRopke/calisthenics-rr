@@ -4,8 +4,12 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Commands
 
+The project needs Node 24 (`.nvmrc`, `engines` in `package.json`). Run `nvm use` if you use nvm. `.npmrc` sets `save-exact`, so `npm install <pkg>` pins the exact version.
+
 ```
 npm install        # once, for ESLint, Prettier and Playwright (dev only)
+npm run check:fast # format check, lint, unit tests, custom checks, before committing
+npm run check      # check:fast plus Knip and server tests, before pushing
 npm start          # local server at http://localhost:8000
 npm run home       # same, reachable from the iPhone, Mac stays awake
 npm test           # unit and server tests (node:test)
@@ -17,6 +21,10 @@ npm run test:e2e   # Playwright (Node) in test/e2e/, small UI check
 ```
 
 Opening `src/index.html` from disk does not work, because browsers block ES modules on `file://`. Use `npm start`.
+
+## Git hooks
+
+The hooks live in `.githooks/`, and `npm install` enables them (the `prepare` script sets `core.hooksPath`). They also work in a `git worktree`. `pre-commit` runs `npm run check:fast`, `commit-msg` runs the dash and English checks on the message, and `pre-push` runs `npm run check` and `npm run test:e2e`. Each hook names the step that failed. Skip one once with `--no-verify`.
 
 ## Credits
 
@@ -64,13 +72,14 @@ Notes:
 
 Dependency rule: dependencies point inward. `app.js` may use everything, `ui/` and `storage/` may use `domain/`, and `domain/` never touches the DOM or storage.
 
-Domain terms (workout, session, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
+Domain terms (workout, session, level, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ### Code style
 
-- Modern JavaScript: `const` and `let`, arrow functions, native ES modules.
+- Modern JavaScript: `const` and `let`, arrow functions only, named exports only, native ES modules.
+- Comments explain why, never what: each one starts with `WHY:`. JSDoc, TODO and commented-out code are not allowed, and an `eslint-disable` needs `-- reason`. A local ESLint rule in `scripts/eslint/` checks this.
 - No bundler and no build step. `src/index.html` loads `src/app.js` as a module.
-- English only: code, comments, docs, commits and app text.
+- English only: code, comments, docs, commits and app text. `scripts/checks/english.mjs` and `scripts/checks/dashes.mjs` enforce it.
 - Formatted by Prettier, checked by ESLint. Both are devDependencies only.
 
 ### TDD
@@ -94,6 +103,7 @@ Each structural decision has an ADR in [docs/decisions](docs/decisions/README.md
 - [0011 Targets depend only on hitting them](docs/decisions/0011-targets-depend-only-on-hitting-them.md)
 - [0012 The guided workout is a pure module driven by events](docs/decisions/0012-workout-is-a-pure-module-driven-by-events.md)
 - [0013 The server file is the source of truth for the history](docs/decisions/0013-server-file-is-the-source-of-truth.md)
+- [0014 Deterministic first: where each rule lives](docs/decisions/0014-deterministic-first.md)
 
 ## Future ideas
 

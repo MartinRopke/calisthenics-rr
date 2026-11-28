@@ -1,4 +1,3 @@
-// Full workout against a real server: warmup, every set, summary, persistence on the server.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { collectErrors, launchBrowser, newMobileContext, shot, startServer } from './helpers.js';
@@ -26,26 +25,23 @@ describe('full workout', () => {
     await page.waitForTimeout(600);
     await shot(page, '01-today', { fullPage: true });
 
-    // exercise sheet
     await page.click('[data-act=open-ex][data-slot=pushup]');
     await page.waitForTimeout(200);
     await shot(page, '02-sheet');
     await page.click('.sheet [data-act=sheet-close] >> nth=-1');
 
-    // settings
     await page.click('[data-act=tab][data-tab=settings]');
     await shot(page, '03-settings', { fullPage: true });
     await page.click('[data-act=tab][data-tab=today]');
 
-    // workout
     await page.click('[data-act=start]');
     await page.waitForTimeout(200);
     await shot(page, '04-warmup');
-    assert.equal(await count('.vid-box iframe'), 1); // warmup video
+    assert.equal(await count('.vid-box iframe'), 1);
     await shot(page, '04-warmup');
     for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]');
     assert.ok((await text('.w-name')).includes('Deadbugs'));
-    await page.waitForTimeout(1200); // next-ing onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in
+    await page.waitForTimeout(1200); // WHY: moving onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in.
     assert.ok(['3', '2', '1'].includes(await text('#warmTime')));
     await page.waitForTimeout(3300);
     assert.ok(['30 s', '29 s', '28 s'].includes(await text('#warmTime')));
@@ -60,20 +56,19 @@ describe('full workout', () => {
     let steps = 0;
     let shotRest = false;
     for (;;) {
-      // If there are still sets
       if ((await count('[data-act=w-log]')) === 0) break;
-      // reps: hit the target. A running hold only offers "Stop, missed", which also logs the set.
+      // WHY: a running hold only offers "Stop, missed", which also logs the set.
       const hit = '[data-act=w-log][data-hit="1"]';
       await page.click((await count(hit)) ? hit : '[data-act=w-log]');
       steps++;
       if (await count('#restTime')) {
         if (!shotRest) {
-          assert.equal(await count('.vid-keep .vid-box iframe'), 1); // next exercise video
+          assert.equal(await count('.vid-keep .vid-box iframe'), 1);
           await shot(page, '06-rest');
           shotRest = true;
           const src = await page.locator('.vid-keep iframe').getAttribute('src');
           assert.ok(src.includes('youtube-nocookie.com/embed/'), src);
-          await page.waitForTimeout(1300); // the timer keeps going and the player stays
+          await page.waitForTimeout(1300);
           assert.equal(await count('.vid-keep iframe'), 1);
           await shot(page, '06b-rest-video');
         }
@@ -95,11 +90,11 @@ describe('full workout', () => {
     const saved = await page.evaluate(() => fetch('/api/state').then((r) => r.json()));
     console.log('keys saved by the server:', Object.keys(saved).sort());
     assert.ok(Object.keys(saved).length > 0, 'server saved no state');
-    // every rep set was a hit, so each one is stored as exactly its target
+    // WHY: every rep set was a hit, so each one is stored as exactly its target
     const repEntries = Object.values(saved.sessions[0].entries).filter((e) => e.kind === 'reps');
     assert.ok(repEntries.length > 0);
     for (const e of repEntries) assert.deepEqual(e.sets, e.targets);
-    // reload: does data persist (server file only)?
+    // WHY: a reload must read the data back from the server file.
     await page.evaluate(() => localStorage.removeItem('treinoRR.v1'));
     await page.reload();
     await page.waitForTimeout(600);
