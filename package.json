@@ -4,6 +4,9 @@
   "private": true,
   "description": "Workout app for the Recommended Routine of r/bodyweightfitness",
   "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "start": "node server.mjs",
     "home": "caffeinate -i node server.mjs",
@@ -15,11 +18,11 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.8",
-    "globals": "^17.14.0",
-    "playwright": "^1.65.1",
-    "prettier": "^3.10.1"
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "globals": "17.14.0",
+    "playwright": "1.65.1",
+    "prettier": "3.10.1"
   }
 }
