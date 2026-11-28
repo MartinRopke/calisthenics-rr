@@ -49,7 +49,7 @@ test('wires each hook script to its event and tool', () => {
   for (const expected of [
     `PreToolUse Bash ${script('guard-bash.mjs')}`,
     `PostToolUse Edit|Write ${script('format-edited.mjs')}`,
-    `UserPromptSubmit ${script('turn-snapshot.mjs')}`,
+    `UserPromptSubmit ${script('turn-start.mjs')}`,
     `Stop ${script('check-on-stop.mjs')}`,
   ]) {
     assert.ok(wired.includes(expected), `missing hook: ${expected}`);

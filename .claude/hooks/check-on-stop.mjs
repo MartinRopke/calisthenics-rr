@@ -1,13 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { feedBack, projectDir, readInput } from './lib/hook-io.mjs';
-import { fingerprint, loadSnapshot, shouldCheck } from './lib/turn-state.mjs';
+import { fingerprint, loadTurnStart, shouldCheck } from './lib/turn-state.mjs';
 
 const input = await readInput();
 const project = projectDir(input);
 const run = shouldCheck({
   stopHookActive: input.stop_hook_active === true,
-  before: loadSnapshot(input.session_id),
+  before: loadTurnStart(input.session_id),
   after: fingerprint(project),
 });
 

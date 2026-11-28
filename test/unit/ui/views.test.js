@@ -67,14 +67,14 @@ describe('small helpers', () => {
     );
   });
 
-  it('levelText and rungsHtml follow the level index', () => {
+  it('levelText and levelBarsHtml follow the level index', () => {
     const s = fresh();
     const n = L.ladderOf(s, 'pushup').length;
     assert.equal(V.levelText(s, 'pushup'), 'Level ' + (s.levels.pushup.idx + 1) + ' of ' + n);
-    const rungs = V.rungsHtml(s, 'pushup');
-    assert.equal(count(rungs, 'class="rung '), n);
-    assert.equal(count(rungs, 'rung cur'), 1);
-    assert.equal(count(rungs, 'rung done'), s.levels.pushup.idx);
+    const bars = V.levelBarsHtml(s, 'pushup');
+    assert.equal(count(bars, 'class="level-bar '), n);
+    assert.equal(count(bars, 'level-bar cur'), 1);
+    assert.equal(count(bars, 'level-bar done'), s.levels.pushup.idx);
   });
 
   it('metaLine adds the slot label only when it differs from the level name', () => {

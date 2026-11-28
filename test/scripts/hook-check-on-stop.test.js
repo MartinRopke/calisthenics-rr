@@ -15,7 +15,7 @@ test('skips when nothing changed during the turn', () => {
   assert.equal(shouldCheck({ stopHookActive: false, before: 'a', after: 'a' }), false);
 });
 
-test('checks when the turn left no snapshot', () => {
+test('checks when the turn left no fingerprint', () => {
   assert.equal(shouldCheck({ stopHookActive: false, before: null, after: 'a' }), true);
 });
 
@@ -45,7 +45,7 @@ const tempProject = (t) => {
   return {
     dir,
     startTurn: () =>
-      runHook('turn-snapshot.mjs', { ...input, hook_event_name: 'UserPromptSubmit' }, env),
+      runHook('turn-start.mjs', { ...input, hook_event_name: 'UserPromptSubmit' }, env),
     stop: (active = false) =>
       runHook(
         'check-on-stop.mjs',

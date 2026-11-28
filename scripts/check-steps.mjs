@@ -9,6 +9,7 @@ export const STEPS = [
     fast: true,
     command: 'node --test --test-reporter=dot "test/unit/**/*.test.js" "test/scripts/*.test.js"',
   },
+  { name: 'glossary', fast: true, command: 'node scripts/checks/glossary.mjs' },
   { name: 'knip', command: 'knip --no-progress' },
   { name: 'server tests', command: 'node --test --test-reporter=dot "test/server/*.test.js"' },
 ];

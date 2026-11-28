@@ -38,18 +38,18 @@ export const fingerprint = (project) => {
   return createHash('sha256').update(parts.join('\0')).digest('hex');
 };
 
-const snapshotFile = (sessionId) => {
+const turnStartFile = (sessionId) => {
   const dir = process.env.CLAUDE_HOOK_STATE_DIR || join(tmpdir(), 'calisthenics-rr-hooks');
   mkdirSync(dir, { recursive: true });
   const safe = String(sessionId ?? 'no-session').replace(/[^\w-]/g, '_');
   return join(dir, `${safe}.turn`);
 };
 
-export const saveSnapshot = (sessionId, value) => writeFileSync(snapshotFile(sessionId), value);
+export const saveTurnStart = (sessionId, value) => writeFileSync(turnStartFile(sessionId), value);
 
-export const loadSnapshot = (sessionId) => {
+export const loadTurnStart = (sessionId) => {
   try {
-    return readFileSync(snapshotFile(sessionId), 'utf8');
+    return readFileSync(turnStartFile(sessionId), 'utf8');
   } catch {
     return null;
   }
