@@ -17,6 +17,8 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 Domain terms are in `GLOSSARY.md`. Read README.md "Architecture and conventions" and `docs/decisions/` before structural changes. Record structural decisions as a new ADR in `docs/decisions/`.
 
+Before adding a rule or convention, read `docs/agents/automation.md`. It says where each kind of rule lives (permission, lint, test, script, hook, text, skill, agent) and why (ADR 0014). Memory holds preferences, never project rules.
+
 - `src/domain/data.js`, `src/domain/videos.js`: plain data. `data.js` has the 9 exercises (`SLOTS`), ladders (`LADDERS`, with alternative paths), workout order (`PAIRS`, `CORE`), `START_LEVELS` and the warmup (`WARMUP`, `WARMUP_EXTRAS`). `videos.js` has one YouTube video per level and per warmup item.
 - `src/domain/logic.js`: pure functional core, no DOM, no storage. Every progression rule lives here.
 - `src/storage/storage.js`: history store (`load`, `save`, `status`, `onStatus`, draft calls, `mergeBackup`) with `schemaVersion`.

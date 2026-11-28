@@ -94,6 +94,7 @@ Each structural decision has an ADR in [docs/decisions](docs/decisions/README.md
 - [0011 Targets depend only on hitting them](docs/decisions/0011-targets-depend-only-on-hitting-them.md)
 - [0012 The guided workout is a pure module driven by events](docs/decisions/0012-workout-is-a-pure-module-driven-by-events.md)
 - [0013 The server file is the source of truth for the history](docs/decisions/0013-server-file-is-the-source-of-truth.md)
+- [0014 Deterministic first: where each rule lives](docs/decisions/0014-deterministic-first.md)
 
 ## Future ideas
 
