@@ -8,7 +8,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - No build step. `src/index.html` is hand-written and loads `src/app.js` as a native ES module.
 - `npm start`: local server (`server.mjs`) at http://localhost:8000. It serves only the `src/` folder (a new file there needs no server change) and stores the history in `data/treino.json` (override the folder with `DATA_DIR`), which git ignores.
 - `npm run home`: same server, reachable from the iPhone over Wi-Fi, with `caffeinate` (see README).
-- `npm run check:fast`: format check, lint and unit tests, in about a second. Run it while working.
+- `npm run check:fast`: format check, lint, unit tests and the custom checks in `scripts/checks/` (dashes, English), in about a second. Run it while working.
 - `npm run check`: everything `check:fast` runs plus Knip (unused files, exports and dependencies) and the server tests. It is the single definition of "ok". Run it before committing. On failure it names the failing steps and prints only their first errors. The steps are listed in `scripts/check-steps.mjs`.
 - `npm test`: unit, script and server tests in `test/unit`, `test/scripts` and `test/server` with `node:test` (no browser).
 - `npm run format`: Prettier rewrites files. `npm run lint` and `npm run format:check` run one step of `check` alone.
@@ -56,7 +56,7 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 
 ## Conventions
 
-- The repository is English-only: code, comments, commit messages, docs and every visible text of the app. A private, unversioned file `CLAUDE.local.md` holds Martin's personal notes for the assistant and is not part of the repository.
+- Language and dashes in versioned files and commit messages are checked by `scripts/checks/english.mjs` and `scripts/checks/dashes.mjs` (ADR 0006). A proper name that trips the English check goes on its allowlist in `scripts/checks/lib/english.mjs`. A private, unversioned file `CLAUDE.local.md` holds Martin's personal notes for the assistant and is not part of the repository.
 - Modern JavaScript: `const`/`let`, arrow functions, native ES modules. Migrate older `var`/`function` code when touching a file.
 - New logic and bug fixes start with a failing test (TDD), in a `*.test.js` under `test/unit/`, mirroring the module's path in `src/`.
 - Every visible text of the app (screens, buttons, execution cues, warnings) uses short sentences and imperative verbs on buttons ("Set done", "Skip"). Exercise names follow the guide's name (Pull-up, Hinge, Copenhagen plank).
@@ -64,7 +64,6 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 - Works at any window size on the Mac, and still at 390 px wide with touch targets of at least 44 px. Layout regressions are covered by `test/e2e/layout.e2e.js`.
 - No external dependencies besides the Archivo font and the YouTube videos.
 - The full plan is in the document "Plano de treino RR" in Claude Docs. If you change ladders or starting levels, tell Martin to update the document.
-- Do not use dashes (`--`, em dash, en dash) to separate sentences in prose. Hyphens only in compound words.
 
 ## Known pending items
 

@@ -71,7 +71,7 @@ createServer((req, res) => {
         const body = Buffer.concat(chunks).toString('utf8');
         const obj = JSON.parse(body);
         if (!obj || typeof obj !== 'object' || !Array.isArray(obj.sessions))
-          throw new Error('formato inválido');
+          throw new Error('invalid format');
         mkdirSync(dataDir, { recursive: true });
         if (existsSync(dataFile)) copyFileSync(dataFile, join(dataDir, 'treino.bak.json'));
         writeFileSync(dataFile + '.tmp', body);
@@ -89,7 +89,7 @@ createServer((req, res) => {
   }
   send(res, 404, 'text/plain', 'Not found');
 }).listen(port, host, () => {
-  console.log('Treino RR running (data in data/treino.json)');
+  console.log('Calisthenics RR running (data in data/treino.json)');
   console.log('  Local:   http://localhost:' + port);
   if (host === '127.0.0.1' || host === 'localhost')
     return console.log('  Local-only mode (HOST=' + host + ')');

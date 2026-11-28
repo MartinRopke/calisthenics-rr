@@ -992,7 +992,7 @@ const H = {
   'import-bk': function () {
     try {
       const o = JSON.parse($('#bk').value);
-      if (!o || !o.sessions || !o.levels) throw new Error('formato');
+      if (!o || !o.sessions || !o.levels) throw new Error('invalid format');
       const before = state.sessions.length;
       state = mergeBackup(state, o);
       save();

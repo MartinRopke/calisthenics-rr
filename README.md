@@ -8,7 +8,7 @@ The project needs Node 24 (`.nvmrc`, `engines` in `package.json`). Run `nvm use`
 
 ```
 npm install        # once, for ESLint, Prettier and Playwright (dev only)
-npm run check:fast # format check, lint, unit tests
+npm run check:fast # format check, lint, unit tests, dash and English checks
 npm run check      # check:fast plus Knip and server tests, before committing
 npm start          # local server at http://localhost:8000
 npm run home       # same, reachable from the iPhone, Mac stays awake
@@ -74,7 +74,7 @@ Domain terms (workout, session, step, draft, sound cue, prescription) are define
 
 - Modern JavaScript: `const` and `let`, arrow functions, native ES modules.
 - No bundler and no build step. `src/index.html` loads `src/app.js` as a module.
-- English only: code, comments, docs, commits and app text.
+- English only: code, comments, docs, commits and app text. `scripts/checks/english.mjs` and `scripts/checks/dashes.mjs` enforce it.
 - Formatted by Prettier, checked by ESLint. Both are devDependencies only.
 
 ### TDD
