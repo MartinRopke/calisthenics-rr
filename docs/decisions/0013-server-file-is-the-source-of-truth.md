@@ -20,4 +20,4 @@ On load the app merged the history in the browser (`localStorage`) with the hist
 
 - A deleted workout stays deleted in every browser that can reach the file.
 - Two browsers that both save while the file is unreachable are not merged: the first one to load against the file again wins, and the other one's unsynced copy then overwrites it. There are no tombstones and no device sync beyond this rule.
-- The file is not retried during a session after it was unreachable at load.
+- The file is not retried after it was unreachable at load, until the page reloads.

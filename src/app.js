@@ -376,7 +376,7 @@ const renderSheet = () => {
       : '<h3>Progression ladder</h3>' +
         (locked
           ? '<p class="muted small" style="margin-bottom:6px">You already did sets of this exercise today, so the level can only change in your next workout.</p>'
-          : '<p class="muted small" style="margin-bottom:6px">Tap a step to change level. Use it to adjust your starting point.</p>') +
+          : '<p class="muted small" style="margin-bottom:6px">Tap a level to switch to it. Use it to adjust your starting point.</p>') +
         ladHtml +
         pathHtml) +
     (hist && !preview ? '<h3>Recent records</h3><ul class="bul">' + hist + '</ul>' : '') +
@@ -979,7 +979,7 @@ const H = {
   'import-bk': () => {
     try {
       const o = JSON.parse($('#bk').value);
-      if (!o || !o.sessions || !o.levels) throw new Error('formato');
+      if (!o || !o.sessions || !o.levels) throw new Error('invalid format');
       const before = state.sessions.length;
       state = mergeBackup(state, o);
       save();
@@ -1021,7 +1021,7 @@ const H = {
   'reset-ask': () => {
     confirmBox(
       'Delete everything?',
-      'Your logged workouts are deleted and the levels go back to the start. This cannot be undone.',
+      'Your workout history is deleted and the levels go back to the start. This cannot be undone.',
       [
         { label: 'Delete everything', act: 'reset-do' },
         { label: 'Cancel', act: 'sheet-close', cls: 'ghost' },

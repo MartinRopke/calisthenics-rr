@@ -8,7 +8,7 @@ The project needs Node 24 (`.nvmrc`, `engines` in `package.json`). Run `nvm use`
 
 ```
 npm install        # once, for ESLint, Prettier and Playwright (dev only)
-npm run check:fast # format check, lint, unit tests
+npm run check:fast # format check, lint, unit tests, dash and English checks
 npm run check      # check:fast plus Knip and server tests, before committing
 npm start          # local server at http://localhost:8000
 npm run home       # same, reachable from the iPhone, Mac stays awake
@@ -68,14 +68,14 @@ Notes:
 
 Dependency rule: dependencies point inward. `app.js` may use everything, `ui/` and `storage/` may use `domain/`, and `domain/` never touches the DOM or storage.
 
-Domain terms (workout, session, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
+Domain terms (workout, session, level, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ### Code style
 
 - Modern JavaScript: `const` and `let`, arrow functions only, named exports only, native ES modules.
 - Comments explain why, never what: each one starts with `WHY:`. JSDoc, TODO and commented-out code are not allowed, and an `eslint-disable` needs `-- reason`. A local ESLint rule in `scripts/eslint/` checks this.
 - No bundler and no build step. `src/index.html` loads `src/app.js` as a module.
-- English only: code, comments, docs, commits and app text.
+- English only: code, comments, docs, commits and app text. `scripts/checks/english.mjs` and `scripts/checks/dashes.mjs` enforce it.
 - Formatted by Prettier, checked by ESLint. Both are devDependencies only.
 
 ### TDD

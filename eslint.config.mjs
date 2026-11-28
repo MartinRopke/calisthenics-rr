@@ -30,7 +30,7 @@ const rules = {
 export default [
   {
     ignores: [
-      '.claude/',
+      '.claude/worktrees/',
       'scripts/personal/',
       'node_modules/',
       'reference/',
@@ -56,6 +56,7 @@ export default [
       'test/server/*.js',
       'test/scripts/*.js',
       'scripts/**/*.mjs',
+      '.claude/hooks/**/*.mjs',
       'server.mjs',
       'eslint.config.mjs',
     ],
