@@ -4,6 +4,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Commands
 
+- Node 24 (`.nvmrc`, `engines`). `.npmrc` sets `save-exact` and `engine-strict`, so dependencies keep exact versions.
 - No build step. `src/index.html` is hand-written and loads `src/app.js` as a native ES module.
 - `npm start`: local server (`server.mjs`) at http://localhost:8000. It serves only the `src/` folder (a new file there needs no server change) and stores the history in `data/treino.json` (override the folder with `DATA_DIR`), which git ignores.
 - `npm run home`: same server, reachable from the iPhone over Wi-Fi, with `caffeinate` (see README).
@@ -46,7 +47,7 @@ Domain terms are in `GLOSSARY.md`. Read README.md "Architecture and conventions"
 - The key in `src/domain/videos.js` is the level id, or `w.<id>` for the warmup. The test requires a video for every level.
 - To replace a video: find the new one on YouTube, check that it allows embedding (the URL `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=ID&format=json` answers 200) and fill in `id`, `t` (title) and `c` (channel).
 - The execution cues are paraphrases of the r/bodyweightfitness wiki. Do not copy text, GIFs or images from the wiki into the repository, which is public.
-- `reference/rr-guide.md` is a personal reference for the RR guide in our own words, in `reference/` (git ignores it, along with `scripts/`), generated locally from `src/domain/data.js`. If it exists, check it before changing ladders or rules. Do not edit it by hand.
+- `reference/rr-guide.md` is a personal reference for the RR guide in our own words, in `reference/` (git ignores it, along with the personal scripts in `scripts/personal/`), generated locally from `src/domain/data.js`. If it exists, check it before changing ladders or rules. Do not edit it by hand.
 - `reference/` is the folder where Martin keeps the original pages he saved for personal use. Git ignores this folder. If it exists, you may read it to check details, but never copy its contents into versioned files.
 
 ## Conventions

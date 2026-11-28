@@ -4,6 +4,8 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Commands
 
+The project needs Node 24 (`.nvmrc`, `engines` in `package.json`). Run `nvm use` if you use nvm. `.npmrc` sets `save-exact`, so `npm install <pkg>` pins the exact version.
+
 ```
 npm install        # once, for ESLint, Prettier and Playwright (dev only)
 npm start          # local server at http://localhost:8000
