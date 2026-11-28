@@ -8,8 +8,10 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - No build step. `src/index.html` is hand-written and loads `src/app.js` as a native ES module.
 - `npm start`: local server (`server.mjs`) at http://localhost:8000. It serves only the `src/` folder (a new file there needs no server change) and stores the history in `data/treino.json` (override the folder with `DATA_DIR`), which git ignores.
 - `npm run home`: same server, reachable from the iPhone over Wi-Fi, with `caffeinate` (see README).
-- `npm test`: unit and server tests in `test/unit` and `test/server` with `node:test` (no browser). Always run before committing.
-- `npm run lint` and `npm run format`: ESLint and Prettier (`npm run format:check` only verifies). Run both before committing.
+- `npm run check:fast`: format check, lint and unit tests, in about a second. Run it while working.
+- `npm run check`: everything `check:fast` runs plus Knip (unused files, exports and dependencies) and the server tests. It is the single definition of "ok". Run it before committing. On failure it names the failing steps and prints only their first errors. The steps are listed in `scripts/check-steps.mjs`.
+- `npm test`: unit, script and server tests in `test/unit`, `test/scripts` and `test/server` with `node:test` (no browser).
+- `npm run format`: Prettier rewrites files. `npm run lint` and `npm run format:check` run one step of `check` alone.
 - `npm run e2e:install`: once, downloads the Chromium binary for Playwright into the user cache (outside the repo).
 - `npm run test:e2e`: screen tests in `test/e2e/*.e2e.js` with Playwright for Node and `node:test`. They start `server.mjs` on a free port with a temporary `DATA_DIR` and save screenshots in `shots/`, which git ignores.
 - Opening `src/index.html` from disk does not work (browsers block ES modules on `file://`). Use `npm start`.

@@ -10,7 +10,17 @@ const rules = {
 };
 
 export default [
-  { ignores: ['.claude/', 'scripts/', 'node_modules/', 'reference/', 'shots/', 'data/', 'docs/'] },
+  {
+    ignores: [
+      '.claude/',
+      'scripts/personal/',
+      'node_modules/',
+      'reference/',
+      'shots/',
+      'data/',
+      'docs/',
+    ],
+  },
   js.configs.recommended,
   { rules, languageOptions: { sourceType: 'module' } },
   {
@@ -19,7 +29,14 @@ export default [
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['test/unit/**/*.js', 'test/server/*.js', 'server.mjs', 'eslint.config.mjs'],
+    files: [
+      'test/unit/**/*.js',
+      'test/server/*.js',
+      'test/scripts/*.js',
+      'scripts/**/*.mjs',
+      'server.mjs',
+      'eslint.config.mjs',
+    ],
     languageOptions: { globals: globals.node },
   },
   {

@@ -12,7 +12,7 @@ export const LS_KEY = 'treinoRR.v1';
 export const DRAFT_KEY = 'treinoRR.draft';
 /* Set while the browser copy holds changes the file does not have yet. Never part of the saved state. */
 export const UNSYNCED_KEY = 'treinoRR.unsynced';
-export const API_URL = '/api/state';
+const API_URL = '/api/state';
 const DRAFT_MAX_AGE_MS = 8 * 3600 * 1000;
 
 const isPlainObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -91,7 +91,7 @@ export function mergeBackup(state, backup) {
 }
 
 /* Sync status codes. The Settings view words them. */
-export const SYNC = { LOADING: 'loading', FILE: 'file', FILE_ERROR: 'file-error', LOCAL: 'local' };
+const SYNC = { LOADING: 'loading', FILE: 'file', FILE_ERROR: 'file-error', LOCAL: 'local' };
 
 /* Defaults are read lazily so importing this file in Node never touches browser globals. */
 export function createHistoryStore({

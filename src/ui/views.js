@@ -52,12 +52,12 @@ export function shortDate(s) {
 
 /* ---------- Small formatters ---------- */
 /* Plain-text version of a target, e.g. "3 × 5" or "7 · 6 · 5". */
-export function targetText(targets) {
+function targetText(targets) {
   return targets.every((t) => t === targets[0]) ? '3 × ' + targets[0] : targets.join(' · ');
 }
 
 /* The badge and the "was ..." line for an exercise that changed since the workout before. */
-export function changeHtml(level, it) {
+function changeHtml(level, it) {
   if (!it.change || !it.prev) return { tag: '', was: '' };
   if (it.change === 'level')
     return {
@@ -522,7 +522,7 @@ function calDay(d, i, withLetter) {
 }
 
 /* Duolingo-style calendar: this week with its 7 days and the weekly goal, then the earlier weeks, newest first. */
-export function weekCalendarHtml(weeks) {
+function weekCalendarHtml(weeks) {
   const cur = weeks[weeks.length - 1],
     met = cur.n >= WEEK_GOAL;
   const goalTxt = met

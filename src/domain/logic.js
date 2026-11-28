@@ -5,21 +5,21 @@ import * as D from './data.js';
 /* Countdown before the second side of a one-sided hold, to change position. */
 export const SIDE_SWITCH_SECS = 15;
 
-export function pad2(n) {
+function pad2(n) {
   return n < 10 ? '0' + n : '' + n;
 }
 export function isoDate(d) {
   d = d || new Date();
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
-export function parseISO(s) {
+function parseISO(s) {
   const p = s.split('-');
   return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
 }
-export function dayDiff(a, b) {
+function dayDiff(a, b) {
   return Math.round((parseISO(a) - parseISO(b)) / 86400000);
 }
-export function weekStartISO(s) {
+function weekStartISO(s) {
   const d = parseISO(s);
   const dow = (d.getUTCDay() + 6) % 7; /* Monday = 0 */
   d.setUTCDate(d.getUTCDate() - dow);
@@ -56,7 +56,7 @@ export function isActive(state, slot) {
 }
 
 /* Last session in which this exercise was done at this level, with at least one set. */
-export function lastEntry(state, slot, levelId) {
+function lastEntry(state, slot, levelId) {
   let best = null;
   for (let i = 0; i < state.sessions.length; i++) {
     const e = state.sessions[i].entries && state.sessions[i].entries[slot];
@@ -67,7 +67,7 @@ export function lastEntry(state, slot, levelId) {
   return best;
 }
 
-export function clamp(x, lo, hi) {
+function clamp(x, lo, hi) {
   return Math.max(lo, Math.min(hi, x));
 }
 
@@ -109,7 +109,7 @@ export function prescribe(state, slot) {
   return { slot: slot, level: level, targets: targetsFor(level, last), first: !last, last: last };
 }
 
-export function mastered(level, sets) {
+function mastered(level, sets) {
   if (!sets || sets.length < 3) return false;
   for (let i = 0; i < sets.length; i++) if (sets[i] < level.hi) return false;
   return true;
