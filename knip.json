@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6.49.0/schema.json",
-  "entry": ["src/app.js", "test/**/*.{test,e2e}.js"],
-  "project": ["src/**/*.js", "scripts/**/*.mjs", "test/**/*.js"],
+  "entry": ["src/app.js", "test/**/*.{test,e2e}.js", ".claude/hooks/*.mjs"],
+  "project": ["src/**/*.js", "scripts/**/*.mjs", "test/**/*.js", ".claude/hooks/**/*.mjs"],
   "ignoreBinaries": ["caffeinate"]
 }
