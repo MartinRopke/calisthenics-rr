@@ -1,0 +1,216 @@
+const OPERATORS = ['&&', '||', ';;', ';', '|', '&', '\n', '(', ')'];
+const REDIRECT = /^(\d*|&)>>?$/;
+
+const tokenize = (command) => {
+  const tokens = [];
+  let current = null;
+  const push = () => {
+    if (current !== null) tokens.push({ word: current });
+    current = null;
+  };
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i];
+    if (ch === "'") {
+      const end = command.indexOf("'", i + 1);
+      const stop = end === -1 ? command.length : end;
+      current = (current ?? '') + command.slice(i + 1, stop);
+      i = stop;
+    } else if (ch === '"') {
+      let text = '';
+      i++;
+      while (i < command.length && command[i] !== '"') {
+        if (command[i] === '\\' && i + 1 < command.length) i++;
+        text += command[i];
+        i++;
+      }
+      current = (current ?? '') + text;
+    } else if (ch === '\\') {
+      current = (current ?? '') + (command[i + 1] ?? '');
+      i++;
+    } else if (ch === ' ' || ch === '\t') {
+      push();
+    } else if (ch === '>') {
+      const fd = current !== null && /^(\d+|&)$/.test(current) ? current : '';
+      if (fd) current = null;
+      push();
+      const append = command[i + 1] === '>';
+      if (append) i++;
+      tokens.push({ op: `${fd}>${append ? '>' : ''}` });
+    } else {
+      const op = OPERATORS.find((o) => command.startsWith(o, i));
+      if (op) {
+        push();
+        tokens.push({ op });
+        i += op.length - 1;
+      } else {
+        current = (current ?? '') + ch;
+      }
+    }
+  }
+  push();
+  return tokens;
+};
+
+const splitCommands = (tokens) => {
+  const commands = [{ words: [], redirects: [] }];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const last = commands[commands.length - 1];
+    if (token.op && REDIRECT.test(token.op)) {
+      const target = tokens[i + 1];
+      if (target?.word !== undefined) last.redirects.push(target.word);
+      i++;
+    } else if (token.op) {
+      commands.push({ words: [], redirects: [] });
+    } else {
+      last.words.push(token.word);
+    }
+  }
+  return commands.filter((c) => c.words.length > 0 || c.redirects.length > 0);
+};
+
+const WRAPPERS = new Set(['env', 'command', 'nohup', 'time', 'exec', 'sudo', 'xargs']);
+
+const stripWrappers = (words) => {
+  let rest = words;
+  while (rest.length > 0 && (/^\w+=/.test(rest[0]) || WRAPPERS.has(rest[0]))) {
+    rest = rest.slice(1);
+  }
+  return rest;
+};
+
+const PROTECTED = [
+  {
+    dir: 'data',
+    why: 'data/ holds the workout history (data/treino.json and its backup). Change it only through the app or ask Martin.',
+  },
+  {
+    dir: 'reference',
+    why: 'reference/ holds the original pages Martin saved for personal use. Only Martin changes it.',
+  },
+  {
+    dir: 'node_modules',
+    why: 'node_modules/ is managed by npm. Change package.json and run npm install or npm ci instead.',
+  },
+];
+
+const protectedArea = (path, project) => {
+  let rel = path;
+  if (project && rel.startsWith(`${project}/`)) rel = rel.slice(project.length + 1);
+  rel = rel.replace(/^(\.\/)+/, '');
+  return PROTECTED.find(({ dir }) => rel === dir || rel.startsWith(`${dir}/`));
+};
+
+const WRITES_EVERY_ARG = new Set([
+  'rm',
+  'rmdir',
+  'mv',
+  'touch',
+  'mkdir',
+  'tee',
+  'truncate',
+  'chmod',
+  'chown',
+  'unlink',
+  'shred',
+]);
+const WRITES_LAST_ARG = new Set(['cp', 'ln', 'rsync', 'install', 'scp']);
+
+const writeTargets = (words, redirects) => {
+  const [name, ...args] = words;
+  const paths = args.filter((a) => !a.startsWith('-'));
+  const targets = [...redirects];
+  if (WRITES_EVERY_ARG.has(name)) targets.push(...paths);
+  if (WRITES_LAST_ARG.has(name) && paths.length > 0) targets.push(paths[paths.length - 1]);
+  if ((name === 'sed' || name === 'perl') && args.some((a) => /^-[a-zA-Z]*i/.test(a))) {
+    targets.push(...paths);
+  }
+  if (name === 'dd')
+    targets.push(...args.filter((a) => a.startsWith('of=')).map((a) => a.slice(3)));
+  return targets;
+};
+
+const GIT_OPTIONS_WITH_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace']);
+
+const parseGit = (words) => {
+  const config = [];
+  let i = 1;
+  while (i < words.length && words[i].startsWith('-')) {
+    if (words[i] === '-c') config.push(words[i + 1] ?? '');
+    if (words[i].startsWith('--config-env')) config.push(words[i]);
+    i += GIT_OPTIONS_WITH_VALUE.has(words[i]) ? 2 : 1;
+  }
+  return { config, subcommand: words[i], args: words.slice(i + 1) };
+};
+
+const shortFlags = (args) =>
+  args.filter((a) => /^-[a-zA-Z]+$/.test(a)).flatMap((a) => [...a.slice(1)]);
+
+const SKIP_HOOKS =
+  'Git hooks run the project checks (npm run check:fast before commit, npm run check before push). Fix what they report instead of skipping them.';
+const FORCE_PUSH =
+  'A force push rewrites published history and can destroy commits. Push normally, or use --force-with-lease on your own named branch (never main).';
+const RESET_HARD =
+  'git reset --hard throws away uncommitted work for good. Commit or make a WIP commit first, or use git restore on specific files.';
+
+const MAIN_BRANCHES = /(^|[:/])(main|master)$/;
+
+const checkPush = (args) => {
+  const flags = shortFlags(args);
+  if (args.includes('--force') || flags.includes('f') || args.includes('--mirror'))
+    return FORCE_PUSH;
+  const positional = args.filter((a) => !a.startsWith('-'));
+  const refspecs = positional.slice(1);
+  if (refspecs.some((r) => r.startsWith('+'))) return FORCE_PUSH;
+  const withLease = args.some(
+    (a) => a.startsWith('--force-with-lease') || a === '--force-if-includes'
+  );
+  if (withLease && (refspecs.length === 0 || refspecs.some((r) => MAIN_BRANCHES.test(r)))) {
+    return FORCE_PUSH;
+  }
+  return null;
+};
+
+const checkGit = (words) => {
+  const { config, subcommand, args } = parseGit(words);
+  if (config.some((c) => /hookspath/i.test(c))) return SKIP_HOOKS;
+  if (args.includes('--no-verify')) return SKIP_HOOKS;
+  if (subcommand === 'commit' && shortFlags(args).includes('n')) return SKIP_HOOKS;
+  if (subcommand === 'push') return checkPush(args);
+  if (subcommand === 'reset' && args.includes('--hard')) return RESET_HARD;
+  return null;
+};
+
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
+
+const checkOne = ({ words: raw, redirects }, project, depth) => {
+  const words = stripWrappers(raw);
+  const [name, ...args] = words;
+  if (depth < 3 && SHELLS.has(name)) {
+    const script = args[args.indexOf('-c') + 1];
+    if (args.includes('-c') && script) return checkScript(script, project, depth + 1);
+  }
+  if (depth < 3 && name === 'eval') return checkScript(args.join(' '), project, depth + 1);
+  if (args.includes('--no-verify')) return SKIP_HOOKS;
+  if (name === 'git') {
+    const reason = checkGit(words);
+    if (reason) return reason;
+  }
+  const area = writeTargets(words, redirects)
+    .map((path) => protectedArea(path, project))
+    .find(Boolean);
+  return area ? `Writing into ${area.dir}/ is blocked. ${area.why}` : null;
+};
+
+const checkScript = (script, project, depth) => {
+  for (const command of splitCommands(tokenize(script))) {
+    const reason = checkOne(command, project, depth);
+    if (reason) return reason;
+  }
+  return null;
+};
+
+export const guardCommand = (command, project) => {
+  const reason = checkScript(command ?? '', project, 0);
+  return reason ? { blocked: true, reason } : { blocked: false };
+};
