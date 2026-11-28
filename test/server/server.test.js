@@ -19,7 +19,7 @@ const freePort = () =>
     });
   });
 
-/* Raw request, so paths such as /../x reach the server unnormalized (fetch would clean them up). */
+// WHY: a raw request, so paths such as /../x reach the server unnormalized (fetch would clean them up).
 const get = (port, path, method = 'GET') =>
   new Promise((resolve, reject) => {
     const req = request({ host: '127.0.0.1', port, path, method }, (res) => {

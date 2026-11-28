@@ -2,8 +2,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSounds } from '../../../src/audio/sounds.js';
 
-// A fake AudioContext class: records every instance, resume() calls and every oscillator started
-// ({ freq, at }). `clock.t` is the shared currentTime the test moves forward.
 const fakeAudio = (initialState = 'running') => {
   const made = [];
   const started = [];
@@ -83,7 +81,7 @@ describe('sound context', () => {
     const sounds = createSounds({ AudioContextClass: Rejecting });
     assert.doesNotThrow(() => sounds.wake());
     assert.doesNotThrow(() => sounds.play('chime'));
-    await new Promise((r) => setTimeout(r, 5)); // an unhandled rejection would fail the run
+    await new Promise((r) => setTimeout(r, 5)); // WHY: an unhandled rejection would fail the run
   });
 
   it('has no state and plays nothing when the browser has no audio support', () => {
@@ -177,10 +175,10 @@ describe('sound queue', () => {
   it('drops a chime that would start more than 1.2 s late', () => {
     const { Fake, started } = fakeAudio();
     const sounds = createSounds({ AudioContextClass: Fake });
-    sounds.play('chime'); // 10.0
-    sounds.play('chime'); // 10.6
-    sounds.play('chime'); // 11.2, 1.2 s late: still plays
-    sounds.play('chime'); // 11.8: dropped
+    sounds.play('chime');
+    sounds.play('chime');
+    sounds.play('chime'); // WHY: starts at 11.2, 1.2 s late, and still plays.
+    sounds.play('chime'); // WHY: would start at 11.8, too late, so it is dropped.
     assert.equal(started.length, 9);
   });
 

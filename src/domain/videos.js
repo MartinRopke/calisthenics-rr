@@ -1,6 +1,3 @@
-/* Demo videos per exercise. The key is the level id (or "w.<id>" for the warmup).
-   id is the YouTube code, t the title and c the channel. With no entry, the app shows a search link.
-   All were checked as embeddable on 2026-11-15. To replace a video, change the id, t and c of the line. */
 export const VIDEOS = {
   'pushup.vert': {
     id: 'wIPJvBQs7RA',

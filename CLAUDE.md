@@ -58,7 +58,7 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 ## Conventions
 
 - Language and dashes in versioned files and commit messages are checked by `scripts/checks/english.mjs` and `scripts/checks/dashes.mjs` (ADR 0006). A proper name that trips the English check goes on its allowlist in `scripts/checks/lib/english.mjs`. A private, unversioned file `CLAUDE.local.md` holds Martin's personal notes for the assistant and is not part of the repository.
-- Modern JavaScript: `const`/`let`, arrow functions, native ES modules. Migrate older `var`/`function` code when touching a file.
+- Code style is checked by ESLint (`eslint.config.mjs`, local rules in `scripts/eslint/`): arrow functions only, named exports only, comments only as `WHY:` plus a reason, directives only with `-- reason`. Run `npm run lint` and fix what it reports.
 - New logic and bug fixes start with a failing test (TDD), in a `*.test.js` under `test/unit/`, mirroring the module's path in `src/`.
 - Every visible text of the app (screens, buttons, execution cues, warnings) uses short sentences and imperative verbs on buttons ("Set done", "Skip"). Exercise names follow the guide's name (Pull-up, Hinge, Copenhagen plank).
 - An exercise that needs equipment shows "Needs: ..." with a dumbbell icon (Lucide, ISC license, inlined in `src/app.js` as `ICON_EQUIP`) and the options (the level's `equip` field, in `src/domain/data.js`). Without equipment, the field is empty and nothing shows.

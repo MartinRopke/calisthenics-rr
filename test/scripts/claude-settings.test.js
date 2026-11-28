@@ -39,6 +39,23 @@ test('denies force pushes', () => {
   assert.deepEqual(missing(deny, required), []);
 });
 
+test('wires each hook script to its event and tool', () => {
+  const wired = Object.entries(settings.hooks ?? {}).flatMap(([event, groups]) =>
+    groups.flatMap((group) =>
+      group.hooks.map((hook) => [event, group.matcher, hook.command].filter(Boolean).join(' '))
+    )
+  );
+  const script = (name) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${name}"`;
+  for (const expected of [
+    `PreToolUse Bash ${script('guard-bash.mjs')}`,
+    `PostToolUse Edit|Write ${script('format-edited.mjs')}`,
+    `UserPromptSubmit ${script('turn-start.mjs')}`,
+    `Stop ${script('check-on-stop.mjs')}`,
+  ]) {
+    assert.ok(wired.includes(expected), `missing hook: ${expected}`);
+  }
+});
+
 test('keeps the enabled plugins', () => {
   assert.equal(settings.enabledPlugins?.['frontend-design@claude-plugins-official'], true);
 });
