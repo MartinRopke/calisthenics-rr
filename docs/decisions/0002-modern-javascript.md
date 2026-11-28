@@ -15,3 +15,4 @@ Write modern JavaScript: `const` and `let`, arrow functions, template strings, n
 - Shorter, safer code with block scoping.
 - No transpiler is needed, because the target browsers support the syntax.
 - Some ES5 code may remain until its file is migrated.
+- Since step 0 of the rearchitecture, all ES5 code is migrated and ESLint also enforces arrow functions (`func-style` and a `no-restricted-syntax` selector).
