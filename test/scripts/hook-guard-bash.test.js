@@ -105,6 +105,27 @@ test('blocks writes into data/, reference/ and node_modules/', () => {
   assert.match(verdict('rm -rf node_modules').reason, /npm/);
 });
 
+test('treats a heredoc body as data, not as commands', () => {
+  for (const command of [
+    "gh pr create --body-file - <<'EOF'\ngit push   -> pre-push\n+.claude/hooks/\ngit reset --hard\nEOF",
+    'cat > /tmp/body.md <<EOF\nrm -rf data/\ngit commit --no-verify\nEOF\ngh pr create --body-file /tmp/body.md',
+    'cat <<-"END"\n\tgit push --force\n\tEND',
+  ]) {
+    assert.equal(blocked(command), false, command);
+  }
+});
+
+test('still checks the commands around a heredoc and a heredoc fed to a shell', () => {
+  for (const command of [
+    "cat > data/x.json <<'EOF'\n{}\nEOF",
+    "cat <<'EOF'\nhello\nEOF\ngit push --force",
+    "bash <<'EOF'\ngit push --force\nEOF",
+    'sh -s <<EOF\nrm data/treino.json\nEOF',
+  ]) {
+    assert.equal(blocked(command), true, command);
+  }
+});
+
 test('the hook script exits 2 with the reason for a blocked command and 0 otherwise', () => {
   const run = (command) =>
     runHook('guard-bash.mjs', {

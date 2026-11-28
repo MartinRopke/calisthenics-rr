@@ -11,8 +11,27 @@ const readRedirect = (text, fd) => {
   return { op, length: match.length };
 };
 
+const HEREDOC_AT = /^<<(-?)[ \t]*(?:'([^']*)'|"([^"]*)"|([^\s;&|<>()]+))/;
+
+const readHeredocBody = (command, start, { delimiter, stripTabs }) => {
+  const lines = [];
+  let i = start;
+  while (i < command.length) {
+    const end = command.indexOf('\n', i);
+    const stop = end === -1 ? command.length : end;
+    const line = command.slice(i, stop);
+    i = stop + 1;
+    if ((stripTabs ? line.replace(/^\t+/, '') : line) === delimiter) break;
+    lines.push(line);
+  }
+  return { body: lines.join('\n'), next: i };
+};
+
+// WHY: a heredoc body is the input of its command, not shell code, so text such as a PR body
+// that mentions a push must not be checked as one. The body is kept so a shell fed by it can be.
 const tokenize = (command) => {
   const tokens = [];
+  const pending = [];
   let current = null;
   const push = () => {
     if (current !== null) tokens.push({ word: current });
@@ -20,7 +39,25 @@ const tokenize = (command) => {
   };
   for (let i = 0; i < command.length; i++) {
     const ch = command[i];
-    if (ch === "'") {
+    const heredoc = command.startsWith('<<<', i) ? null : HEREDOC_AT.exec(command.slice(i));
+    if (heredoc) {
+      push();
+      const [match, dash, single, double, bare] = heredoc;
+      const token = { heredoc: '' };
+      tokens.push(token);
+      pending.push({ token, delimiter: single ?? double ?? bare ?? '', stripTabs: dash === '-' });
+      i += match.length - 1;
+    } else if (ch === '\n' && pending.length > 0) {
+      push();
+      tokens.push({ op: '\n' });
+      let next = i + 1;
+      for (const doc of pending.splice(0)) {
+        const read = readHeredocBody(command, next, doc);
+        doc.token.heredoc = read.body;
+        next = read.next;
+      }
+      i = next - 1;
+    } else if (ch === "'") {
       const end = command.indexOf("'", i + 1);
       const stop = end === -1 ? command.length : end;
       current = (current ?? '') + command.slice(i + 1, stop);
@@ -62,16 +99,18 @@ const tokenize = (command) => {
 };
 
 const splitCommands = (tokens) => {
-  const commands = [{ words: [], redirects: [] }];
+  const commands = [{ words: [], redirects: [], heredocs: [] }];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     const last = commands[commands.length - 1];
-    if (token.op && REDIRECT.test(token.op)) {
+    if (token.heredoc !== undefined) {
+      last.heredocs.push(token.heredoc);
+    } else if (token.op && REDIRECT.test(token.op)) {
       const target = tokens[i + 1];
       if (target?.word !== undefined) last.redirects.push(target.word);
       i++;
     } else if (token.op) {
-      commands.push({ words: [], redirects: [] });
+      commands.push({ words: [], redirects: [], heredocs: [] });
     } else {
       last.words.push(token.word);
     }
@@ -195,12 +234,16 @@ const checkGit = (words) => {
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
 
-const checkOne = ({ words: raw, redirects }, project, depth) => {
+const checkOne = ({ words: raw, redirects, heredocs }, project, depth) => {
   const words = stripWrappers(raw);
   const [name, ...args] = words;
   if (depth < 3 && SHELLS.has(name)) {
     const script = args[args.indexOf('-c') + 1];
     if (args.includes('-c') && script) return checkScript(script, project, depth + 1);
+    for (const body of heredocs) {
+      const reason = checkScript(body, project, depth + 1);
+      if (reason) return reason;
+    }
   }
   if (depth < 3 && name === 'eval') return checkScript(args.join(' '), project, depth + 1);
   if (name === 'git') {
