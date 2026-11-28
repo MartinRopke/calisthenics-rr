@@ -97,14 +97,16 @@ export function equipHtml(lvl) {
     ? '<div class="ex-equip">' + ICON_EQUIP + ' Needs: ' + esc(lvl.equip) + '</div>'
     : '';
 }
-export function rungsHtml(state, slot) {
+export function levelBarsHtml(state, slot) {
   const lad = ladderOf(state, slot),
     cur = state.levels[slot].idx;
   return (
-    '<div class="rungs" aria-hidden="true">' +
+    '<div class="level-bars" aria-hidden="true">' +
     lad
       .map((l, i) => {
-        return '<span class="rung ' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '"></span>';
+        return (
+          '<span class="level-bar ' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '"></span>'
+        );
       })
       .join('') +
     '</div>'
@@ -271,7 +273,7 @@ export function viewToday(state, o) {
         '"><div class="ex-top"><div><div class="ex-name">' +
         esc(S.label) +
         '</div><div class="ex-meta">Unlocks when you have the bar</div></div></div>' +
-        rungsHtml(state, slot) +
+        levelBarsHtml(state, slot) +
         '</button>'
       );
     }
@@ -288,7 +290,7 @@ export function viewToday(state, o) {
       '</div><div class="ex-target num">' +
       targetHtml(lvl, p.targets) +
       '</div></div>' +
-      rungsHtml(state, slot) +
+      levelBarsHtml(state, slot) +
       '</button>'
     );
   }
@@ -629,7 +631,7 @@ export function viewProgress(state, o) {
         '</h3><span class="muted small">' +
         (inactive ? '' : levelText(state, slot)) +
         '</span></div>' +
-        rungsHtml(state, slot);
+        levelBarsHtml(state, slot);
       if (!ser.length)
         out +=
           '<p class="empty small" style="padding:10px 0 0">' +

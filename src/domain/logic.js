@@ -167,7 +167,7 @@ export function warmupItems(state) {
     });
     y.name = p.name;
     y.q = p.q;
-    y.how = ["This is the step before today's", 'Do it with clean technique, without rushing'];
+    y.how = ["This is the level before today's", 'Do it with clean technique, without rushing'];
     items.push(y);
   });
   return items;
