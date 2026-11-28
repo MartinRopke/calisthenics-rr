@@ -56,6 +56,35 @@ test('commit-msg rejects a message that is not in English', (t) => {
   assert.match(run.stderr, /COMMIT_EDITMSG:1 /);
 });
 
+const Z = '0000000000000000000000000000000000000000';
+const SHA = '1111111111111111111111111111111111111111';
+
+const prePush = (repo, refs) =>
+  spawnSync('sh', [join(root, '.githooks', 'pre-push'), 'origin', 'url'], {
+    cwd: repo.dir,
+    env: envWithoutGit(),
+    input: refs,
+    encoding: 'utf8',
+  });
+
+test('pre-push skips the checks when the push only deletes branches', (t) => {
+  const repo = withTempRepo(t, 'rr-hooks-');
+  const run = prePush(
+    repo,
+    `(delete) ${Z} refs/heads/a ${SHA}\n(delete) ${Z} refs/heads/b ${SHA}\n`
+  );
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('pre-push runs the checks when the push sends commits', (t) => {
+  const repo = withTempRepo(t, 'rr-hooks-');
+  const run = prePush(
+    repo,
+    `(delete) ${Z} refs/heads/a ${SHA}\nrefs/heads/b ${SHA} refs/heads/b ${Z}\n`
+  );
+  assert.notEqual(run.status, 0, 'the checks should run and fail in an empty repository');
+});
+
 test('every hook is versioned as executable', () => {
   const index = execFileSync('git', ['ls-files', '-s', '.githooks'], {
     cwd: root,

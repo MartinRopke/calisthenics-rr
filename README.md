@@ -24,7 +24,7 @@ Opening `src/index.html` from disk does not work, because browsers block ES modu
 
 ## Git hooks
 
-The hooks live in `.githooks/`, and `npm install` enables them (the `prepare` script sets `core.hooksPath`). They also work in a `git worktree`. `pre-commit` runs `npm run check:fast`, `commit-msg` runs the dash and English checks on the message, and `pre-push` runs `npm run check` and `npm run test:e2e`. Each hook names the step that failed. Skip one once with `--no-verify`.
+The hooks live in `.githooks/`, and `npm install` enables them (the `prepare` script sets `core.hooksPath`). They also work in a `git worktree`. `pre-commit` runs `npm run check:fast`, `commit-msg` runs the dash and English checks on the message, and `pre-push` runs `npm run check` and `npm run test:e2e`, unless the push only deletes branches. Each hook names the step that failed. Skip one once with `--no-verify`.
 
 ## Credits
 
