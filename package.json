@@ -16,6 +16,8 @@
     "test": "node --test \"test/unit/**/*.test.js\" \"test/scripts/*.test.js\" \"test/server/*.test.js\"",
     "e2e:install": "playwright install chromium",
     "test:e2e": "node --test --test-concurrency=1 --test-timeout=180000 \"test/e2e/*.e2e.js\"",
+    "new-adr": "node scripts/new-adr.mjs",
+    "verify-ui": "node scripts/verify-ui.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

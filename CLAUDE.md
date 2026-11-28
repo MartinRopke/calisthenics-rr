@@ -15,7 +15,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - `src/` ships to the browser with no build step: `domain/` (data and pure rules), `storage/`, `ui/`, `audio/`, and `app.js` as the imperative shell. README "Architecture and conventions" has the layer table and the dependency rule.
 - `app.js` maps clicks (`data-act`, the `H` object) to events for `src/domain/workout.js` and plays the sounds it returns. Workout rules live in `src/domain/`.
 - `server.mjs` serves `src/` and `/api/state`.
-- `test/` holds every test. `scripts/checks/` holds the custom checks, `.claude/hooks/` the Claude Code hooks.
+- `test/` holds every test. `scripts/checks/` holds the custom checks, `.claude/hooks/` the Claude Code hooks, `.claude/skills/` the project skills (`new-adr`, `verify-ui`).
 - Path rules in `.claude/rules/` load when you open matching files: `domain.md`, `server.md`, `tests.md`, `content.md`.
 - Domain terms: `GLOSSARY.md`. Decisions: `docs/decisions/`. Read README "Architecture and conventions" and the ADRs before a structural change, and record the decision as a new ADR.
 - Docs (CLAUDE.md, README, GLOSSARY, ADRs) change in the same commit as the behavior they describe.
