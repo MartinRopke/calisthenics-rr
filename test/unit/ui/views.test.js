@@ -479,3 +479,25 @@ describe('settings: sound check', () => {
     assert.ok(settings(fresh()).includes('Delete everything'));
   });
 });
+
+describe('todayProjection', () => {
+  it('starts with the next workout day when today is already done', () => {
+    const s = fresh();
+    addSession(s, '2026-11-27', { row: [5, 5, 5] }); // Friday
+    const { doneToday, proj } = V.todayProjection(s, '2026-11-27');
+    assert.ok(doneToday);
+    assert.deepEqual(
+      proj.map((x) => x.date),
+      ['2026-11-30', '2026-12-02', '2026-12-04']
+    );
+  });
+
+  it('lists the next three workouts when today is not done', () => {
+    const { doneToday, proj } = V.todayProjection(fresh(), '2026-11-27');
+    assert.equal(doneToday, undefined);
+    assert.deepEqual(
+      proj.map((x) => x.date),
+      ['2026-11-30', '2026-12-02', '2026-12-04']
+    );
+  });
+});

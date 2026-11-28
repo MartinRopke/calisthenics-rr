@@ -231,16 +231,15 @@ export function barChart(items, o) {
     '</p></div>'
   );
 }
-/* Plan for the days after today: the workout already done today (if any) and the next workouts. */
+/* Plan for the days after today: the workout already done today (if any) and the next three workouts.
+   projectWorkouts never lists today, so nothing is dropped here. */
 export function todayProjection(state, today) {
   const doneToday = state.sessions
     .filter((s) => {
       return s.date === today;
     })
     .pop();
-  let proj = projectWorkouts(state, today, doneToday ? 4 : 3);
-  if (doneToday) proj = proj.slice(1);
-  return { doneToday: doneToday, proj: proj };
+  return { doneToday: doneToday, proj: projectWorkouts(state, today, 3) };
 }
 
 export function viewToday(state, o) {
