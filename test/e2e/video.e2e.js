@@ -25,7 +25,7 @@ describe('video box', () => {
   it('shows a link to YouTube when the player never loads', async () => {
     const { ctx, page } = await openWorkout(() => {}); // WHY: the request hangs, so no load event fires.
     const link = page.locator('.vid-fallback').first();
-    assert.equal(await link.isVisible(), false); // WHY: not right away.
+    assert.equal(await link.isVisible(), false); // WHY: the player gets a few seconds to load before the link is offered.
     await page.waitForTimeout(8600);
     assert.equal(await link.isVisible(), true);
     assert.match(await link.getAttribute('href'), /^https:\/\/www\.youtube\.com\/watch\?v=/);

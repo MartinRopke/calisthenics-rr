@@ -27,7 +27,8 @@ const memoryStore = (initial = {}) => {
   };
 };
 
-// WHY: State as saved before schemaVersion existed: only `v: 1`, real-looking sessions.
+// WHY: the migration must keep every field of a state saved before schemaVersion existed, so this
+// fixture has full settings, levels and sessions rather than a minimal stub.
 const oldState = () => ({
   v: 1,
   settings: { hasBar: true, hasDip: false, restMain: 90, restCore: 60 },

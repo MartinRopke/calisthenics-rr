@@ -1,5 +1,5 @@
-// WHY: the parts of a file that people read as sentences. Text checks that only
-// apply to prose (such as " -- " used as a dash) look at these parts alone.
+// WHY: some text rules (such as " -- " used as a dash) only apply to sentences, and code
+// or command lines would trip them, so those checks look only at the parts people read as prose.
 
 export const COMMIT_MESSAGE = '<commit message>';
 

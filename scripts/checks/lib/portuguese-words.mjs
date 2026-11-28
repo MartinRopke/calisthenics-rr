@@ -1,6 +1,6 @@
-// WHY: common Portuguese words with no accent and no English meaning. Accented
-// words already fail on the accent. A word that is also English (such as "a",
-// "com" or "sim") stays out, or it would fail on valid English text.
+// WHY: only words with no accent and no English meaning are listed. Accented words
+// already fail on the accent, and a word that is also English (such as "a", "com"
+// or "sim") would fail valid English text.
 export const PORTUGUESE_WORDS = [
   'agachamento',
   'agora',

@@ -6,9 +6,9 @@ import { start, advance, readout, WORKOUT_VERSION } from '../../../src/domain/wo
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 const sec = (n) => n * 1000;
 
-// WHY: the default state has 4 warmup items (the last, Dead bug, has a 30 s timer), 7 active exercises
-// and 21 steps: squat, hinge (pair 2), row and pushup (pair 3), then the core trio. Plank is a hold,
-// the Copenhagen plank a hold per side.
+// WHY: the step counts below come from the default state: 4 warmup items (the last, Dead bug,
+// has a 30 s timer), 7 active exercises and 21 steps: squat, hinge (pair 2), row and pushup
+// (pair 3), then the core trio. Plank is a hold, the Copenhagen plank a hold per side.
 const fresh = () => L.defaultState();
 
 const run = (w, events, now = T0) => {

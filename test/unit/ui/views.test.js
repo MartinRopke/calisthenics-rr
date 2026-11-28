@@ -9,7 +9,7 @@ const TODAY = '2026-03-04';
 
 const fresh = () => L.defaultState();
 
-// WHY: uses the current prescription for targets.
+// WHY: a finished workout stores the prescription of its day as targets, so these sessions do too.
 const addSession = (state, date, sets) => {
   const logged = {};
   Object.keys(sets).forEach((slot) => {
