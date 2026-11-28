@@ -4,8 +4,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// WHY: a null fingerprint means git could not read the tree, which may still have changed,
+// so the check runs rather than being skipped in silence.
 export const shouldCheck = ({ stopHookActive, before, after }) =>
-  !stopHookActive && before !== after;
+  !stopHookActive && (after === null || before !== after);
 
 // WHY: inside a git hook, GIT_DIR and GIT_INDEX_FILE point at that repository and would
 // override the project directory.

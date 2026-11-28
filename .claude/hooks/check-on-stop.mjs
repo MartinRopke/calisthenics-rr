@@ -5,10 +5,20 @@ import { fingerprint, loadTurnStart, shouldCheck } from './lib/turn-state.mjs';
 
 const input = await readInput();
 const project = projectDir(input);
+// WHY: a tree git cannot fingerprint may still have changed, so a git failure runs the check
+// instead of skipping it, as turn-start.mjs does.
+const currentFingerprint = () => {
+  try {
+    return fingerprint(project);
+  } catch {
+    return null;
+  }
+};
+
 const run = shouldCheck({
   stopHookActive: input.stop_hook_active === true,
   before: loadTurnStart(input.session_id),
-  after: fingerprint(project),
+  after: currentFingerprint(),
 });
 
 if (run) {

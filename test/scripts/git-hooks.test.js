@@ -1,76 +1,57 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { envWithoutGit, withTempDir, withTempRepo } from './temp-repo.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const installer = join(root, 'scripts', 'install-hooks.mjs');
 
-// WHY: inside a git hook, git exports GIT_DIR and GIT_INDEX_FILE, which would point the
-// temporary repositories below at this one.
-const cleanEnv = () =>
-  Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+test('the installer points git at the versioned hooks folder', (t) => {
+  const repo = withTempRepo(t, 'rr-hooks-');
+  const run = spawnSync('node', [installer], {
+    cwd: repo.dir,
+    env: envWithoutGit(),
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(repo.git('config', 'core.hooksPath').trim(), '.githooks');
+});
 
-const withTempDir = (fn) => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'rr-hooks-')));
-  try {
-    return fn(dir);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test('the installer skips without failing where there is no git repository', (t) => {
+  const dir = withTempDir(t, 'rr-hooks-');
+  const env = envWithoutGit({ GIT_CEILING_DIRECTORIES: dir });
+  const run = spawnSync('node', [installer], { cwd: dir, env, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /skip/i);
+});
+
+const runCommitMsg = (t, message) => {
+  const file = join(withTempDir(t, 'rr-hooks-'), 'COMMIT_EDITMSG');
+  writeFileSync(file, message);
+  return spawnSync('sh', [join(root, '.githooks', 'commit-msg'), file], {
+    cwd: root,
+    env: envWithoutGit(),
+    encoding: 'utf8',
+  });
 };
 
-test('the installer points git at the versioned hooks folder', () => {
-  withTempDir((dir) => {
-    execFileSync('git', ['init', '-q'], { cwd: dir, env: cleanEnv() });
-    const run = spawnSync('node', [installer], { cwd: dir, env: cleanEnv(), encoding: 'utf8' });
-    assert.equal(run.status, 0, run.stderr);
-    const hooksPath = execFileSync('git', ['config', 'core.hooksPath'], {
-      cwd: dir,
-      env: cleanEnv(),
-      encoding: 'utf8',
-    });
-    assert.equal(hooksPath.trim(), '.githooks');
-  });
-});
-
-test('the installer skips without failing where there is no git repository', () => {
-  withTempDir((dir) => {
-    const env = { ...cleanEnv(), GIT_CEILING_DIRECTORIES: dir };
-    const run = spawnSync('node', [installer], { cwd: dir, env, encoding: 'utf8' });
-    assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /skip/i);
-  });
-});
-
-const runCommitMsg = (message) =>
-  withTempDir((dir) => {
-    const file = join(dir, 'COMMIT_EDITMSG');
-    writeFileSync(file, message);
-    return spawnSync('sh', [join(root, '.githooks', 'commit-msg'), file], {
-      cwd: root,
-      env: cleanEnv(),
-      encoding: 'utf8',
-    });
-  });
-
-test('commit-msg accepts a plain English message', () => {
-  const run = runCommitMsg('Add versioned git hooks\n\nThey run the same checks as CI.\n');
+test('commit-msg accepts a plain English message', (t) => {
+  const run = runCommitMsg(t, 'Add versioned git hooks\n\nThey run the same checks as CI.\n');
   assert.equal(run.status, 0, run.stderr);
 });
 
-test('commit-msg rejects a message with a dash between sentences', () => {
-  const run = runCommitMsg('Add hooks \u2014 they run the checks\n');
+test('commit-msg rejects a message with a dash between sentences', (t) => {
+  const run = runCommitMsg(t, 'Add hooks \u2014 they run the checks\n');
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /COMMIT_EDITMSG:1 /);
 });
 
-test('commit-msg rejects a message that is not in English', () => {
+test('commit-msg rejects a message that is not in English', (t) => {
   // WHY: escaped so this file passes the English check itself.
-  const run = runCommitMsg('Corrige a s\u00e9rie\n');
+  const run = runCommitMsg(t, 'Corrige a s\u00e9rie\n');
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /COMMIT_EDITMSG:1 /);
 });
