@@ -68,7 +68,7 @@ Notes:
 
 Dependency rule: dependencies point inward. `app.js` may use everything, `ui/` and `storage/` may use `domain/`, and `domain/` never touches the DOM or storage.
 
-Domain terms (workout, session, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
+Domain terms (workout, session, level, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ### Code style
 

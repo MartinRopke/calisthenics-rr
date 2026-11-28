@@ -8,7 +8,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - No build step. `src/index.html` is hand-written and loads `src/app.js` as a native ES module.
 - `npm start`: local server (`server.mjs`) at http://localhost:8000. It serves only the `src/` folder (a new file there needs no server change) and stores the history in `data/treino.json` (override the folder with `DATA_DIR`), which git ignores.
 - `npm run home`: same server, reachable from the iPhone over Wi-Fi, with `caffeinate` (see README).
-- `npm run check:fast`: format check, lint and unit tests, in about a second. Run it while working.
+- `npm run check:fast`: format check, lint, unit tests and the custom checks in `scripts/checks/`, in about a second. Run it while working.
 - `npm run check`: everything `check:fast` runs plus Knip (unused files, exports and dependencies) and the server tests. It is the single definition of "ok". Run it before committing. On failure it names the failing steps and prints only their first errors. The steps are listed in `scripts/check-steps.mjs`.
 - `npm test`: unit, script and server tests in `test/unit`, `test/scripts` and `test/server` with `node:test` (no browser).
 - `npm run format`: Prettier rewrites files. `npm run lint` and `npm run format:check` run one step of `check` alone.
@@ -18,7 +18,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Structure
 
-Domain terms are in `GLOSSARY.md`. Read README.md "Architecture and conventions" and `docs/decisions/` before structural changes. Record structural decisions as a new ADR in `docs/decisions/`.
+Domain terms are in `GLOSSARY.md`. The check rejects the synonyms on its `_Avoid_:` lines. Read README.md "Architecture and conventions" and `docs/decisions/` before structural changes. Record structural decisions as a new ADR in `docs/decisions/`.
 
 Before adding a rule or convention, read `docs/agents/automation.md`. It says where each kind of rule lives (permission, lint, test, script, hook, text, skill, agent) and why (ADR 0014). Memory holds preferences, never project rules.
 
