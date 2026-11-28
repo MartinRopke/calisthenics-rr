@@ -8,8 +8,8 @@ The project needs Node 24 (`.nvmrc`, `engines` in `package.json`). Run `nvm use`
 
 ```
 npm install        # once, for ESLint, Prettier and Playwright (dev only)
-npm run check:fast # format check, lint, unit tests, dash and English checks
-npm run check      # check:fast plus Knip and server tests, before committing
+npm run check:fast # format check, lint, unit tests, custom checks, before committing
+npm run check      # check:fast plus Knip and server tests, before pushing
 npm start          # local server at http://localhost:8000
 npm run home       # same, reachable from the iPhone, Mac stays awake
 npm test           # unit and server tests (node:test)

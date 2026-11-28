@@ -13,7 +13,7 @@ Most of the project's rules live as prose in CLAUDE.md: no dashes in prose, Engl
 - A new convention must try levels 1 to 6 before it becomes text.
 - A rule that a tool checks leaves the text.
 - Claude's memory holds preferences and context, never project rules.
-- Git hooks, CI, Claude Code hooks and Martin run the same npm scripts, so a check has one definition.
+- Git hooks, CI, Claude Code hooks and Martin run the same check scripts, so a check has one definition. `npm run check` and `npm run check:fast` define "ok" for the tree, the commit message goes through the same text checks, and the e2e runs on top at push and in CI.
 
 ## Consequences
 

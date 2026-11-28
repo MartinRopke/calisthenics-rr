@@ -4,7 +4,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Commands
 
-- `npm run check:fast` while working (about a second). `npm run check` before committing: it is the single definition of "ok", and its steps are in `scripts/check-steps.mjs`.
+- `npm run check:fast` while working and before committing (about a second, the pre-commit hook runs it). `npm run check` before pushing (the pre-push hook and CI run it): it is the full definition of "ok", and its steps are in `scripts/check-steps.mjs`.
 - `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). Screenshots land in `shots/`.
 - `npm start` serves the app at http://localhost:8000. Opening `src/index.html` from disk fails (ES modules on `file://`).
 - `npm run format` rewrites files with Prettier. The other scripts are in `package.json`.
