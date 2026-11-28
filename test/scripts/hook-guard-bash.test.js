@@ -20,6 +20,9 @@ test('lets ordinary commands through', () => {
     'npm ci',
     'echo hi > out.txt',
     'cp data/x.json /tmp/x.json',
+    'npm test 2>&1 | tee /tmp/out.txt',
+    'grep -rn --no-verify docs',
+    'echo --no-verify',
   ]) {
     assert.equal(blocked(command), false, command);
   }
@@ -33,6 +36,8 @@ test('blocks skipping git hooks', () => {
     'git commit -anm "x"',
     'git -c core.hooksPath=/dev/null commit -m "x"',
     'npm test && git commit --no-verify',
+    'git merge --no-verify topic',
+    'git rebase --no-verify main',
   ]) {
     assert.equal(blocked(command), true, command);
   }
@@ -86,6 +91,13 @@ test('blocks writes into data/, reference/ and node_modules/', () => {
     'sed -i "" s/a/b/ data/treino.json',
     `cp x ${project}/data/treino.json`,
     'mkdir -p node_modules/foo',
+    'cp x data/y 2>&1',
+    'cp x data/y >&2',
+    'cp x data/y 2>&-',
+    'cp x data/y &> /tmp/log',
+    'npm test &> data/log.txt',
+    'npm test &>> data/log.txt',
+    'npm test >& data/log.txt',
   ]) {
     assert.equal(blocked(command), true, command);
   }

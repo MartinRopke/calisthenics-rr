@@ -1,6 +1,16 @@
 const OPERATORS = ['&&', '||', ';;', ';', '|', '&', '\n', '(', ')'];
 const REDIRECT = /^(\d*|&)>>?$/;
 
+const REDIRECT_AT = /^(&)?>(>)?(&(?:\d+|-))?(&)?/;
+
+// WHY: 2>&1 and >&- duplicate or close a descriptor and write no file, so they give no
+// redirect and their digits must not become an argument of the command.
+const readRedirect = (text, fd) => {
+  const [match, both, append, duplicate] = REDIRECT_AT.exec(text);
+  const op = duplicate ? null : `${both ? '&' : fd}>${append ?? ''}`;
+  return { op, length: match.length };
+};
+
 const tokenize = (command) => {
   const tokens = [];
   let current = null;
@@ -29,13 +39,13 @@ const tokenize = (command) => {
       i++;
     } else if (ch === ' ' || ch === '\t') {
       push();
-    } else if (ch === '>') {
-      const fd = current !== null && /^(\d+|&)$/.test(current) ? current : '';
+    } else if (ch === '>' || command.startsWith('&>', i)) {
+      const fd = /^\d+$/.test(current ?? '') ? current : '';
       if (fd) current = null;
       push();
-      const append = command[i + 1] === '>';
-      if (append) i++;
-      tokens.push({ op: `${fd}>${append ? '>' : ''}` });
+      const { op, length } = readRedirect(command.slice(i), fd);
+      if (op) tokens.push({ op });
+      i += length - 1;
     } else {
       const op = OPERATORS.find((o) => command.startsWith(o, i));
       if (op) {
@@ -171,10 +181,12 @@ const checkPush = (args) => {
   return null;
 };
 
+const HOOKED_SUBCOMMANDS = new Set(['commit', 'push', 'merge', 'pull', 'rebase', 'am']);
+
 const checkGit = (words) => {
   const { config, subcommand, args } = parseGit(words);
   if (config.some((c) => /hookspath/i.test(c))) return SKIP_HOOKS;
-  if (args.includes('--no-verify')) return SKIP_HOOKS;
+  if (HOOKED_SUBCOMMANDS.has(subcommand) && args.includes('--no-verify')) return SKIP_HOOKS;
   if (subcommand === 'commit' && shortFlags(args).includes('n')) return SKIP_HOOKS;
   if (subcommand === 'push') return checkPush(args);
   if (subcommand === 'reset' && args.includes('--hard')) return RESET_HARD;
@@ -191,7 +203,6 @@ const checkOne = ({ words: raw, redirects }, project, depth) => {
     if (args.includes('-c') && script) return checkScript(script, project, depth + 1);
   }
   if (depth < 3 && name === 'eval') return checkScript(args.join(' '), project, depth + 1);
-  if (args.includes('--no-verify')) return SKIP_HOOKS;
   if (name === 'git') {
     const reason = checkGit(words);
     if (reason) return reason;
