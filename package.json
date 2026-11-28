@@ -8,6 +8,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
     "start": "node server.mjs",
     "home": "caffeinate -i node server.mjs",
     "check": "node scripts/check.mjs full",

@@ -14,6 +14,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - `npm run format`: Prettier rewrites files. `npm run lint` and `npm run format:check` run one step of `check` alone.
 - `npm run e2e:install`: once, downloads the Chromium binary for Playwright into the user cache (outside the repo).
 - `npm run test:e2e`: screen tests in `test/e2e/*.e2e.js` with Playwright for Node and `node:test`. They start `server.mjs` on a free port with a temporary `DATA_DIR` and save screenshots in `shots/`, which git ignores.
+- Git hooks in `.githooks/` (enabled by `npm install`) run `check:fast` on commit, the dash and English checks on the message, and `check` plus `test:e2e` on push. Fix the failure instead of using `--no-verify`.
 - Opening `src/index.html` from disk does not work (browsers block ES modules on `file://`). Use `npm start`.
 
 ## Structure

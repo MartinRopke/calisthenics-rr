@@ -1,0 +1,8 @@
+#!/bin/sh
+# Blocks the commit when the fast checks fail.
+# Enabled by `npm install` (the prepare script). Skip once with: git commit --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+npm run -s check:fast || {
+  echo "pre-commit: npm run check:fast failed (see above)" >&2
+  exit 1
+}
