@@ -21,6 +21,7 @@ npm run format     # Prettier, rewrites files
 npm run format:check
 npm run e2e:install # once, downloads Chromium for Playwright (user cache, not the repo)
 npm run test:e2e   # builds, then @playwright/test in test/e2e/ against the build
+npm run e2e:update # builds, then takes the visual baselines again (macOS only)
 ```
 
 Opening `src/index.html` or `dist/index.html` from disk does not work: the source needs Vite and the build needs the server for `/api`. Use `npm start` or `npm run dev`.
@@ -89,7 +90,7 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 ### TDD
 
-New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered.
+New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered.
 
 ### Decisions
 

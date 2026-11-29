@@ -5,7 +5,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 ## Commands
 
 - `npm run check:fast` while working and before committing (about a second, the pre-commit hook runs it). `npm run check` before pushing (the pre-push hook and CI run it): it is the full definition of "ok", and its steps are in `scripts/check-steps.mjs`.
-- `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). Screenshots land in `shots/`, traces of failures in `playwright-report/`.
+- `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). It compares every screen with the baselines in `test/e2e/baselines/`, and `npm run e2e:update` takes them again after a change meant to look different. Screenshots land in `shots/`, traces of failures in `playwright-report/`.
 - `npm start` builds the app with Vite into `dist/` and serves it at http://localhost:8000. `npm run dev` runs Vite with hot reload at http://localhost:5173, with `/api` proxied to the home server. Opening an `index.html` from disk fails.
 - `npm run typecheck` runs `tsc` (also a step of `check:fast`).
 - `npm run format` rewrites files with Prettier. The other scripts are in `package.json`.

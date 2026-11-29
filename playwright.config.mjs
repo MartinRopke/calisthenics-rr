@@ -9,4 +9,8 @@ export default defineConfig({
   forbidOnly: true,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { trace: 'retain-on-failure' },
+  // WHY: font rendering differs between macOS and the Linux CI, and the baselines are taken on
+  // Martin's Mac, so only macOS compares them. Every other assertion runs everywhere.
+  ignoreSnapshots: process.platform !== 'darwin',
+  snapshotPathTemplate: '{testDir}/baselines/{arg}{-platform}{ext}',
 });

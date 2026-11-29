@@ -18,6 +18,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "e2e:install": "playwright install chromium",
+    "e2e:update": "vite build && playwright test -u",
     "test:e2e": "vite build && playwright test",
     "new-adr": "node scripts/new-adr.mjs",
     "verify-ui": "vite build && node scripts/verify-ui.mjs",
