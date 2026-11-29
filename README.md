@@ -84,7 +84,7 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 ### TDD
 
-New logic and every bug fix start with a failing test. Tests use `node:test` with no test dependencies and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the small Playwright e2e.
+New logic and every bug fix start with a failing test. Tests use `node:test` with no test dependencies and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization.e2e.js` pins today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`).
 
 ### Decisions
 
