@@ -1,0 +1,189 @@
+// WHY: characterization tests (see characterize.js) for the workout overlay.
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+import { characterize } from './characterize.js';
+
+characterize(
+  'workout flows',
+  ({
+    page,
+    button,
+    tap,
+    workout,
+    dialog,
+    seeText,
+    notSee,
+    title,
+    tabTo,
+    tick,
+    startAndSkipWarmup,
+    skipToPlank,
+  }) => {
+    it('starts a workout on the warm-up', async () => {
+      await seeText('Monday, November 30');
+      await tap('Start workout');
+      await seeText('Warm-up · Item 1 of 4', workout());
+      assert.equal(await title(), "Yuri's shoulder band warmup");
+      await seeText('1/25', workout());
+    });
+
+    it('leaves a workout and resumes it where it stopped, also after a reload', async () => {
+      await startAndSkipWarmup();
+      await tap('Hit target', workout());
+      await tap('Leave workout', workout());
+      const leave = dialog('Leave workout?');
+      await seeText('You can save what you did or continue later where you stopped.', leave);
+      await tap('Leave and continue later', leave);
+      await workout().waitFor({ state: 'detached' });
+      await tap('Continue workout');
+      await seeText('Rest · Up next', workout());
+      await seeText('Set 2 of 3 · target 5 reps', workout());
+
+      await tap('Leave workout', workout());
+      await tap('Leave and continue later', dialog('Leave workout?'));
+      await page().reload();
+      await tap('Continue workout');
+      await seeText('Set 2 of 3 · target 5 reps', workout());
+    });
+
+    it('discards a workout from the leave box and from Today', async () => {
+      await tap('Start workout');
+      await tap('Leave workout', workout());
+      const leave = dialog('Leave workout?');
+      await seeText('You have not logged any set yet.', leave);
+      await button('Continue workout', leave).waitFor();
+      await button('Leave workout', leave).waitFor();
+      await tap('Discard workout', leave);
+      await workout().waitFor({ state: 'detached' });
+      await button('Start workout').waitFor();
+
+      await tap('Start workout');
+      await tap('Leave workout', workout());
+      await tap('Leave workout', dialog('Leave workout?'));
+      await tap('Discard');
+      await button('Start workout').waitFor();
+      await notSee('Continue workout');
+    });
+
+    it('runs a set and its rest, then saves the workout', async () => {
+      await startAndSkipWarmup();
+      await seeText('Pair 1 of 3 · Set 1 of 3', workout());
+      await seeText('reps target', workout());
+      await tap('Hit target', workout());
+
+      await seeText('Rest · Up next', workout());
+      assert.equal(await title(), 'Squat');
+      await seeText('1:30', workout());
+      await tap('+ 15 s', workout());
+      await seeText('1:45', workout());
+      await tick(45_000);
+      await seeText('1:00', workout());
+
+      await tap('Pause', workout());
+      await tick(20_000);
+      await seeText('1:00', workout());
+      await tap('Resume', workout());
+      await tick(61_000);
+      await seeText('Pair 1 of 3 · Set 2 of 3', workout());
+
+      await tap('Hit target', workout());
+      await tap('Skip', workout());
+      await seeText('Pair 1 of 3 · Set 3 of 3', workout());
+      await tap('Back', workout());
+      await seeText('Pair 1 of 3 · Set 2 of 3', workout());
+      await tap('Missed', workout());
+      await tap('Skip', workout());
+      await tap('Hit target', workout());
+      await seeText('Romanian deadlift', workout());
+
+      await tap('Finish workout', workout());
+      await tap('Save and finish', dialog('Leave workout?'));
+      await seeText('Workout complete', workout());
+      // WHY: 126 s passed on the clock, paused time included.
+      // WHY: "1 exercises" pins today's text as it is, plural and all.
+      await seeText('2 min · 1 exercises', workout());
+      await seeText('5 · 4 · 5', workout());
+      await tap('Close', workout());
+      await seeText('Workout done today');
+      await button('Repeat workout').waitFor();
+      await tabTo('Progress');
+      await seeText('workout');
+    });
+
+    it('runs a timed hold and a per side hold', async () => {
+      await skipToPlank();
+      await seeText('Core · Set 1 of 3', workout());
+      await seeText('3', workout());
+      await button('Stop, missed', workout()).waitFor();
+      await tick(3_000);
+      await seeText('10 s', workout());
+      await tick(5_000);
+      await seeText('5 s', workout());
+      await tick(5_500);
+
+      await seeText('Rest · Up next', workout());
+      assert.equal(await title(), 'Assisted knee Copenhagen plank');
+      await seeText('Set 1 of 3 · target 10 s per side', workout());
+      await seeText('1:00', workout());
+
+      await tap('Back', workout());
+      assert.equal(await title(), 'Plank');
+      await button('Missed', workout()).waitFor();
+      await button('Hit target', workout()).waitFor();
+      await tap('Start timer', workout());
+      await seeText('3', workout());
+      await tap('Stop, missed', workout());
+      await seeText('Rest · Up next', workout());
+
+      await tap('Skip', workout());
+      assert.equal(await title(), 'Assisted knee Copenhagen plank');
+      await seeText('Right side', workout());
+      await seeText('Left side', workout());
+      await seeText('3', workout());
+      await tick(13_500);
+      // WHY: after the right side the left one waits 15 s for the switch.
+      await seeText('15', workout());
+      await tap('Stop, missed', workout());
+      await seeText('Rest · Up next', workout());
+      assert.equal(await title(), 'Arch raises');
+
+      // WHY: a missed hold logs one step (5 s) below the target, and a per side set keeps the weaker side.
+      await tap('Finish workout', workout());
+      await tap('Save and finish', dialog('Leave workout?'));
+      await seeText('Workout complete', workout());
+      const rows = await workout().innerText();
+      assert.match(rows, /Plank\s+5 s/);
+      assert.match(rows, /Assisted knee Copenhagen plank\s+5 s/);
+    });
+
+    it('moves through the warm-up items, the timer and the swap', async () => {
+      await tap('Start workout');
+      await tap('Wall slides', workout());
+      assert.equal(await title(), 'Wall slides');
+      await tap('Band or t-shirt', workout());
+      assert.equal(await title(), "Yuri's shoulder band warmup");
+
+      await tap('Done', workout());
+      await seeText('Warm-up · Item 2 of 4', workout());
+      assert.equal(await title(), 'Squat sky reaches');
+      await tap('Skip this item', workout());
+      assert.equal(await title(), 'GMB wrist prep');
+      await tap('Back', workout());
+      assert.equal(await title(), 'Squat sky reaches');
+      await tap('Done', workout());
+      await tap('Done', workout());
+
+      assert.equal(await title(), 'Deadbugs');
+      await seeText('3', workout());
+      assert.equal(await button('Plus 20 seconds', workout()).isDisabled(), true);
+      await tick(3_000);
+      await seeText('30 s', workout());
+      await tap('Plus 20 seconds', workout());
+      await seeText('50 s', workout());
+      await tap('Minus 20 seconds', workout());
+      await seeText('30 s', workout());
+      await tick(30_500);
+      assert.equal(await title(), 'Squat');
+    });
+  }
+);

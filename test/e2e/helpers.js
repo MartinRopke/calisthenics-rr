@@ -25,6 +25,10 @@ export const newMobileContext = (browser, options = {}) => {
   });
 };
 
+export const newDesktopContext = (browser, options = {}) => {
+  return browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+};
+
 export const collectErrors = (page, errors, extraIgnore = []) => {
   const ignored = [...IGNORED_CONSOLE, ...extraIgnore];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e));

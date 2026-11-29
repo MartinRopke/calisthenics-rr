@@ -16,3 +16,4 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0012 The guided workout is a pure module driven by events](0012-workout-is-a-pure-module-driven-by-events.md)
 - [0013 The server file is the source of truth for the history](0013-server-file-is-the-source-of-truth.md)
 - [0014 Deterministic first: where each rule lives](0014-deterministic-first.md)
+- [0015 Characterization e2e pins the flows before the rearchitecture](0015-characterization-e2e-pins-the-flows-before-the-rearchitecture.md)
