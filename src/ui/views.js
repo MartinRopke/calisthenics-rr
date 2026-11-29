@@ -57,12 +57,16 @@ const changeHtml = (level, it) => {
       was: '<div class="chg-was">was: ' + esc(it.prev.name) + '</div>',
     };
   const d = it.targets[0] - it.prev.targets[0];
-  const text =
-    d > 0 ? '+' + d + (level.kind === 'hold' ? ' s' : d === 1 ? ' rep' : ' reps') : 'Changed';
+  const text = d > 0 ? '+' + (level.kind === 'hold' ? d + ' s' : countText(d, 'rep')) : 'Changed';
   return {
     tag: '<span class="chg">' + text + '</span>',
     was: '<div class="chg-was">was ' + targetText(it.prev.targets) + '</div>',
   };
+};
+
+// WHY: every count on screen reads "1 exercise" but "2 exercises".
+export const countText = (n, word) => {
+  return n + ' ' + (n === 1 ? word : word + 's');
 };
 
 export const targetHtml = (level, targets) => {
@@ -311,7 +315,7 @@ export const viewToday = (state, o) => {
       );
     })
     .join('');
-  let rows = group('Warm-up', warm.length + ' items', warmRows);
+  let rows = group('Warm-up', countText(warm.length, 'item'), warmRows);
   PAIRS.forEach((pair, i) => {
     rows += group(
       'Pair ' + (i + 1) + ' of 3',
@@ -342,8 +346,7 @@ export const viewToday = (state, o) => {
     const dn = Object.keys(doneToday.entries).length;
     statusHtml =
       '<div class="done-card"><span class="done-ico" aria-hidden="true">✓</span><div><b>Workout done today</b><p class="muted">' +
-      dn +
-      ' exercises' +
+      countText(dn, 'exercise') +
       (doneToday.durationSec
         ? ' · ' + Math.max(1, Math.round(doneToday.durationSec / 60)) + ' min'
         : '') +
@@ -378,8 +381,8 @@ export const viewToday = (state, o) => {
   let heading = doneToday ? 'Next workout' : "Today's workout",
     sub =
       'Warm-up and ' +
-      act +
-      ' exercises, in this order. Tap one for the video or to change its level.';
+      countText(act, 'exercise') +
+      ', in this order. Tap one for the video or to change its level.';
   if (dayIdx > 0) {
     const pd = proj[dayIdx - 1];
     const byslot = {};
@@ -421,7 +424,7 @@ export const viewToday = (state, o) => {
     };
     rows = group(
       'Warm-up',
-      pd.warm.length + ' items',
+      countText(pd.warm.length, 'item'),
       pd.warm
         .map((it) => {
           return (
@@ -683,8 +686,7 @@ export const viewProgress = (state, o) => {
               '<details class="sess"><summary><span>' +
               shortDate(x.date) +
               '</span><span class="muted">' +
-              c +
-              ' exercises' +
+              countText(c, 'exercise') +
               (x.durationSec ? ' · ' + Math.max(1, Math.round(x.durationSec / 60)) + ' min' : '') +
               '</span></summary><ul>' +
               list +

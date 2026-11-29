@@ -120,8 +120,7 @@ characterize(
       await seeToast('Invalid backup. Paste the full text.');
       await box.fill(backup);
       await tap('Import');
-      // WHY: "1 workouts" pins today's text as it is, plural and all.
-      await seeToast('1 workouts imported');
+      await seeToast('1 workout imported');
       await tabTo('Progress');
       await tap('History');
       await seeText('30/11');

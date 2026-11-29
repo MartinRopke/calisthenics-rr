@@ -4,6 +4,7 @@ import { start, advance, readout } from './domain/workout.js';
 import { createSounds } from './audio/sounds.js';
 import {
   ICON_EQUIP,
+  countText,
   esc,
   shortDate,
   todayProjection,
@@ -740,8 +741,7 @@ const renderWorkout = () => {
         'Set ' +
         ns.set +
         ' of 3 · target ' +
-        nt +
-        (nl.kind === 'hold' ? ' s' : ' reps') +
+        (nl.kind === 'hold' ? nt + ' s' : countText(nt, 'rep')) +
         (nl.perSide ? ' per side' : '');
       nextVid = vidBlock(nl);
     }
@@ -793,8 +793,8 @@ const renderWorkout = () => {
       '<div class="w-body scrolls"><div class="w-title"><h1 class="w-name">Workout complete</h1></div><p class="w-sub">' +
       mins +
       ' min · ' +
-      Object.keys(r.entries).length +
-      ' exercises</p>' +
+      countText(Object.keys(r.entries).length, 'exercise') +
+      '</p>' +
       ups +
       '<div style="margin-top:14px;border-top:2px solid var(--ink)">' +
       (rows || '<p class="empty">No sets logged.</p>') +
@@ -984,7 +984,7 @@ const H = {
       state = mergeBackup(state, o);
       save();
       render();
-      toast(state.sessions.length - before + ' workouts imported');
+      toast(countText(state.sessions.length - before, 'workout') + ' imported');
     } catch {
       toast('Invalid backup. Paste the full text.');
     }
