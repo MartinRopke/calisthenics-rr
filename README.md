@@ -73,7 +73,7 @@ Notes:
 
 `src/` holds only what ships to the browser. Tests live in `test/`, and `test/unit/` mirrors the `src/` folders (`*.test.js`).
 
-Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs` (`react`, `react-dom`, `zod`), and the browser asks no third party host besides Google Fonts (Archivo) and YouTube.
+Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
 
 Dependency rule: dependencies point inward. `app.js` may use everything, `ui/` and `storage/` may use `domain/`, and `domain/` never touches the DOM or storage.
 

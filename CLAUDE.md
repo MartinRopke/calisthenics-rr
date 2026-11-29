@@ -26,7 +26,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 Before adding a rule or convention, read `docs/agents/automation.md`. It says where each kind of rule lives and why (ADR 0014). A rule a tool checks stays out of this file and `.claude/rules/`. Memory holds preferences, never project rules.
 
 - New logic and every bug fix start with a failing test (TDD). `.claude/rules/tests.md` says where the test goes.
-- Dependency rule: the browser makes no requests to third party hosts besides the Archivo font and the YouTube videos, and runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs` (`react`, `react-dom`, `zod`), bundled by Vite and served by the home server. Adding a package needs Martin's approval.
+- No runtime requests to third party hosts besides the Archivo font and the YouTube videos. Runtime packages come only from the allowlist that `scripts/checks/dependencies.mjs` checks, and adding one needs Martin's approval.
 
 ## Product rules (do not change without asking)
 

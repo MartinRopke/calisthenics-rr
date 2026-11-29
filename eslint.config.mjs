@@ -30,7 +30,7 @@ const rules = {
 
 const TS_FILES = ['**/*.ts', '**/*.tsx'];
 
-// WHY: the bans from the rearchitecture spec (Code conventions), on top of strictTypeChecked.
+// WHY: the bans of ADR 0016, on top of strictTypeChecked.
 const TS_RULES = {
   '@typescript-eslint/no-explicit-any': 'error',
   '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
