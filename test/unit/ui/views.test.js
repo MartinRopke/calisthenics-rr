@@ -48,6 +48,12 @@ describe('small helpers', () => {
     assert.equal(V.countText(2, 'rep'), '2 reps');
   });
 
+  it('amountText counts seconds on holds and reps on the rest', () => {
+    assert.equal(V.amountText('hold', 1), '1 s');
+    assert.equal(V.amountText('reps', 1), '1 rep');
+    assert.equal(V.amountText('reps', 5), '5 reps');
+  });
+
   it('shortDate turns ISO into dd/mm', () => {
     assert.equal(V.shortDate('2026-03-04'), '04/03');
   });

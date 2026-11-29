@@ -4,6 +4,7 @@ import { start, advance, readout } from './domain/workout.js';
 import { createSounds } from './audio/sounds.js';
 import {
   ICON_EQUIP,
+  amountText,
   countText,
   esc,
   shortDate,
@@ -741,7 +742,7 @@ const renderWorkout = () => {
         'Set ' +
         ns.set +
         ' of 3 · target ' +
-        (nl.kind === 'hold' ? nt + ' s' : countText(nt, 'rep')) +
+        amountText(nl.kind, nt) +
         (nl.perSide ? ' per side' : '');
       nextVid = vidBlock(nl);
     }

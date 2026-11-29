@@ -49,6 +49,16 @@ const targetText = (targets) => {
   return targets.every((t) => t === targets[0]) ? '3 × ' + targets[0] : targets.join(' · ');
 };
 
+// WHY: a count reads "1 exercise" but "2 exercises".
+export const countText = (n, word) => {
+  return n + ' ' + (n === 1 ? word : word + 's');
+};
+
+// WHY: holds count seconds, every other level counts reps.
+export const amountText = (kind, n) => {
+  return kind === 'hold' ? n + ' s' : countText(n, 'rep');
+};
+
 const changeHtml = (level, it) => {
   if (!it.change || !it.prev) return { tag: '', was: '' };
   if (it.change === 'level')
@@ -57,16 +67,11 @@ const changeHtml = (level, it) => {
       was: '<div class="chg-was">was: ' + esc(it.prev.name) + '</div>',
     };
   const d = it.targets[0] - it.prev.targets[0];
-  const text = d > 0 ? '+' + (level.kind === 'hold' ? d + ' s' : countText(d, 'rep')) : 'Changed';
+  const text = d > 0 ? '+' + amountText(level.kind, d) : 'Changed';
   return {
     tag: '<span class="chg">' + text + '</span>',
     was: '<div class="chg-was">was ' + targetText(it.prev.targets) + '</div>',
   };
-};
-
-// WHY: every count on screen reads "1 exercise" but "2 exercises".
-export const countText = (n, word) => {
-  return n + ' ' + (n === 1 ? word : word + 's');
 };
 
 export const targetHtml = (level, targets) => {
