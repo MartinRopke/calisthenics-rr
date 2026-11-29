@@ -250,6 +250,14 @@ describe('viewProgress', () => {
     assert.ok(html.includes('Waiting for the equipment.'));
   });
 
+  it('captions a single set of one rep in the singular', () => {
+    const s = fresh();
+    addSession(s, '2026-03-04', { pushup: [1] });
+    const html = progress(s);
+    assert.ok(html.includes(' · 1 rep'));
+    assert.ok(!html.includes(' · 1 reps'));
+  });
+
   it('counts workouts and level ups and draws bars from the history', () => {
     const s = fresh();
     addSession(s, '2026-03-02', { pushup: [5, 5, 5] });

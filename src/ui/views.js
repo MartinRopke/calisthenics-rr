@@ -638,7 +638,6 @@ export const viewProgress = (state, o) => {
           '</p>';
       else {
         const items = ser.map((r) => {
-          const u = r.kind === 'hold' ? ' s' : ' reps';
           return {
             v: r.total,
             up: r.promoted,
@@ -648,8 +647,9 @@ export const viewProgress = (state, o) => {
               ' · ' +
               r.name +
               ' · ' +
-              r.sets.join(' + ') +
-              u +
+              (r.sets.length === 1
+                ? amountText(r.kind, r.sets[0])
+                : r.sets.join(' + ') + (r.kind === 'hold' ? ' s' : ' reps')) +
               (r.promoted ? ' · moved up to ' + r.promotedTo : ''),
           };
         });
