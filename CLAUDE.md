@@ -6,15 +6,16 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 - `npm run check:fast` while working and before committing (about a second, the pre-commit hook runs it). `npm run check` before pushing (the pre-push hook and CI run it): it is the full definition of "ok", and its steps are in `scripts/check-steps.mjs`.
 - `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). Screenshots land in `shots/`.
-- `npm start` serves the app at http://localhost:8000. Opening `src/index.html` from disk fails (ES modules on `file://`).
+- `npm start` builds the app with Vite into `dist/` and serves it at http://localhost:8000. `npm run dev` runs Vite with hot reload at http://localhost:5173, with `/api` proxied to the home server. Opening an `index.html` from disk fails.
+- `npm run typecheck` runs `tsc` (also a step of `check:fast`).
 - `npm run format` rewrites files with Prettier. The other scripts are in `package.json`.
 - Git hooks in `.githooks/` (enabled by `npm install`) run `check:fast` on commit, the dash, English and internal reference checks on the message, and `check` plus `test:e2e` on push.
 
 ## Where things are
 
-- `src/` ships to the browser with no build step: `domain/` (data and pure rules), `storage/`, `ui/`, `audio/`, and `app.js` as the imperative shell. README "Architecture and conventions" has the layer table and the dependency rule.
+- `src/` is what Vite bundles for the browser (ADR 0016): `domain/` (data and pure rules), `storage/`, `ui/`, `audio/`, and `app.js` as the imperative shell. README "Architecture and conventions" has the layer table and the dependency rule.
 - `app.js` maps clicks (`data-act`, the `H` object) to events for `src/domain/workout.js` and plays the sounds it returns. Workout rules live in `src/domain/`.
-- `server.mjs` serves `src/` and `/api/state`.
+- `server.mjs` serves the build in `dist/` and `/api/state`.
 - `test/` holds every test. `scripts/checks/` holds the custom checks, `.claude/hooks/` the Claude Code hooks, `.claude/skills/` the project skills (`new-adr`, `verify-ui`).
 - Path rules in `.claude/rules/` load when you open matching files: `domain.md`, `server.md`, `tests.md`, `content.md`.
 - Domain terms: `GLOSSARY.md`. Decisions: `docs/decisions/`. Read README "Architecture and conventions" and the ADRs before a structural change, and record the decision as a new ADR.
@@ -25,7 +26,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 Before adding a rule or convention, read `docs/agents/automation.md`. It says where each kind of rule lives and why (ADR 0014). A rule a tool checks stays out of this file and `.claude/rules/`. Memory holds preferences, never project rules.
 
 - New logic and every bug fix start with a failing test (TDD). `.claude/rules/tests.md` says where the test goes.
-- No external dependencies besides the Archivo font and the YouTube videos.
+- Dependency rule: the browser makes no requests to third party hosts besides the Archivo font and the YouTube videos, and runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs` (`react`, `react-dom`, `zod`), bundled by Vite and served by the home server. Adding a package needs Martin's approval.
 
 ## Product rules (do not change without asking)
 

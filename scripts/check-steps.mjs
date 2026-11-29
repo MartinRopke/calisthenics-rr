@@ -4,6 +4,7 @@
 export const STEPS = [
   { name: 'format', fast: true, command: 'prettier --check --log-level warn .' },
   { name: 'lint', fast: true, command: 'eslint .' },
+  { name: 'typecheck', fast: true, command: 'tsc -p tsconfig.json' },
   {
     name: 'unit tests',
     fast: true,

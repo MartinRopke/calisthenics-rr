@@ -40,7 +40,7 @@ const commitMessage = (text) => {
 export const proseLines = (text, path) => {
   if (path === COMMIT_MESSAGE) return commitMessage(text);
   if (path.endsWith('.md')) return markdownProse(text);
-  if (path.startsWith('src/') && path.endsWith('.js')) return scriptStrings(text);
+  if (path.startsWith('src/') && /\.(js|ts|tsx)$/.test(path)) return scriptStrings(text);
   if (path.startsWith('src/') && path.endsWith('.html')) return htmlText(text);
   return [];
 };

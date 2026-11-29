@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
+import tseslint from 'typescript-eslint';
 import { local } from './scripts/eslint/plugin.mjs';
 
 const NON_ARROW_FUNCTION =
@@ -27,6 +28,27 @@ const rules = {
   'local/comments': 'error',
 };
 
+const TS_FILES = ['**/*.ts', '**/*.tsx'];
+
+// WHY: the bans from the rearchitecture spec (Code conventions), on top of strictTypeChecked.
+const TS_RULES = {
+  '@typescript-eslint/no-explicit-any': 'error',
+  '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+  '@typescript-eslint/no-non-null-assertion': 'error',
+  '@typescript-eslint/ban-ts-comment': [
+    'error',
+    {
+      'ts-ignore': true,
+      'ts-nocheck': true,
+      'ts-check': false,
+      'ts-expect-error': 'allow-with-description',
+    },
+  ],
+  '@typescript-eslint/no-floating-promises': 'error',
+  '@typescript-eslint/switch-exhaustiveness-check': 'error',
+  '@typescript-eslint/consistent-type-imports': 'error',
+};
+
 export default [
   {
     ignores: [
@@ -37,6 +59,7 @@ export default [
       'shots/',
       'data/',
       'docs/',
+      'dist/',
     ],
   },
   js.configs.recommended,
@@ -47,8 +70,16 @@ export default [
     rules,
   },
   {
-    files: ['src/**/*.js'],
+    files: ['src/**/*.{js,ts,tsx}'],
     languageOptions: { globals: globals.browser },
+  },
+  ...tseslint.configs.strictTypeChecked.map((config) => ({ ...config, files: TS_FILES })),
+  {
+    files: TS_FILES,
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: TS_RULES,
   },
   {
     files: [
@@ -59,6 +90,7 @@ export default [
       '.claude/hooks/**/*.mjs',
       'server.mjs',
       'eslint.config.mjs',
+      'vite.config.mjs',
     ],
     languageOptions: { globals: globals.node },
   },
@@ -77,8 +109,8 @@ export default [
     rules: { 'max-lines': 'off' },
   },
   {
-    // WHY: ESLint loads its config through the default export.
-    files: ['eslint.config.mjs'],
+    // WHY: ESLint and Vite load their config through the default export.
+    files: ['eslint.config.mjs', 'vite.config.mjs'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   prettier,

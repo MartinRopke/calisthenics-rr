@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 
-const LINTED = /\.(js|mjs|cjs)$/;
+const LINTED = /\.(js|mjs|cjs|ts|tsx)$/;
 
 export const planFormat = (filePath, project) => {
   if (!filePath) return null;

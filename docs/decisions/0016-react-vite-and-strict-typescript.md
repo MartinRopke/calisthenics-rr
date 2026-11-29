@@ -1,0 +1,28 @@
+# 0016 React, Vite and strict TypeScript
+
+Status: accepted
+
+Supersedes [0005](0005-native-es-modules-no-build.md), and [0003](0003-tdd-with-node-test.md) for the test runner (TDD itself stays). Amends [0004](0004-eslint-and-prettier.md) and [0008](0008-source-layout.md) on runtime packages and on what the server serves.
+
+## Context
+
+`src/app.js` builds HTML by string concatenation, keeps 8 mutable globals and maps every click in one object. Components solve that, and types catch the mistakes Claude makes most often when it edits code it did not write. Both need a build: JSX and TypeScript do not run in the browser as written. Native ES modules with no build (ADR 0005) kept the toolchain small, but they rule out both.
+
+The alternatives were typed JavaScript with JSDoc (the comment rule forbids JSDoc), a framework without a build (no types, no JSX), and a heavier framework with its own server (the home server is enough). React, Vite and TypeScript are the most common pairing, so Claude knows them well.
+
+## Decision
+
+- Vite builds the app: `vite.config.mjs` takes `src/index.html` as the entry and writes `dist/`. `npm run build` runs it in about a second. `dist/` is ignored by git, Prettier and ESLint.
+- `server.mjs` serves only `dist/` (or `DIST_DIR`) and `/api/state`. `npm start`, `npm run home`, `npm run test:e2e` and `npm run verify-ui` build first. `npm run dev` (`scripts/dev.mjs`) starts the home server on port 8001 for `/api` and Vite with hot reload, which proxies `/api` to it.
+- TypeScript checks the code with `tsconfig.json`: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` and `erasableSyntaxOnly`, plus `allowJs` so the JavaScript modules convert one at a time. `npm run typecheck` runs `tsc` with no output files, and it is a step of `check:fast`.
+- `.ts` and `.tsx` files get typescript-eslint `strictTypeChecked` plus these errors: `no-explicit-any`, no type assertion except `as const`, no non-null assertion, no `@ts-ignore` or `@ts-nocheck`, `@ts-expect-error` only with a description, `no-floating-promises`, `switch-exhaustiveness-check` and `consistent-type-imports`. The project rules (arrow functions, named exports, `WHY:` comments) apply to them too.
+- Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs`: `react`, `react-dom` and `zod`. Vite bundles them and the home server serves them, so the browser asks no third party host except Google Fonts (Archivo) and YouTube. Adding a package needs Martin's approval.
+- Vitest replaces `node:test` for unit, script and server tests, and `@playwright/test` replaces the `node:test` runner of the e2e, each in its own change. Until then the tests keep `node:test`.
+
+## Consequences
+
+- Editing `src/` no longer shows up on reload of `npm start`: use `npm run dev`, or build again.
+- Opening `src/index.html` from disk still fails. The built `dist/index.html` needs the home server too, for `/api`.
+- The e2e runs against the built app, the same files Martin's phone loads.
+- A broken build breaks `npm start` and the e2e, so a build error shows up before a push.
+- The toolchain gains three devDependencies (Vite, TypeScript, typescript-eslint). TypeScript stays on the 6.x line until typescript-eslint supports TypeScript 7.

@@ -17,6 +17,11 @@ test('formats and lints JavaScript files inside the project', () => {
   assert.equal(planFormat(`${project}/scripts/check.mjs`, project).eslint, true);
 });
 
+test('formats and lints TypeScript files too', () => {
+  assert.equal(planFormat(`${project}/src/workout/timer.ts`, project).eslint, true);
+  assert.equal(planFormat(`${project}/src/workout/WorkoutScreen.tsx`, project).eslint, true);
+});
+
 test('only formats other files', () => {
   assert.deepEqual(planFormat(`${project}/README.md`, project), {
     file: 'README.md',

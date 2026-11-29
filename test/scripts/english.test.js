@@ -23,6 +23,8 @@ test('a common Portuguese word fails as a whole word, in any case', () => {
     'const nao = 1;',
   ].join('\n');
   assert.deepEqual(lines(text), [1, 2, 4]);
+  assert.deepEqual(lines(text, 'src/workout/timer.ts'), [1, 2, 4]);
+  assert.deepEqual(lines(text, 'src/workout/WorkoutScreen.tsx'), [1, 2, 4]);
 });
 
 test('proper names and file names on the allowlist pass', () => {

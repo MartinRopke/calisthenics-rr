@@ -42,6 +42,8 @@ test('a spaced double hyphen fails in app texts: strings in src scripts and HTML
     'const d = x -- y; // a -- b',
   ].join('\n');
   assert.deepEqual(lines(js, 'src/ui/views.js'), [1, 2, 3]);
+  assert.deepEqual(lines(js, 'src/workout/timer.ts'), [1, 2, 3]);
+  assert.deepEqual(lines(js, 'src/workout/WorkoutScreen.tsx'), [1, 2, 3]);
   assert.deepEqual(lines('<p>Rest -- then go</p>\n<!-- note -->', 'src/index.html'), [1]);
 });
 

@@ -20,8 +20,9 @@ const port = Number(process.env.PORT) || 8000;
 // HOST=127.0.0.1 keeps it local-only.
 const host = process.env.HOST || '0.0.0.0';
 
-// WHY: only src/ is served, so data/, package.json, test/ and node_modules answer 404.
-const srcDir = join(root, 'src');
+// WHY: only the Vite build in dist/ is served, so src/, data/, package.json, test/ and
+// node_modules answer 404. DIST_DIR lets the server tests use a small stand-in build.
+const distDir = process.env.DIST_DIR ? resolve(process.env.DIST_DIR) : join(root, 'dist');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -38,8 +39,8 @@ const staticFile = (urlPath) => {
   }
   if (rel.includes('\0') || rel.includes('\\')) return null;
   if (rel.endsWith('/')) rel += 'index.html';
-  const file = resolve(srcDir, '.' + rel);
-  if (!file.startsWith(srcDir + sep)) return null;
+  const file = resolve(distDir, '.' + rel);
+  if (!file.startsWith(distDir + sep)) return null;
   const type = TYPES[extname(file)];
   if (!type || !existsSync(file) || !statSync(file).isFile()) return null;
   return [file, type];
