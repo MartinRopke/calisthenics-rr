@@ -36,6 +36,11 @@ export const characterize = (title, defineTests) => {
         server = await startServer();
         ctx = await width.context(browser);
         await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+        // WHY: the real YouTube player throws its own errors on some networks (it failed in CI),
+        // and these tests pin the app, not YouTube. video.e2e.js covers the embed.
+        await ctx.route(/youtube(-nocookie)?\.com|ytimg\.com|googlevideo\.com/, (route) =>
+          route.fulfill({ contentType: 'text/html', body: '<html><body>player</body></html>' })
+        );
         page = await ctx.newPage();
         page.setDefaultTimeout(5_000);
         errors = [];
