@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { execStep, runChecks, selectSteps } from '../../scripts/lib/check-runner.mjs';
+import { budgetFor, execStep, runChecks, selectSteps } from '../../scripts/lib/check-runner.mjs';
 
 const fakeExec = (results) => async (step) => results[step.name];
 
@@ -63,4 +63,36 @@ test('the report leaves out color codes and test progress dots', async () => {
     result.report,
     ['FAIL unit', '  [warn] src/a.js', '', 'check failed: unit (1 of 1 steps)'].join('\n')
   );
+});
+
+const clock =
+  (...times) =>
+  () =>
+    times.shift();
+
+test('a suite that passes but runs over its time budget fails', async () => {
+  const exec = fakeExec({ lint: { code: 0, output: '' } });
+  const now = clock(0, 15_500);
+  const result = await runChecks([{ name: 'lint' }], { exec, budgetMs: 15_000, now });
+  assert.deepEqual(result, {
+    ok: false,
+    report: 'check failed: took 15.5 s, over the 15 s budget. Make the slow step faster.',
+  });
+});
+
+test('a suite within its time budget passes, and one with no budget never fails on time', async () => {
+  const exec = fakeExec({ lint: { code: 0, output: '' } });
+  const within = await runChecks([{ name: 'lint' }], {
+    exec,
+    budgetMs: 15_000,
+    now: clock(0, 15_000),
+  });
+  assert.equal(within.ok, true);
+  const unbounded = await runChecks([{ name: 'lint' }], { exec, now: clock(0, 600_000) });
+  assert.equal(unbounded.ok, true);
+});
+
+test('the fast suite has a 15 s budget and the full suite none', () => {
+  assert.equal(budgetFor('fast'), 15_000);
+  assert.equal(budgetFor('full'), undefined);
 });

@@ -21,6 +21,7 @@ npm run format     # Prettier, rewrites files
 npm run format:check
 npm run e2e:install # once, downloads Chromium for Playwright (user cache, not the repo)
 npm run test:e2e   # builds, then @playwright/test in test/e2e/ against the build
+npm run test:mutation # Stryker on the pure .ts files under src/ (CI runs it on every pull request)
 npm run e2e:update # builds, then takes the visual baselines again (macOS only)
 ```
 
@@ -90,7 +91,7 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 ### TDD
 
-New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered.
+New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
 
 ### Decisions
 
@@ -112,6 +113,7 @@ Each structural decision has an ADR in [docs/decisions](docs/decisions/README.md
 - [0014 Deterministic first: where each rule lives](docs/decisions/0014-deterministic-first.md)
 - [0015 Characterization e2e pins the flows before the rearchitecture](docs/decisions/0015-characterization-e2e-pins-the-flows-before-the-rearchitecture.md)
 - [0016 React, Vite and strict TypeScript](docs/decisions/0016-react-vite-and-strict-typescript.md)
+- [0017 Lint, time budgets and mutation testing keep the tests honest](docs/decisions/0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)
 
 ## Future ideas
 

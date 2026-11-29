@@ -2,6 +2,9 @@ import js from '@eslint/js';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
+import vitest from '@vitest/eslint-plugin';
+import playwright from 'eslint-plugin-playwright';
+import testingLibrary from 'eslint-plugin-testing-library';
 import { local } from './scripts/eslint/plugin.mjs';
 
 const NON_ARROW_FUNCTION =
@@ -49,6 +52,57 @@ const TS_RULES = {
   '@typescript-eslint/consistent-type-imports': 'error',
 };
 
+const UNIT_TESTS = ['test/{unit,scripts,server}/**/*.test.{js,ts,tsx}'];
+const E2E_TESTS = ['test/e2e/**/*.{js,ts}'];
+const COMPONENT_TESTS = ['test/**/*.test.tsx'];
+
+// WHY: tests that verify nothing or verify loosely (rearchitecture spec, Test quality). The suite
+// asserts with node:assert as well as expect, so both count as an assertion.
+const UNIT_TEST_RULES = {
+  'vitest/expect-expect': [
+    'error',
+    { assertFunctionNames: ['expect', 'expect.*', 'assert', 'assert.*'] },
+  ],
+  'vitest/no-identical-title': 'error',
+  'vitest/no-conditional-expect': 'error',
+  'vitest/no-standalone-expect': 'error',
+  'vitest/valid-expect': 'error',
+  'vitest/prefer-strict-equal': 'error',
+  'vitest/prefer-strict-boolean-matchers': 'error',
+  'vitest/prefer-to-be': 'error',
+  'vitest/prefer-to-have-length': 'error',
+  'vitest/prefer-to-contain': 'error',
+  'vitest/prefer-comparison-matcher': 'error',
+  'vitest/prefer-equality-matcher': 'error',
+  'vitest/no-restricted-matchers': [
+    'error',
+    {
+      toMatchSnapshot: 'Assert the exact value instead of a recorded copy.',
+      toMatchInlineSnapshot: 'Assert the exact value instead of a recorded copy.',
+      toMatchFileSnapshot: 'Assert the exact value instead of a recorded copy.',
+      toThrowErrorMatchingSnapshot: 'Assert the exact error instead of a recorded copy.',
+      toThrowErrorMatchingInlineSnapshot: 'Assert the exact error instead of a recorded copy.',
+    },
+  ],
+  'local/mock-boundaries': 'error',
+  'local/real-timers': 'error',
+};
+
+const E2E_RULES = {
+  'playwright/no-wait-for-timeout': 'error',
+  'playwright/no-force-option': 'error',
+  'playwright/no-networkidle': 'error',
+  'playwright/missing-playwright-await': 'error',
+  'playwright/prefer-web-first-assertions': 'error',
+};
+
+const COMPONENT_TEST_RULES = {
+  'testing-library/no-container': 'error',
+  'testing-library/no-node-access': 'error',
+  'testing-library/no-test-id-queries': 'error',
+  'testing-library/prefer-screen-queries': 'error',
+};
+
 export default [
   {
     ignores: [
@@ -63,6 +117,8 @@ export default [
       'coverage/',
       'playwright-report/',
       'test-results/',
+      'reports/',
+      '.stryker-tmp/',
     ],
   },
   js.configs.recommended,
@@ -96,6 +152,7 @@ export default [
       'vite.config.mjs',
       'vitest.config.mjs',
       'playwright.config.mjs',
+      'stryker.config.mjs',
     ],
     languageOptions: { globals: globals.node },
   },
@@ -108,14 +165,27 @@ export default [
     files: ['test/**/*.js'],
     rules: { 'local/test-focus': 'error' },
   },
+  { files: UNIT_TESTS, plugins: { vitest }, rules: UNIT_TEST_RULES },
+  { files: E2E_TESTS, plugins: { playwright }, rules: E2E_RULES },
+  {
+    files: COMPONENT_TESTS,
+    plugins: { 'testing-library': testingLibrary },
+    rules: COMPONENT_TEST_RULES,
+  },
   {
     // WHY: pure data files are exempt from the size warning (rearchitecture spec, Code conventions).
     files: ['src/domain/data.js', 'src/domain/videos.js'],
     rules: { 'max-lines': 'off' },
   },
   {
-    // WHY: ESLint, Vite, Vitest and Playwright load their config through the default export.
-    files: ['eslint.config.mjs', 'vite.config.mjs', 'vitest.config.mjs', 'playwright.config.mjs'],
+    // WHY: ESLint, Vite, Vitest, Playwright and Stryker load their config through the default export.
+    files: [
+      'eslint.config.mjs',
+      'vite.config.mjs',
+      'vitest.config.mjs',
+      'playwright.config.mjs',
+      'stryker.config.mjs',
+    ],
     rules: { 'no-restricted-syntax': 'off' },
   },
   prettier,

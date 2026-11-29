@@ -1,11 +1,16 @@
 import { defineConfig } from '@playwright/test';
 
-export default defineConfig({
+// WHY: the budgets of the rearchitecture spec (Test quality). A test that passes only on a retry is
+// flaky, and a flaky test is a failure. The suite budget applies in CI, where nothing else runs.
+export const e2eConfig = (env) => ({
   testDir: 'test/e2e',
   testMatch: '*.e2e.js',
   // WHY: some flows wait on real timers (beeps, pause), so one test at a time keeps them exact.
   workers: 1,
-  timeout: 180_000,
+  timeout: 30_000,
+  globalTimeout: env.CI ? 240_000 : 0,
+  retries: 0,
+  failOnFlakyTests: true,
   forbidOnly: true,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { trace: 'retain-on-failure' },
@@ -14,3 +19,5 @@ export default defineConfig({
   ignoreSnapshots: process.platform !== 'darwin',
   snapshotPathTemplate: '{testDir}/baselines/{arg}{-platform}{ext}',
 });
+
+export default defineConfig(e2eConfig(process.env));

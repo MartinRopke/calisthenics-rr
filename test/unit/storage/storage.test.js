@@ -1,4 +1,4 @@
-import { describe, it } from 'vitest';
+import { afterEach, describe, it, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { WORKOUT_VERSION } from '../../../src/domain/workout.js';
 import {
@@ -12,6 +12,10 @@ import {
   LS_KEY,
   DRAFT_KEY,
 } from '../../../src/storage/storage.js';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const memoryStore = (initial = {}) => {
   const data = { ...initial };
@@ -163,13 +167,16 @@ describe('history store load: the server file is the source of truth', () => {
   });
 
   it('uses the browser copy when the file times out', async () => {
+    vi.useFakeTimers();
     const ls = memoryStore({ [LS_KEY]: JSON.stringify(stateWith(sess('s1'))) });
     const store = createHistoryStore({
       fetch: () => new Promise(() => {}),
       localStorage: ls,
-      timeoutMs: 20,
+      timeoutMs: 3000,
     });
-    assert.deepEqual(ids(await store.load(defaults())), ['s1']);
+    const loaded = store.load(defaults());
+    await vi.advanceTimersByTimeAsync(3000);
+    assert.deepEqual(ids(await loaded), ['s1']);
     assert.equal(store.status(), 'local');
   });
 
@@ -288,11 +295,9 @@ describe('history store save', () => {
       store.save(stateWith(sess('s1'), sess('s2'))),
       store.save(stateWith(sess('s1'), sess('s2'), sess('s3'))),
     ];
-    await new Promise((r) => setImmediate(r));
-    assert.equal(srv.puts.length, 1);
+    await vi.waitFor(() => assert.equal(srv.puts.length, 1), { interval: 1 });
     srv.release.shift()();
-    await new Promise((r) => setImmediate(r));
-    assert.equal(srv.puts.length, 2);
+    await vi.waitFor(() => assert.equal(srv.puts.length, 2), { interval: 1 });
     assert.deepEqual(ids(srv.puts[1]), ['s1', 's2', 's3']);
     srv.release.shift()();
     await Promise.all(done);

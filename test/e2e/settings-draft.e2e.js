@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
-import { test } from '@playwright/test';
-import { collectErrors, launchBrowser, newMobileContext, shot, startServer } from './helpers.js';
+import { expect, test } from '@playwright/test';
+import {
+  collectErrors,
+  launchBrowser,
+  newMobileContext,
+  openApp,
+  settle,
+  shot,
+  startServer,
+} from './helpers.js';
 
 test.describe('settings, draft and backup', () => {
   let server, browser;
@@ -24,8 +32,7 @@ test.describe('settings, draft and backup', () => {
     const pg = await ctx.newPage();
     // WHY: the 404 is the faked missing /api/state
     collectErrors(pg, errors, ['status of 404']);
-    await pg.goto(server.url);
-    await pg.waitForTimeout(500);
+    await openApp(pg, server.url);
     return { ctx, pg };
   };
 
@@ -49,10 +56,10 @@ test.describe('settings, draft and backup', () => {
     await pg.click('[data-act=w-skip]');
     ok((await text('.w-name')).includes('Squat'), 'skipping goes to the squat');
     await pg.click('[data-act=w-info]');
-    await pg.waitForTimeout(100);
-    ok((await text('#sheet')).includes('How to'), 'sheet opens in workout');
+    await expect(pg.locator('#sheet'), 'sheet opens in workout').toContainText('How to');
+    await settle(pg);
     await pg.click('.ladder button >> nth=2');
-    await pg.waitForTimeout(100);
+    await settle(pg);
     await pg.click('.sheet [data-act=sheet-close] >> nth=-1');
     ok((await text('.w-name')).includes('Split'), 'level switch in workout');
     ok((await text('.w-body')).includes('per side'), 'per side shows up');
@@ -61,19 +68,16 @@ test.describe('settings, draft and backup', () => {
     await pg.click('[data-act=w-rest-skip]');
     await pg.click('[data-act=w-skip]');
     await pg.click('[data-act=w-exit]');
-    await pg.waitForTimeout(100);
-    const sheet = await text('#sheet');
-    ok(
-      sheet.includes('Save and finish') && sheet.includes('continue later'),
-      'leave menu shows options'
-    );
+    const sheet = pg.locator('#sheet');
+    await expect(sheet, 'leave menu shows options').toContainText('Save and finish');
+    await expect(sheet, 'leave menu shows options').toContainText('continue later');
+    await settle(pg);
     await pg.click('[data-act=w-leave]');
-    await pg.waitForTimeout(100);
-    ok((await text('#app')).includes('Continue workout'), 'back on Today with draft');
+    await expect(pg.locator('#app'), 'back on Today with draft').toContainText('Continue workout');
+    await settle(pg);
     await shot(pg, '10-draft');
     await pg.click('[data-act=resume]');
-    await pg.waitForTimeout(100);
-    ok((await count('.overlay')) === 1, 'resume returns to workout');
+    await expect(pg.locator('.overlay'), 'resume returns to workout').toHaveCount(1);
     for (let i = 0; i < 40; i++) {
       if (await count('#holdTime')) break; // WHY: a hold starts its own timer on arrival
       if (await count('[data-act=w-log][data-hit="1"]'))
@@ -82,23 +86,22 @@ test.describe('settings, draft and backup', () => {
     }
     ok((await count('#holdTime')) === 1, 'reached a hold');
     await shot(pg, '11-hold');
-    await pg.waitForTimeout(5300); // WHY: 3 s lead-in plus about 2 s of hold
-    ok(/^\d+ s/.test(await text('#holdTime')), 'timer counts');
+    // WHY: after the 3 s lead-in the hold counts in seconds.
+    await expect(pg.locator('#holdTime'), 'timer counts').toHaveText(/^\d+ s/);
     await pg.click('[data-act=w-log][data-hit="0"]'); // WHY: "Stop, missed" logs the set and moves on
-    await pg.waitForTimeout(100);
-    ok(
-      (await count('[data-act=w-rest-skip]')) === 1 || (await count('#holdTime')) === 1,
+    await expect(
+      pg.locator('[data-act=w-rest-skip], #holdTime'),
       'moves on after a missed hold'
-    );
+    ).toHaveCount(1);
     await pg.click('[data-act=w-exit]');
     await pg.click('[data-act=w-finish]');
-    await pg.waitForTimeout(200);
-    ok((await text('.overlay')).includes('Workout complete'), 'summary shows on save');
+    await expect(pg.locator('.overlay'), 'summary shows on save').toContainText('Workout complete');
+    await settle(pg);
     await shot(pg, '12-partial-summary', { fullPage: true });
     await pg.click('[data-act=w-close]');
     ok((await count('[data-act=resume]')) === 0, 'draft is gone after finishing');
     await pg.click('[data-act=tab][data-tab=progress]');
-    await pg.click('.gcard .bar >> nth=0', { force: true });
+    await pg.click('.gcard .bar >> nth=0');
     ok(
       (await pg.locator('.gcard .chart-cap').first().innerText()) !== '',
       'tapping a bar shows caption'
@@ -127,11 +130,13 @@ test.describe('settings, draft and backup', () => {
     ok((await pg.innerText('.page-head')).includes('in this browser'), 'local mode notice');
     await pg.fill('#bk', backup);
     await pg.click('[data-act=import-bk]');
-    await pg.waitForTimeout(100);
+    await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'import restores history');
+    const reloaded = pg.waitForResponse((r) => r.url().endsWith('/api/state'));
     await pg.reload();
-    await pg.waitForTimeout(400);
+    await reloaded;
+    await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'local mode persists after reload');
     await pg.click('[data-act=tab][data-tab=settings]');
@@ -140,7 +145,7 @@ test.describe('settings, draft and backup', () => {
     ok((await pg.innerText('#toast')).includes('Invalid'), 'invalid backup warns');
     await pg.click('[data-act=reset-ask]');
     await pg.click('[data-act=reset-do]');
-    await pg.waitForTimeout(100);
+    await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 0, 'clear all resets');
     await ctx.close();

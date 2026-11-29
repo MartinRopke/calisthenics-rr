@@ -36,12 +36,29 @@ export const selectSteps = (steps, suite) => {
   return steps.filter(keep);
 };
 
-export const runChecks = async (steps, { exec, maxLines = 20 }) => {
+// WHY: check:fast runs at every commit and every Stop, so it fails when it grows past 15 s
+// (rearchitecture spec, Test quality).
+const BUDGETS_MS = { fast: 15_000 };
+
+export const budgetFor = (suite) => BUDGETS_MS[suite];
+
+const overBudget = (elapsedMs, budgetMs) => {
+  const seconds = (ms) => Number((ms / 1000).toFixed(1));
+  return `check failed: took ${seconds(elapsedMs)} s, over the ${seconds(budgetMs)} s budget. Make the slow step faster.`;
+};
+
+export const runChecks = async (steps, { exec, maxLines = 20, budgetMs, now = Date.now }) => {
+  const started = now();
   const results = await Promise.all(steps.map(exec));
+  const elapsedMs = now() - started;
   const failed = steps
     .map((step, i) => ({ name: step.name, ...results[i] }))
     .filter((r) => r.code !== 0);
-  if (failed.length === 0) return { ok: true };
+  if (failed.length === 0) {
+    if (budgetMs !== undefined && elapsedMs > budgetMs)
+      return { ok: false, report: overBudget(elapsedMs, budgetMs) };
+    return { ok: true };
+  }
   const blocks = failed.flatMap((f) => [`FAIL ${f.name}`, ...firstLines(f.output, maxLines), '']);
   const names = failed.map((f) => f.name).join(', ');
   const summary = `check failed: ${names} (${failed.length} of ${steps.length} steps)`;

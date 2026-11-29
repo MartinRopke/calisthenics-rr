@@ -18,3 +18,4 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0014 Deterministic first: where each rule lives](0014-deterministic-first.md)
 - [0015 Characterization e2e pins the flows before the rearchitecture](0015-characterization-e2e-pins-the-flows-before-the-rearchitecture.md)
 - [0016 React, Vite and strict TypeScript](0016-react-vite-and-strict-typescript.md)
+- [0017 Lint, time budgets and mutation testing keep the tests honest](0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)

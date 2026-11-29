@@ -12,3 +12,5 @@ dist/
 playwright-report/
 test-results/
 coverage/
+reports/
+.stryker-tmp/

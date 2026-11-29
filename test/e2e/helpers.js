@@ -39,6 +39,31 @@ export const collectErrors = (page, errors, extraIgnore = []) => {
   });
 };
 
+// WHY: waits for the screen to stop moving instead of for a fixed time. Two frames let a render that
+// is still on its way start its animations. The loading shimmer never ends and the video fallback
+// waits 8 s on purpose, so both are left out.
+export const settle = (page) =>
+  page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const moving = document
+      .getAnimations()
+      .filter(
+        (a) =>
+          a.effect?.getComputedTiming().endTime !== Infinity &&
+          a.animationName !== 'vid-fallback-show'
+      );
+    await Promise.all(moving.map((a) => a.finished.catch(() => {})));
+  });
+
+// WHY: the app renders once at start and again when /api/state answers, so a test that taps before
+// that answer could act on the empty first screen.
+export const openApp = async (page, url) => {
+  const loaded = page.waitForResponse((r) => r.url().endsWith('/api/state'));
+  await page.goto(url);
+  await loaded;
+  await settle(page);
+};
+
 export const shot = (page, name, options = {}) => {
   mkdirSync(SHOTS, { recursive: true });
   return page.screenshot({ path: join(SHOTS, name + '.png'), ...options });

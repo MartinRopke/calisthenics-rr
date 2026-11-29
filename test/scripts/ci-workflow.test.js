@@ -76,3 +76,24 @@ test('the PR text workflow passes PR text through env, never into the shell line
 test('the PR text workflow skips Dependabot, whose bodies quote upstream changelogs', () => {
   assert.match(prText, /if: github\.actor != 'dependabot\[bot\]'/);
 });
+
+const mutation = read('.github/workflows/mutation.yml');
+
+test('the mutation workflow runs Stryker on pull requests and on pushes to main', () => {
+  assert.match(mutation, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m);
+  assert.match(mutation, /^permissions:\n {2}contents: read\n/m);
+  assert.match(mutation, /^jobs:\n {2}mutation:\n {4}name: mutation\n/m);
+  assert.deepEqual(values(mutation, 'run'), ['npm ci', 'npm run test:mutation -- $FULL']);
+});
+
+test('the mutation workflow keeps the incremental file in the cache, falling back to main', () => {
+  assert.deepEqual(values(mutation, 'path'), ['reports/stryker-incremental.json']);
+  assert.match(
+    mutation,
+    /restore-keys: \|\n\s+stryker-\$\{\{ github\.head_ref \|\| github\.ref_name \}\}-\n\s+stryker-main-\n/
+  );
+  assert.deepEqual(values(mutation, 'FULL'), [
+    "${{ github.event_name == 'push' && '--force' || '' }}",
+  ]);
+  for (const action of values(mutation, 'uses')) assert.match(action, /^actions\/[a-z-]+@v\d+$/);
+});

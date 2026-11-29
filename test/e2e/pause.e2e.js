@@ -16,6 +16,8 @@ test.describe('pause button', () => {
   test('freezes the rest timer while paused and resumes it', async () => {
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();
+    // WHY: the rest timer runs on Playwright's clock, so the test moves time instead of waiting.
+    await page.clock.install();
     await page.goto(server.url);
     await page.click('[data-act=start]');
     await page.click('[data-act=w-begin]');
@@ -25,12 +27,12 @@ test.describe('pause button', () => {
     await page.click('[data-act=w-pause]');
     assert.equal(await page.locator('[data-act=w-pause]').innerText(), 'Resume');
     const frozen = await clock();
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     assert.equal(await clock(), frozen);
 
     await page.click('[data-act=w-pause]');
     assert.equal(await page.locator('[data-act=w-pause]').innerText(), 'Pause');
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     assert.notEqual(await clock(), frozen);
     await ctx.close();
   });

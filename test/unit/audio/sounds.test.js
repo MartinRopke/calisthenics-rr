@@ -81,7 +81,7 @@ describe('sound context', () => {
     const sounds = createSounds({ AudioContextClass: Rejecting });
     assert.doesNotThrow(() => sounds.wake());
     assert.doesNotThrow(() => sounds.play('chime'));
-    await new Promise((r) => setTimeout(r, 5)); // WHY: an unhandled rejection would fail the run
+    await Promise.resolve(); // WHY: Vitest fails the run on an unhandled rejection, so let it surface here.
   });
 
   it('has no state and plays nothing when the browser has no audio support', () => {

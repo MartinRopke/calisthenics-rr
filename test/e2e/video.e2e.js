@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
 
 test.describe('video box', () => {
@@ -25,10 +25,9 @@ test.describe('video box', () => {
   test('shows a link to YouTube when the player never loads', async () => {
     const { ctx, page } = await openWorkout(() => {}); // WHY: the request hangs, so no load event fires.
     const link = page.locator('.vid-fallback').first();
-    assert.equal(await link.isVisible(), false); // WHY: the player gets a few seconds to load before the link is offered.
-    await page.waitForTimeout(8600);
-    assert.equal(await link.isVisible(), true);
-    assert.match(await link.getAttribute('href'), /^https:\/\/www\.youtube\.com\/watch\?v=/);
+    await expect(link).toBeHidden(); // WHY: the player gets a few seconds to load before the link is offered.
+    await expect(link).toBeVisible({ timeout: 10_000 });
+    await expect(link).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/watch\?v=/);
     await ctx.close();
   });
 
@@ -36,8 +35,10 @@ test.describe('video box', () => {
     const { ctx, page } = await openWorkout((route) =>
       route.fulfill({ contentType: 'text/html', body: '<html><body>player</body></html>' })
     );
-    await page.waitForTimeout(8600);
-    assert.equal(await page.locator('.vid-fallback').first().isVisible(), false);
+    await expect(page.locator('.vid iframe').first()).toHaveClass(/\bok\b/);
+    // WHY: once the player has loaded, the link is taken out of the layout, so its 8 s timer can
+    // never show it.
+    await expect(page.locator('.vid-fallback').first()).toHaveCSS('display', 'none');
     await ctx.close();
   });
 
@@ -56,14 +57,14 @@ test.describe('video box', () => {
     const { ctx, page } = await openWorkout((route) =>
       route.fulfill({ contentType: 'text/html', body: player })
     );
-    await page.waitForTimeout(2500);
-    const frame = page.frames().find((f) => f.url().includes('/embed/'));
-    assert.ok(frame, 'the player frame was not found');
-    const msgs = (await frame.evaluate(() => window.__msgs)).map((m) => JSON.parse(m));
-    assert.ok(
-      msgs.some((m) => m.func === 'unloadModule' && m.args[0] === 'captions'),
-      'the player never got the unload command: ' + JSON.stringify(msgs)
-    );
+    const unloaded = async () => {
+      const frame = page.frames().find((f) => f.url().includes('/embed/'));
+      const msgs = frame ? await frame.evaluate(() => window.__msgs ?? []) : [];
+      return msgs
+        .map((m) => JSON.parse(m))
+        .some((m) => m.func === 'unloadModule' && m.args[0] === 'captions');
+    };
+    await expect.poll(unloaded, { message: 'the player never got the unload command' }).toBe(true);
     await ctx.close();
   });
 });

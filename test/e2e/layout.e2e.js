@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from '@playwright/test';
 import * as L from '../../src/domain/logic.js';
-import { launchBrowser, startServer } from './helpers.js';
+import { launchBrowser, openApp, settle, startServer } from './helpers.js';
 
 const rect = (page, sel) =>
   page.evaluate((s) => {
@@ -23,8 +23,7 @@ test.describe('layout on a desktop window', () => {
   const open = async (viewport) => {
     const ctx = await browser.newContext({ viewport, colorScheme: 'dark' });
     const page = await ctx.newPage();
-    await page.goto(server.url);
-    await page.waitForTimeout(700); // WHY: the screen slides in at first
+    await openApp(page, server.url);
     return { ctx, page };
   };
 
@@ -37,9 +36,9 @@ test.describe('layout on a desktop window', () => {
     test(`keeps the warm-up video clear of the swap chips and the buttons at ${viewport.width}x${viewport.height}`, async () => {
       const { ctx, page } = await open(viewport);
       await page.click('[data-act=start]');
-      await page.waitForTimeout(700);
+      await settle(page);
       await page.locator('[data-act=warm-swap]').last().dispatchEvent('click'); // WHY: the longest warm-up screen. It may sit behind the video, so the click is dispatched.
-      await page.waitForTimeout(300);
+      await settle(page);
       const swap = await rect(page, '.swap');
       const box = await rect(page, '.vid-box');
       const links = await rect(page, '.w-links');
@@ -59,7 +58,7 @@ test.describe('layout on a desktop window', () => {
     const { ctx, page } = await open({ width: 577, height: 600 });
     await page.click('[data-act=start]');
     await page.click('[data-act=w-begin]');
-    await page.waitForTimeout(700);
+    await settle(page);
     const box = await rect(page, '.vid-box');
     const links = await rect(page, '.w-links');
     assert.ok(
@@ -89,13 +88,13 @@ test.describe('layout on a desktop window', () => {
         });
       await page.click('[data-act=start]');
       await page.click('[data-act=w-begin]');
-      await page.waitForTimeout(700);
+      await settle(page);
       const set = await gaps();
       assert.ok(set.empty <= 2, `empty space inside the set video card: ${set.empty}px`);
       assert.ok(set.above >= 8, `set video is ${set.above}px below the controls`);
       assert.ok(set.below >= 8, `set video is ${set.below}px above the buttons`);
       await page.locator('[data-act=w-log][data-hit="1"]').click();
-      await page.waitForTimeout(500);
+      await settle(page);
       const rest = await gaps();
       assert.ok(rest.empty <= 2, `empty space inside the rest video card: ${rest.empty}px`);
       assert.ok(rest.above >= 8, `rest video is ${rest.above}px below the chips`);
@@ -121,13 +120,13 @@ test.describe('layout on a desktop window', () => {
         assert.ok(m.bottom <= viewport.height, `${what} links end below the window: ${m.bottom}`);
       };
       await page.click('[data-act=start]');
-      await page.waitForTimeout(600);
+      await settle(page);
       await check('warm-up');
       await page.click('[data-act=w-begin]');
-      await page.waitForTimeout(600);
+      await settle(page);
       await check('set');
       await page.locator('[data-act=w-log][data-hit="1"]').click();
-      await page.waitForTimeout(500);
+      await settle(page);
       await check('rest');
       await ctx.close();
     });
@@ -136,7 +135,7 @@ test.describe('layout on a desktop window', () => {
   test('centers the -20 / +20 labels and does not clip the chips shadow', async () => {
     const { ctx, page } = await open({ width: 577, height: 827 });
     await page.click('[data-act=start]');
-    await page.waitForTimeout(600);
+    await settle(page);
     const chips = await page.evaluate(() => {
       const row = document.querySelector('.swap .pathsel');
       const b = row.querySelector('button').getBoundingClientRect();
@@ -145,7 +144,7 @@ test.describe('layout on a desktop window', () => {
     assert.ok(chips.room >= 4, `only ${chips.room}px under the chips, so their shadow is cut`);
     // WHY: Hover lifts the chip 2px and grows its shadow to 5px: both must stay inside the scrolling row.
     await page.hover('.swap .pathsel button');
-    await page.waitForTimeout(300);
+    await settle(page);
     const lifted = await page.evaluate(() => {
       const row = document.querySelector('.swap .pathsel').getBoundingClientRect();
       const b = document.querySelector('.swap .pathsel button').getBoundingClientRect();
@@ -154,7 +153,7 @@ test.describe('layout on a desktop window', () => {
     assert.ok(lifted.top >= 0, `hovered chip sticks ${-lifted.top}px out of the top`);
     assert.ok(lifted.bottom >= 0, `hovered chip shadow is cut by ${-lifted.bottom}px`);
     for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]');
-    await page.waitForTimeout(400);
+    await settle(page);
     const off = await page.evaluate(() =>
       [...document.querySelectorAll('[data-act=w-warm-adj]')].map((b) => {
         const r = document.createRange();
@@ -192,10 +191,9 @@ test.describe('layout on a desktop window', () => {
     });
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date('2026-03-04T10:00:00'));
-    await page.goto(server.url);
-    await page.waitForTimeout(700);
+    await openApp(page, server.url);
     await page.click('[data-act=pick-day][data-i="1"]');
-    await page.waitForTimeout(300);
+    await settle(page);
     const pieces = await page.evaluate(() =>
       [...document.querySelectorAll('.up-tag, .chg')].map((e) => ({
         text: e.textContent,
