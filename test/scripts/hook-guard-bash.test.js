@@ -138,3 +138,44 @@ test('the hook script exits 2 with the reason for a blocked command and 0 otherw
   assert.match(denied.stderr, /force push/i);
   assert.equal(run('git status').status, 0);
 });
+
+test('blocks a pull request that names an internal ticket, step or the local tracker', () => {
+  for (const command of [
+    'gh pr create --title "Ticket 13: tests" --body "Adds tests."',
+    'gh pr edit 7 -b "See .scratch/rearchitecture/spec.md"',
+    "gh pr create --title 'Add tests' --body-file - <<'EOF'\nCloses ticket 13.\nEOF",
+    'gh pr create --title "Add tests" --body "$(cat <<\'EOF\'\nPart of step 2.\nEOF\n)"',
+  ]) {
+    assert.equal(blocked(command), true, command);
+  }
+  assert.match(verdict('gh pr create -t "ticket 13"').reason, /"ticket 13"/);
+  assert.equal(blocked('gh pr create --title "Add tests" --body "Adds tests."'), false);
+  assert.equal(blocked('gh pr view 13'), false);
+});
+
+test('reads a --body-file to check the pull request text', () => {
+  const files = { '/tmp/body.md': 'Covers tickets 05 and 06.', '/tmp/ok.md': 'Adds tests.' };
+  const readFile = (path) => files[path] ?? null;
+  const check = (command) => guardCommand(command, project, { readFile }).blocked;
+  assert.equal(check('gh pr create --title "Add tests" --body-file /tmp/body.md'), true);
+  assert.equal(check('gh pr create --title "Add tests" -F /tmp/ok.md'), false);
+});
+
+test('blocks a new branch named after a ticket or a step', () => {
+  for (const command of [
+    'git switch -c ticket-13',
+    'git checkout -b ticket-13 main',
+    'git branch rearchitecture-step-2',
+    'git worktree add -b ticket-14 ../wt main',
+  ]) {
+    assert.equal(blocked(command), true, command);
+  }
+  for (const command of [
+    'git switch -c characterization-tests',
+    'git checkout main',
+    'git branch -d old-topic',
+    'git branch',
+  ]) {
+    assert.equal(blocked(command), false, command);
+  }
+});

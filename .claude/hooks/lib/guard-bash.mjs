@@ -1,3 +1,8 @@
+import {
+  findInternalRefs,
+  findInternalRefsInBranch,
+} from '../../../scripts/checks/lib/internal-refs.mjs';
+
 const OPERATORS = ['&&', '||', ';;', ';', '|', '&', '\n', '(', ')'];
 const REDIRECT = /^(\d*|&)>>?$/;
 
@@ -222,6 +227,38 @@ const checkPush = (args) => {
 
 const HOOKED_SUBCOMMANDS = new Set(['commit', 'push', 'merge', 'pull', 'rebase', 'am']);
 
+const INTERNAL =
+  'Tickets live in .scratch/, which git ignores, so nobody on GitHub can follow the reference. Name branches, commits and pull requests after the change.';
+
+const internalReason = (findings) =>
+  findings.length > 0 ? `Found ${findings[0].message}. ${INTERNAL}` : null;
+
+const valueAfter = (args, flags) => {
+  const at = args.findIndex((a) => flags.includes(a));
+  return at === -1 ? undefined : args[at + 1];
+};
+
+const BRANCH_LIST_OR_DELETE =
+  /^-(-delete|-list|-show-current|-unset-upstream|-set-upstream-to.*|[dDlra]+)$/;
+
+const newBranchNames = (subcommand, args) => {
+  if (subcommand === 'switch')
+    return [valueAfter(args, ['-c', '-C', '--create', '--force-create'])];
+  if (subcommand === 'checkout') return [valueAfter(args, ['-b', '-B'])];
+  if (subcommand === 'worktree' && args[0] === 'add') return [valueAfter(args, ['-b', '-B'])];
+  if (subcommand === 'branch' && !args.some((a) => BRANCH_LIST_OR_DELETE.test(a))) {
+    return args.filter((a) => !a.startsWith('-'));
+  }
+  return [];
+};
+
+const checkBranchNames = (subcommand, args) =>
+  internalReason(
+    newBranchNames(subcommand, args)
+      .filter(Boolean)
+      .flatMap((name) => findInternalRefsInBranch(name))
+  );
+
 const checkGit = (words) => {
   const { config, subcommand, args } = parseGit(words);
   if (config.some((c) => /hookspath/i.test(c))) return SKIP_HOOKS;
@@ -229,25 +266,38 @@ const checkGit = (words) => {
   if (subcommand === 'commit' && shortFlags(args).includes('n')) return SKIP_HOOKS;
   if (subcommand === 'push') return checkPush(args);
   if (subcommand === 'reset' && args.includes('--hard')) return RESET_HARD;
-  return null;
+  return checkBranchNames(subcommand, args);
+};
+
+const BODY_FILE = ['--body-file', '-F'];
+
+const checkPullRequestText = (args, heredocs, readFile) => {
+  const bodyFile = valueAfter(args, BODY_FILE);
+  const fileText = bodyFile && bodyFile !== '-' ? (readFile?.(bodyFile) ?? '') : '';
+  return internalReason(findInternalRefs([...args, ...heredocs, fileText].join('\n')));
 };
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
 
-const checkOne = ({ words: raw, redirects, heredocs }, project, depth) => {
+const checkOne = ({ words: raw, redirects, heredocs }, project, depth, readFile) => {
   const words = stripWrappers(raw);
   const [name, ...args] = words;
   if (depth < 3 && SHELLS.has(name)) {
     const script = args[args.indexOf('-c') + 1];
-    if (args.includes('-c') && script) return checkScript(script, project, depth + 1);
+    if (args.includes('-c') && script) return checkScript(script, project, depth + 1, readFile);
     for (const body of heredocs) {
-      const reason = checkScript(body, project, depth + 1);
+      const reason = checkScript(body, project, depth + 1, readFile);
       if (reason) return reason;
     }
   }
-  if (depth < 3 && name === 'eval') return checkScript(args.join(' '), project, depth + 1);
+  if (depth < 3 && name === 'eval')
+    return checkScript(args.join(' '), project, depth + 1, readFile);
   if (name === 'git') {
     const reason = checkGit(words);
+    if (reason) return reason;
+  }
+  if (name === 'gh' && args[0] === 'pr' && ['create', 'edit'].includes(args[1] ?? '')) {
+    const reason = checkPullRequestText(args.slice(2), heredocs, readFile);
     if (reason) return reason;
   }
   const area = writeTargets(words, redirects)
@@ -256,15 +306,15 @@ const checkOne = ({ words: raw, redirects, heredocs }, project, depth) => {
   return area ? `Writing into ${area.dir}/ is blocked. ${area.why}` : null;
 };
 
-const checkScript = (script, project, depth) => {
+const checkScript = (script, project, depth, readFile) => {
   for (const command of splitCommands(tokenize(script))) {
-    const reason = checkOne(command, project, depth);
+    const reason = checkOne(command, project, depth, readFile);
     if (reason) return reason;
   }
   return null;
 };
 
-export const guardCommand = (command, project) => {
-  const reason = checkScript(command ?? '', project, 0);
+export const guardCommand = (command, project, { readFile } = {}) => {
+  const reason = checkScript(command ?? '', project, 0, readFile);
   return reason ? { blocked: true, reason } : { blocked: false };
 };

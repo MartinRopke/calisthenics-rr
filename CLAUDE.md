@@ -8,7 +8,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). Screenshots land in `shots/`.
 - `npm start` serves the app at http://localhost:8000. Opening `src/index.html` from disk fails (ES modules on `file://`).
 - `npm run format` rewrites files with Prettier. The other scripts are in `package.json`.
-- Git hooks in `.githooks/` (enabled by `npm install`) run `check:fast` on commit, the dash and English checks on the message, and `check` plus `test:e2e` on push.
+- Git hooks in `.githooks/` (enabled by `npm install`) run `check:fast` on commit, the dash, English and internal reference checks on the message, and `check` plus `test:e2e` on push.
 
 ## Where things are
 

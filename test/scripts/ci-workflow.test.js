@@ -50,3 +50,23 @@ test('Dependabot updates npm and GitHub Actions every week', () => {
   assert.deepEqual(values(dependabot, 'package-ecosystem'), ['npm', 'github-actions']);
   assert.deepEqual(values(dependabot, 'interval'), ['weekly', 'weekly']);
 });
+
+const prText = read('.github/workflows/pr-text.yml');
+
+test('the PR text workflow checks title, body, branch and commits for internal references', () => {
+  assert.deepEqual(values(prText, 'run'), ['node scripts/checks/internal-refs.mjs --pull-request']);
+  assert.match(prText, /types: \[opened, edited, reopened, synchronize\]/);
+  assert.match(prText, /fetch-depth: 0/);
+  for (const key of ['PR_TITLE', 'PR_BODY', 'PR_BRANCH', 'PR_RANGE']) {
+    assert.equal(values(prText, key).length, 1, key);
+  }
+});
+
+test('the PR text workflow passes PR text through env, never into the shell line', () => {
+  assert.doesNotMatch(values(prText, 'run').join('\n'), /\$\{\{/);
+  assert.match(prText, /^permissions:\n {2}contents: read\n/m);
+});
+
+test('the PR text workflow skips Dependabot, whose bodies quote upstream changelogs', () => {
+  assert.match(prText, /if: github\.actor != 'dependabot\[bot\]'/);
+});

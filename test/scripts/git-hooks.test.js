@@ -56,6 +56,12 @@ test('commit-msg rejects a message that is not in English', (t) => {
   assert.match(run.stderr, /COMMIT_EDITMSG:1 /);
 });
 
+test('commit-msg rejects a message that names an internal ticket', (t) => {
+  const run = runCommitMsg(t, 'Add the tests\n\nCloses ticket 13.\n');
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /COMMIT_EDITMSG:3 internal reference/);
+});
+
 const Z = '0000000000000000000000000000000000000000';
 const SHA = '1111111111111111111111111111111111111111';
 
