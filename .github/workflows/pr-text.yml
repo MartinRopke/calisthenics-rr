@@ -1,0 +1,32 @@
+name: PR text
+
+# WHY: tickets live in .scratch/, which git ignores, so a branch, commit or pull request that
+# names one points at nothing on GitHub. `edited` reruns the check when the title or body change.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  references:
+    name: references
+    # WHY: Dependabot bodies quote upstream changelogs, which may mention their own tickets.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # WHY: PR text reaches the script through env, so a title can never run as shell code.
+      - run: node scripts/checks/internal-refs.mjs --pull-request
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
