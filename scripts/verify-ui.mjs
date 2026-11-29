@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import { startServer } from './lib/app-server.mjs';
 import { parseArgs, shotPlan } from './lib/verify-ui.mjs';
 

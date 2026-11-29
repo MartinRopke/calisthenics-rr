@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { test } from '@playwright/test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
 
-describe('video box', () => {
+test.describe('video box', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
@@ -22,7 +22,7 @@ describe('video box', () => {
     return { ctx, page };
   };
 
-  it('shows a link to YouTube when the player never loads', async () => {
+  test('shows a link to YouTube when the player never loads', async () => {
     const { ctx, page } = await openWorkout(() => {}); // WHY: the request hangs, so no load event fires.
     const link = page.locator('.vid-fallback').first();
     assert.equal(await link.isVisible(), false); // WHY: the player gets a few seconds to load before the link is offered.
@@ -32,7 +32,7 @@ describe('video box', () => {
     await ctx.close();
   });
 
-  it('keeps the link hidden when the player loads', async () => {
+  test('keeps the link hidden when the player loads', async () => {
     const { ctx, page } = await openWorkout((route) =>
       route.fulfill({ contentType: 'text/html', body: '<html><body>player</body></html>' })
     );
@@ -41,14 +41,14 @@ describe('video box', () => {
     await ctx.close();
   });
 
-  it('asks YouTube for no captions', async () => {
+  test('asks YouTube for no captions', async () => {
     const { ctx, page } = await openWorkout((route) => route.fulfill({ body: '' }));
     const src = await page.locator('.vid iframe').first().getAttribute('src');
     assert.equal(new URL(src).searchParams.get('cc_load_policy'), '0');
     await ctx.close();
   });
 
-  it('tells the player to unload its captions, since the URL flag is only a default', async () => {
+  test('tells the player to unload its captions, since the URL flag is only a default', async () => {
     const player = `<html><body>player<script>
       window.__msgs = [];
       addEventListener('message', (e) => window.__msgs.push(String(e.data)));

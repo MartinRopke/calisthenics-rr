@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -37,6 +37,12 @@ test('CI uploads the screenshots only when a step fails', () => {
   const upload = workflow.slice(workflow.indexOf('actions/upload-artifact'));
   assert.match(upload, /if: failure\(\)/);
   assert.match(upload, /path: shots\//);
+});
+
+test('CI uploads the Playwright report with its traces whenever the e2e ran', () => {
+  const upload = workflow.slice(workflow.indexOf('name: playwright-report'));
+  assert.match(upload, /path: playwright-report\//);
+  assert.match(workflow, /if: \$\{\{ !cancelled\(\) \}\}\n\s+with:\n\s+name: playwright-report/);
 });
 
 test('every action is pinned to a major version', () => {

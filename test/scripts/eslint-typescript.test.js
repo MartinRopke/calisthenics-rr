@@ -1,4 +1,4 @@
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 // repo would race with the format and lint steps that run in parallel. So the samples go in a
 // temporary project with a copy of the tsconfig, linted with the repo's ESLint config.
 const project = realpathSync(mkdtempSync(join(tmpdir(), 'rr-eslint-ts-')));
-after(() => rmSync(project, { recursive: true, force: true }));
+afterAll(() => rmSync(project, { recursive: true, force: true }));
 copyFileSync(join(root, 'tsconfig.json'), join(project, 'tsconfig.json'));
 mkdirSync(join(project, 'src'));
 const eslint = new ESLint({ cwd: project, overrideConfigFile: join(root, 'eslint.config.mjs') });

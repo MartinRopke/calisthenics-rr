@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it } from 'vitest';
 import { RuleTester } from 'eslint';
 import { comments } from '../../scripts/eslint/comments.mjs';
 

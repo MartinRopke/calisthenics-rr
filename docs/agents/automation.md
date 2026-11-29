@@ -8,7 +8,7 @@ Try each level in order and stop at the first one that can hold the rule:
 
 1. **Permission.** Claude Code allow and deny rules in the versioned `.claude/settings.json`. Use it for what an agent may run, read or edit.
 2. **Types or lint.** The TypeScript compiler (`tsconfig.json`) and ESLint in `eslint.config.mjs`. Use it for rules about the shape of code.
-3. **Test.** `node:test` in `test/`. Use it for behavior and for invariants of the data.
+3. **Test.** Vitest and `@playwright/test` in `test/`. Use it for behavior and for invariants of the data.
 4. **Script.** An npm script or a custom check in `scripts/checks/`. Use it for rules about files that no linter covers, such as text in docs.
 5. **Git hook and CI.** `.githooks/` and GitHub Actions. They run the same scripts as levels 2 to 4 (plus the e2e at push and in CI) at commit, push and pull request, so nothing skips them.
 6. **Claude Code hook.** Hooks in `.claude/settings.json` with scripts in `.claude/hooks/`. Use it to give Claude feedback while it works, or to block a command before it runs.

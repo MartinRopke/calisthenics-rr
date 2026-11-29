@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { guardCommand } from '../../.claude/hooks/lib/guard-bash.mjs';
 import { runHook } from './hook-helpers.js';

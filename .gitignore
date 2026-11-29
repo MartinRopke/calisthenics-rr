@@ -9,3 +9,6 @@ scripts/personal/
 docs/personal/
 .scratch/
 dist/
+playwright-report/
+test-results/
+coverage/

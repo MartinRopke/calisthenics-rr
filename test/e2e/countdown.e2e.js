@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { test } from '@playwright/test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
 
-describe('countdown beeps', () => {
+test.describe('countdown beeps', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
 
-  it('plays every countdown beep on time after three quick taps on Done', async () => {
+  test('plays every countdown beep on time after three quick taps on Done', async () => {
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();
     await page.addInitScript(() => {

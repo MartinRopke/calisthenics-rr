@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { runTextCheck } from '../../scripts/checks/lib/text-check.mjs';
 import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.mjs';

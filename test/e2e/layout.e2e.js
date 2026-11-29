@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { test } from '@playwright/test';
 import * as L from '../../src/domain/logic.js';
 import { launchBrowser, startServer } from './helpers.js';
 
@@ -9,13 +9,13 @@ const rect = (page, sel) =>
     return r && { top: r.top, bottom: r.bottom };
   }, sel);
 
-describe('layout on a desktop window', () => {
+test.describe('layout on a desktop window', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
@@ -34,7 +34,7 @@ describe('layout on a desktop window', () => {
     { width: 1280, height: 800 },
     { width: 1440, height: 900 },
   ]) {
-    it(`keeps the warm-up video clear of the swap chips and the buttons at ${viewport.width}x${viewport.height}`, async () => {
+    test(`keeps the warm-up video clear of the swap chips and the buttons at ${viewport.width}x${viewport.height}`, async () => {
       const { ctx, page } = await open(viewport);
       await page.click('[data-act=start]');
       await page.waitForTimeout(700);
@@ -55,7 +55,7 @@ describe('layout on a desktop window', () => {
     });
   }
 
-  it('keeps the set screen video clear of the buttons in a short window', async () => {
+  test('keeps the set screen video clear of the buttons in a short window', async () => {
     const { ctx, page } = await open({ width: 577, height: 600 });
     await page.click('[data-act=start]');
     await page.click('[data-act=w-begin]');
@@ -74,7 +74,7 @@ describe('layout on a desktop window', () => {
     { width: 577, height: 650 },
     { width: 1280, height: 800 },
   ]) {
-    it(`gives the set and rest videos a tight card with breathing room at ${viewport.width}x${viewport.height}`, async () => {
+    test(`gives the set and rest videos a tight card with breathing room at ${viewport.width}x${viewport.height}`, async () => {
       const { ctx, page } = await open(viewport);
       const gaps = () =>
         page.evaluate(() => {
@@ -109,7 +109,7 @@ describe('layout on a desktop window', () => {
     { width: 577, height: 640 },
     { width: 1280, height: 800 },
   ]) {
-    it(`fits warm-up, set and rest on one page without scrolling at ${viewport.width}x${viewport.height}`, async () => {
+    test(`fits warm-up, set and rest on one page without scrolling at ${viewport.width}x${viewport.height}`, async () => {
       const { ctx, page } = await open(viewport);
       const check = async (what) => {
         const m = await page.evaluate(() => {
@@ -133,7 +133,7 @@ describe('layout on a desktop window', () => {
     });
   }
 
-  it('centers the -20 / +20 labels and does not clip the chips shadow', async () => {
+  test('centers the -20 / +20 labels and does not clip the chips shadow', async () => {
     const { ctx, page } = await open({ width: 577, height: 827 });
     await page.click('[data-act=start]');
     await page.waitForTimeout(600);
@@ -169,7 +169,7 @@ describe('layout on a desktop window', () => {
     await ctx.close();
   });
 
-  it('keeps the yellow "then: ..." label and the "+1 rep" chip in one piece', async () => {
+  test('keeps the yellow "then: ..." label and the "+1 rep" chip in one piece', async () => {
     // WHY: Wednesday 2026-03-04: Romanian deadlift targets are 3 x 7 today and 3 x 8 on Friday, when it levels up.
     const s = L.defaultState();
     for (const [date, reps] of [

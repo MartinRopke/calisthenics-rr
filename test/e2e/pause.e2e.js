@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { test } from '@playwright/test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
 
-describe('pause button', () => {
+test.describe('pause button', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
 
-  it('freezes the rest timer while paused and resumes it', async () => {
+  test('freezes the rest timer while paused and resumes it', async () => {
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();
     await page.goto(server.url);

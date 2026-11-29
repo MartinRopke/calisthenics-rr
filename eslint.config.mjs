@@ -60,6 +60,9 @@ export default [
       'data/',
       'docs/',
       'dist/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
     ],
   },
   js.configs.recommended,
@@ -91,6 +94,8 @@ export default [
       'server.mjs',
       'eslint.config.mjs',
       'vite.config.mjs',
+      'vitest.config.mjs',
+      'playwright.config.mjs',
     ],
     languageOptions: { globals: globals.node },
   },
@@ -109,8 +114,8 @@ export default [
     rules: { 'max-lines': 'off' },
   },
   {
-    // WHY: ESLint and Vite load their config through the default export.
-    files: ['eslint.config.mjs', 'vite.config.mjs'],
+    // WHY: ESLint, Vite, Vitest and Playwright load their config through the default export.
+    files: ['eslint.config.mjs', 'vite.config.mjs', 'vitest.config.mjs', 'playwright.config.mjs'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   prettier,

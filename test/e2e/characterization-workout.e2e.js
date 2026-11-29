@@ -1,6 +1,6 @@
 // WHY: characterization tests (see characterize.js) for the workout overlay.
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from '@playwright/test';
 import { characterize } from './characterize.js';
 
 characterize(
@@ -19,7 +19,7 @@ characterize(
     startAndSkipWarmup,
     skipToPlank,
   }) => {
-    it('starts a workout on the warm-up', async () => {
+    test('starts a workout on the warm-up', async () => {
       await seeText('Monday, November 30');
       await tap('Start workout');
       await seeText('Warm-up · Item 1 of 4', workout());
@@ -27,7 +27,7 @@ characterize(
       await seeText('1/25', workout());
     });
 
-    it('leaves a workout and resumes it where it stopped, also after a reload', async () => {
+    test('leaves a workout and resumes it where it stopped, also after a reload', async () => {
       await startAndSkipWarmup();
       await tap('Hit target', workout());
       await tap('Leave workout', workout());
@@ -46,7 +46,7 @@ characterize(
       await seeText('Set 2 of 3 · target 5 reps', workout());
     });
 
-    it('discards a workout from the leave box and from Today', async () => {
+    test('discards a workout from the leave box and from Today', async () => {
       await tap('Start workout');
       await tap('Leave workout', workout());
       const leave = dialog('Leave workout?');
@@ -65,7 +65,7 @@ characterize(
       await notSee('Continue workout');
     });
 
-    it('runs a set and its rest, then saves the workout', async () => {
+    test('runs a set and its rest, then saves the workout', async () => {
       await startAndSkipWarmup();
       await seeText('Pair 1 of 3 · Set 1 of 3', workout());
       await seeText('reps target', workout());
@@ -111,7 +111,7 @@ characterize(
       await seeText('30/11');
     });
 
-    it('runs a timed hold and a per side hold', async () => {
+    test('runs a timed hold and a per side hold', async () => {
       await skipToPlank();
       await seeText('Core · Set 1 of 3', workout());
       await seeText('3', workout());
@@ -159,7 +159,7 @@ characterize(
       assert.match(rows, /Assisted knee Copenhagen plank\s+5 s/);
     });
 
-    it('moves through the warm-up items, the timer and the swap', async () => {
+    test('moves through the warm-up items, the timer and the swap', async () => {
       await tap('Start workout');
       await tap('Wall slides', workout());
       assert.equal(await title(), 'Wall slides');

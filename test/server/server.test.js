@@ -1,4 +1,4 @@
-import { describe, it, before, after } from 'node:test';
+import { afterAll, beforeAll, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -55,7 +55,7 @@ describe('server', () => {
   let dataDir;
   let distDir;
 
-  before(async () => {
+  beforeAll(async () => {
     port = await freePort();
     dataDir = mkdtempSync(join(tmpdir(), 'rr-server-'));
     distDir = mkdtempSync(join(tmpdir(), 'rr-dist-'));
@@ -74,7 +74,7 @@ describe('server', () => {
     await new Promise((resolve) => proc.stdout.once('data', resolve));
   });
 
-  after(() => {
+  afterAll(() => {
     proc.kill();
     rmSync(dataDir, { recursive: true, force: true });
     rmSync(distDir, { recursive: true, force: true });

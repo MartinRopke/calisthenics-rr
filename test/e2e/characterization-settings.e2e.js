@@ -1,6 +1,6 @@
 // WHY: characterization tests (see characterize.js) for the sheets, settings and history.
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from '@playwright/test';
 import { characterize } from './characterize.js';
 
 characterize(
@@ -21,7 +21,7 @@ characterize(
     startAndSkipWarmup,
     finishOneSetWorkout,
   }) => {
-    it('opens the exercise sheet and changes the level', async () => {
+    test('opens the exercise sheet and changes the level', async () => {
       await exerciseRow('Diamond push-up').click();
       const sheet = dialog('Diamond push-up');
       await seeText('How to', sheet);
@@ -44,7 +44,7 @@ characterize(
       await tap('Close', dialog("Yuri's shoulder band warmup"));
     });
 
-    it('changes the level in a workout until a set is logged', async () => {
+    test('changes the level in a workout until a set is logged', async () => {
       await startAndSkipWarmup();
       await tap('How to', workout());
       await tap('Split squat', dialog('Squat'));
@@ -66,7 +66,7 @@ characterize(
       assert.equal(await button('Squat', locked).isDisabled(), true);
     });
 
-    it('toggles the equipment and changes the rest times', async () => {
+    test('toggles the equipment and changes the rest times', async () => {
       await tabTo('Settings');
       const bar = barSwitch();
       assert.equal(await bar.getAttribute('aria-checked'), 'false');
@@ -104,7 +104,7 @@ characterize(
       await seeText('0:30', workout());
     });
 
-    it('copies the backup and imports it back', async () => {
+    test('copies the backup and imports it back', async () => {
       await finishOneSetWorkout();
       await tabTo('Settings');
       const box = page().getByRole('textbox', { name: 'Backup data' });
@@ -127,7 +127,7 @@ characterize(
       await seeText('30/11');
     });
 
-    it('deletes a workout from the history', async () => {
+    test('deletes a workout from the history', async () => {
       await finishOneSetWorkout();
       await tabTo('Progress');
       await tap('History');
@@ -146,7 +146,7 @@ characterize(
       await seeText('Workouts you finish show up here.');
     });
 
-    it('resets the history and levels but keeps the equipment', async () => {
+    test('resets the history and levels but keeps the equipment', async () => {
       await exerciseRow('Diamond push-up').click();
       await tap('Full push-up', dialog('Diamond push-up'));
       await tap('Close', dialog('Full push-up'));

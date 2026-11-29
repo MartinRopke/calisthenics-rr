@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { test } from '@playwright/test';
 import { collectErrors, launchBrowser, newMobileContext, shot, startServer } from './helpers.js';
 
-describe('full workout', () => {
+test.describe('full workout', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
 
-  it('runs a whole workout and keeps the history on the server', async () => {
+  test('runs a whole workout and keeps the history on the server', async () => {
     const errors = [];
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();

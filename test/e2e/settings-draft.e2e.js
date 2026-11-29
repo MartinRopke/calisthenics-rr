@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { test } from '@playwright/test';
 import { collectErrors, launchBrowser, newMobileContext, shot, startServer } from './helpers.js';
 
-describe('settings, draft and backup', () => {
+test.describe('settings, draft and backup', () => {
   let server, browser;
   const errors = [];
   let backup;
 
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
@@ -29,7 +29,7 @@ describe('settings, draft and backup', () => {
     return { ctx, pg };
   };
 
-  it('1) with bar: pull-up, timed hold, skip, leave and continue', async () => {
+  test('1) with bar: pull-up, timed hold, skip, leave and continue', async () => {
     const { ctx, pg } = await newPage();
     const ok = (cond, name) => assert.ok(cond, name);
     const text = (sel) => pg.innerText(sel);
@@ -113,7 +113,7 @@ describe('settings, draft and backup', () => {
     await ctx.close();
   });
 
-  it('2) no server state (api/state 404): localStorage and backup import', async () => {
+  test('2) no server state (api/state 404): localStorage and backup import', async () => {
     assert.ok(backup, 'scenario 1 must run first');
     const { ctx, pg } = await newPage({ nodb: true });
     const ok = (cond, name) => assert.ok(cond, name);
@@ -146,7 +146,7 @@ describe('settings, draft and backup', () => {
     await ctx.close();
   });
 
-  it('3) dark theme', async () => {
+  test('3) dark theme', async () => {
     const { ctx, pg } = await newPage({ dark: true });
     await shot(pg, '14-dark');
     await pg.click('[data-act=start]');
@@ -155,7 +155,7 @@ describe('settings, draft and backup', () => {
     await ctx.close();
   });
 
-  it('no console or page errors', () => {
+  test('no console or page errors', () => {
     assert.deepEqual(errors, []);
   });
 });

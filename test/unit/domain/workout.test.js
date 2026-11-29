@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import * as L from '../../../src/domain/logic.js';
 import { start, advance, readout, WORKOUT_VERSION } from '../../../src/domain/workout.js';

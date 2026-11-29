@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it } from 'vitest';
 import { parseArgs, shotPlan } from '../../scripts/lib/verify-ui.mjs';
 
 describe('parseArgs', () => {

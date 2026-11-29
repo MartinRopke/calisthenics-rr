@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Supersedes [0005](0005-native-es-modules-no-build.md), and [0003](0003-tdd-with-node-test.md) for the test runner (TDD itself stays). Amends [0004](0004-eslint-and-prettier.md) and [0008](0008-source-layout.md) on runtime packages and on what the server serves.
+Supersedes [0005](0005-native-es-modules-no-build.md), [0009](0009-e2e-with-playwright-node.md), and [0003](0003-tdd-with-node-test.md) for the test runner (TDD itself stays). Amends [0004](0004-eslint-and-prettier.md) and [0008](0008-source-layout.md) on runtime packages and on what the server serves.
 
 ## Context
 
@@ -17,7 +17,8 @@ The alternatives were typed JavaScript with JSDoc (the comment rule forbids JSDo
 - TypeScript checks the code with `tsconfig.json`: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` and `erasableSyntaxOnly`, plus `allowJs` so the JavaScript modules convert one at a time. `npm run typecheck` runs `tsc` with no output files, and it is a step of `check:fast`.
 - `.ts` and `.tsx` files get typescript-eslint `strictTypeChecked` plus these errors: `no-explicit-any`, no type assertion except `as const`, no non-null assertion, no `@ts-ignore` or `@ts-nocheck`, `@ts-expect-error` only with a description, `no-floating-promises`, `switch-exhaustiveness-check` and `consistent-type-imports`. The project rules (arrow functions, named exports, `WHY:` comments) apply to them too.
 - Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs`: `react`, `react-dom` and `zod`. Vite bundles them and the home server serves them, so the browser asks no third party host except Google Fonts (Archivo) and YouTube. Adding a package needs Martin's approval.
-- Vitest replaces `node:test` for unit, script and server tests, and `@playwright/test` replaces the `node:test` runner of the e2e, each in its own change. Until then the tests keep `node:test`.
+- Vitest (`vitest.config.mjs`) replaces `node:test` for unit, script and server tests, with the same `node:assert` assertions. `npm run check:fast` runs the unit and script tests with coverage, and the pure `.ts` files under `src/` must keep 90% of lines and branches. The gate starts with no files and bites as each module converts.
+- `@playwright/test` (`playwright.config.mjs`) replaces the `node:test` runner of the e2e, with the same assertions and selectors. It keeps a trace of each failed test in the HTML report (`playwright-report/`), which CI uploads.
 
 ## Consequences
 

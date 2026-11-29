@@ -1,6 +1,6 @@
 # 0003 TDD with node:test
 
-Status: accepted
+Status: accepted, superseded by [0016](0016-react-vite-and-strict-typescript.md) for the test runner
 
 ## Context
 
