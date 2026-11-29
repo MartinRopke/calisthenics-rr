@@ -41,7 +41,7 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 
 ## Git flow
 
-- One branch and one pull request per ticket. Never commit to `main` directly.
+- One branch and one pull request per ticket, or one per `/mattpocock-skills:implement-spec` run, opened from its integration branch. Never commit to `main` directly.
 - CI (`.github/workflows/ci.yml`, job `check`) runs `npm run check` and the e2e on every pull request. It must be green before merging, and branch protection on `main` requires it.
 - Claude opens the pull request. Martin reviews and merges. Dependabot pull requests follow the same rule.
 
