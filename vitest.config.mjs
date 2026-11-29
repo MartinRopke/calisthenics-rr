@@ -7,7 +7,7 @@ export default defineConfig({
     include: ['test/{unit,scripts,server}/**/*.test.{js,ts,tsx}'],
     coverage: {
       provider: 'v8',
-      // WHY: the gate covers pure modules only (rearchitecture spec, Testing Decisions), so it
+      // WHY: the gate covers pure modules only (ADR 0016), so it
       // starts with no files and bites as each module converts to TypeScript.
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.d.ts'],

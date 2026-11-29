@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Supersedes [0005](0005-native-es-modules-no-build.md), [0009](0009-e2e-with-playwright-node.md), and [0003](0003-tdd-with-node-test.md) for the test runner (TDD itself stays). Amends [0004](0004-eslint-and-prettier.md) and [0008](0008-source-layout.md) on runtime packages and on what the server serves.
+Supersedes [0005](0005-native-es-modules-no-build.md) and [0009](0009-e2e-with-playwright-node.md), and [0003](0003-tdd-with-node-test.md) for the test runner (TDD itself stays). Amends [0004](0004-eslint-and-prettier.md) and [0008](0008-source-layout.md) on runtime packages and on what the server serves.
 
 ## Context
 

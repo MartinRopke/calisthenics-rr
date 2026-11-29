@@ -1,4 +1,4 @@
-// WHY: visual baselines of every screen of today's app, so the rearchitecture (step 2) can prove
+// WHY: visual baselines of every screen of today's app, so the move to React can prove
 // each converted screen still looks the same. They go away with the redesign.
 import assert from 'node:assert/strict';
 import { expect, test } from '@playwright/test';
