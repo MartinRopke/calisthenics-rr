@@ -123,7 +123,8 @@ characterize(
       // WHY: "1 workouts" pins today's text as it is, plural and all.
       await seeToast('1 workouts imported');
       await tabTo('Progress');
-      await seeText('workout');
+      await tap('History');
+      await seeText('30/11');
     });
 
     it('deletes a workout from the history', async () => {
@@ -169,7 +170,8 @@ characterize(
       await button('Start workout').waitFor();
       await exerciseRow('Diamond push-up').waitFor();
       await tabTo('Progress');
-      await seeText('workouts');
+      await tap('History');
+      await seeText('Workouts you finish show up here.');
     });
   }
 );

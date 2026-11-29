@@ -16,5 +16,6 @@ The rearchitecture replaces the UI and its markup. To prove it changes no behavi
 ## Consequences
 
 - Step 2 must keep the roles, accessible names and visible texts these tests use, or change a test on purpose and say why.
+- The two rest steppers have no accessible group today, so the tests find them by order (strength first, core second). Step 2 must keep that order or give each stepper its own name and update the test.
 - The tests also pin today's wording as it is, such as "1 exercises" and "1 workouts imported". Fixing that text means updating the test in the same commit.
 - The e2e suite grows by about 45 s, beyond the "kept small" note of ADR 0009, for as long as the rearchitecture needs it.

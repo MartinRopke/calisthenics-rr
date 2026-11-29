@@ -41,10 +41,13 @@ export const characterize = (title, defineTests) => {
         errors = [];
         collectErrors(page, errors);
         await page.clock.install({ time: MONDAY });
-        const loaded = page.waitForResponse((r) => r.url().endsWith('/api/state'));
         await page.goto(server.url);
-        await loaded;
-        await page.waitForTimeout(100); // WHY: lets the app apply the loaded history before any tap.
+        // WHY: Settings shows where the history is saved once the app has loaded it, so no tap can
+        // race the load.
+        const tabs = page.getByRole('navigation', { name: 'Sections' });
+        await tabs.getByRole('button', { name: 'Settings', exact: true }).click();
+        await page.getByText('Saved to the file data/treino.json on this computer.').waitFor();
+        await tabs.getByRole('button', { name: 'Today', exact: true }).click();
         // WHY: from here on time moves only when a test calls tick(), so timer readings are exact.
         await page.clock.pauseAt(MONDAY.getTime() + 10_000);
       });

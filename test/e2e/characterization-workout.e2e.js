@@ -107,7 +107,8 @@ characterize(
       await seeText('Workout done today');
       await button('Repeat workout').waitFor();
       await tabTo('Progress');
-      await seeText('workout');
+      await tap('History');
+      await seeText('30/11');
     });
 
     it('runs a timed hold and a per side hold', async () => {
@@ -115,7 +116,9 @@ characterize(
       await seeText('Core · Set 1 of 3', workout());
       await seeText('3', workout());
       await button('Stop, missed', workout()).waitFor();
-      await tick(3_000);
+      await tick(1_000);
+      await seeText('2', workout());
+      await tick(2_000);
       await seeText('10 s', workout());
       await tick(5_000);
       await seeText('5 s', workout());
@@ -176,7 +179,9 @@ characterize(
       assert.equal(await title(), 'Deadbugs');
       await seeText('3', workout());
       assert.equal(await button('Plus 20 seconds', workout()).isDisabled(), true);
-      await tick(3_000);
+      await tick(1_000);
+      await seeText('2', workout());
+      await tick(2_000);
       await seeText('30 s', workout());
       await tap('Plus 20 seconds', workout());
       await seeText('50 s', workout());
