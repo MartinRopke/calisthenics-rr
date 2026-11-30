@@ -37,7 +37,7 @@ test.describe('full workout', () => {
     await page.getByRole('button', { name: /^Diamond push-up/ }).click();
     await settle(page);
     await shot(page, '02-sheet');
-    await page.click('.sheet [data-act=sheet-close] >> nth=-1');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
     await openTab(page, 'Settings');
     await shot(page, '03-settings', { fullPage: true });

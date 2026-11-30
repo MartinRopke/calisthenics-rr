@@ -14,4 +14,4 @@ The screens move from `views.js` to React one at a time (ADR 0021). ESLint check
 - A change to the history is a function of `history/` passed to the shell (`shell.change((data) => toggleSetting(data, 'hasBar'))`). The component decides nothing a module could decide.
 - Until the redesign, a converted screen keeps the markup, class names and inline styles of the `views.js` builder it replaces, so the visual baselines match unchanged.
 - Each control has a role and an accessible name of its own, so the e2e and React Testing Library find it by name rather than by its order on the page.
-- What still lives in `app.js` (saving, the toast, sounds, the confirmation sheet) reaches the screen as a shell object in its props. Do not import `app.js` or touch the DOM outside the component's own tree.
+- What still lives in `app.js` (saving, the toast, sounds, the workout and what the buttons of a confirmation do) reaches the screen as a shell object in its props. Do not import `app.js` or touch the DOM outside the component's own tree.

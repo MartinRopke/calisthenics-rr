@@ -112,10 +112,13 @@ const UPCOMING = 3;
 export const todayProjection = (state: Readonly<State>, todayStr: string, picked: number) => {
   const upcoming = projectWorkouts(state, todayStr, UPCOMING);
   const shownDay = picked > upcoming.length ? 0 : picked;
+  const preview = shownDay > 0 ? upcoming[shownDay - 1] : undefined;
   return {
     doneToday: state.sessions.findLast((s) => s.date === todayStr),
     upcoming,
     shownDay,
-    preview: shownDay > 0 ? upcoming[shownDay - 1] : undefined,
+    preview,
+    // WHY: a future day picked on Today shows the warm-up of that day.
+    warmup: preview ? preview.warm : warmupItems(state),
   };
 };

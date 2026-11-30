@@ -2,6 +2,7 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { defaultState, projectWorkouts, todayProjection } from '../../../src/history/index.ts';
 import type { Slot } from '../../../src/exercises/index.ts';
+import { warmupItems } from '../../../src/programs/index.ts';
 import { finish, mkW } from '../finished-workouts.ts';
 
 type Projected = ReturnType<typeof projectWorkouts>[number];
@@ -152,5 +153,16 @@ describe('the projection Today shows', () => {
   it('shows today when the picked day is past the upcoming workouts', () => {
     const { shownDay, preview } = todayProjection(defaultState(), '2026-11-27', 4);
     assert.deepEqual([shownDay, preview], [0, undefined]);
+  });
+
+  it('shows the warm-up of today when no day is picked', () => {
+    const state = defaultState();
+    const { warmup } = todayProjection(state, '2026-11-27', 0);
+    assert.deepEqual(warmup, warmupItems(state));
+  });
+
+  it('shows the warm-up of the picked day', () => {
+    const { warmup, preview } = todayProjection(defaultState(), '2026-11-27', 2);
+    assert.equal(warmup, preview?.warm);
   });
 });

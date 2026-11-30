@@ -16,6 +16,10 @@ const total = ({ kind, sets = [] }: Logged): string => {
   return sets.join(' + ') + (kind === 'hold' ? ' s' : ' reps');
 };
 
+// WHY: the sets of one workout read "5 · 5 · 4", and holds add their unit once: "20 · 15 s".
+const sets = ({ kind, sets = [] }: Logged): string =>
+  sets.join(' · ') + (kind === 'hold' ? ' s' : '');
+
 // WHY: the days of the Today screen, written as in "Wednesday, March 4". Noon keeps the date the
 // same in every time zone.
 const day = (iso: string, format: Intl.DateTimeFormatOptions): string =>
@@ -36,12 +40,44 @@ export const en = {
     settings: 'Settings',
   },
   exercise: {
-    sets: ({ kind, sets = [] }: Logged) => sets.join(' · ') + (kind === 'hold' ? ' s' : ''),
+    sets,
     level: (n: number, of: number) => `Level ${String(n)} of ${String(of)}`,
     needs: (equipment: string) => `Needs: ${equipment}`,
     targets,
     unit: ({ kind, perSide }: Readonly<{ kind: string; perSide: boolean }>) =>
       kind === 'hold' ? (perSide ? 's per side' : 's') : perSide ? 'per side' : 'reps',
+  },
+  sheet: {
+    close: 'Close',
+    howTo: 'How to',
+    video: 'Video',
+  },
+  exerciseSheet: {
+    about: (exercise: string, muscles: string) =>
+      `${exercise}. Works ${muscles.charAt(0).toLowerCase() + muscles.slice(1)}.`,
+    everyLevel: 'Form for every level',
+    moreVideos: 'More videos on YouTube',
+    wiki: 'Guide on the r/bodyweightfitness wiki',
+    preview:
+      'This is a preview of a future workout. Your level only changes when you finish workouts.',
+    ladder: 'Progression ladder',
+    locked:
+      'You already did sets of this exercise today, so the level can only change in your next workout.',
+    pickLevel: 'Tap a level to switch to it. Use it to adjust your starting point.',
+    current: (level: string) => `${level} · now`,
+    variation: 'Variation',
+    records: 'Recent records',
+    record: (date: string, logged: Logged & Readonly<{ name?: string | undefined }>) =>
+      [date, logged.name ?? '', sets(logged)].join(' · '),
+  },
+  warmupSheet: {
+    about: (amount: string, unit: string) => `Warm-up. ${amount} ${unit}.`,
+  },
+  video: {
+    caption: (title: string, channel: string) => `${title} · ${channel}`,
+    fallback: 'Video not loading? Open on YouTube',
+    search: 'Search for a video on YouTube',
+    options: 'Equipment options',
   },
   session: {
     length: (exercises: number, minutes: number | null) =>

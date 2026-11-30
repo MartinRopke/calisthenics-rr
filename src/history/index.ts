@@ -2,6 +2,7 @@ export {
   defaultState,
   applyFinish,
   seriesFor,
+  recentRecords,
   levelUps,
   causedLevelUp,
   sessionMinutes,

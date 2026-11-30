@@ -1,9 +1,12 @@
 import { StrictMode } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { ProgressShell, TodayShell } from '../history/index.ts';
 import { AppStoreProvider, useAppState } from './AppStore.tsx';
 import { ProgressScreen } from './ProgressScreen.tsx';
 import { Settings } from './Settings.tsx';
+import { Sheets } from './Sheets.tsx';
+import type { SheetShell } from './Sheets.tsx';
 import type { SettingsShell } from './Settings.tsx';
 import { TabBar } from './TabBar.tsx';
 import { TodayScreen } from './TodayScreen.tsx';
@@ -15,6 +18,7 @@ export interface Shells {
   readonly today: TodayShell;
   readonly progress: ProgressShell;
   readonly settings: SettingsShell;
+  readonly sheet: SheetShell;
 }
 
 const Screen = ({ tab, shells }: { readonly tab: Tab; readonly shells: Shells }) => {
@@ -42,13 +46,18 @@ export const Screens = ({ shells }: { readonly shells: Shells }) => {
   );
 };
 
-// WHY: the tabs are React (ADR 0021), so one root owns the page under the workout and the sheets,
-// which app.js still draws.
-export const mountScreens = (element: Element, store: AppStore, shells: Shells): void => {
-  createRoot(element).render(
+// WHY: one root owns the page and, through a portal, the sheets over it (ADR 0021). Only the
+// workout between them is still drawn by app.js.
+export const mountScreens = (
+  { page, sheet }: { readonly page: Element; readonly sheet: Element },
+  store: AppStore,
+  shells: Shells
+): void => {
+  createRoot(page).render(
     <StrictMode>
       <AppStoreProvider store={store}>
         <Screens shells={shells} />
+        {createPortal(<Sheets shell={shells.sheet} />, sheet)}
       </AppStoreProvider>
     </StrictMode>
   );

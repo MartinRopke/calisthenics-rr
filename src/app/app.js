@@ -1,29 +1,25 @@
-import { createSounds, isoDate, shortDate, en } from '../shared/index.ts';
-import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from '../exercises/index.ts';
-import { prescribe } from '../progression/index.ts';
+import { createSounds, en } from '../shared/index.ts';
+import {
+  SLOTS,
+  VIDEOS,
+  ytUrl,
+  videoEmbedUrl,
+  videoWatchUrl,
+  isPlayerReady,
+  muteCaptions,
+  YT_ORIGIN,
+} from '../exercises/index.ts';
 import { SLOT_ORDER, WARMUP, warmupItems } from '../programs/index.ts';
 import { start, readout } from '../workout/index.ts';
 import {
   defaultState,
-  seriesFor,
   createHistoryStore,
-  pickLevel,
-  pickPath,
   swapWarmup,
   deleteSession,
   causedLevelUp,
   startOver,
-  todayProjection,
 } from '../history/index.ts';
-import {
-  ICON_EQUIP,
-  amountText,
-  countText,
-  esc,
-  videoEmbedUrl,
-  videoWatchUrl,
-  videoCommand,
-} from './views.js';
+import { amountText, countText, esc } from './views.js';
 import { createAppStore, initialState } from './store.ts';
 import { createWakeLock } from './wake-lock.ts';
 import { mountScreens } from './ScreenRoot.tsx';
@@ -139,7 +135,22 @@ const todayShell = {
     openSheet(slot, 'home', levelId);
   },
   openWarmup: (id) => {
-    if (warmFor(id)) app.dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
+    app.dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
+  },
+};
+const sheetShell = {
+  change: (change) => {
+    changeHistory(change);
+    return appState().data;
+  },
+  send: (event) => {
+    send(event);
+  },
+  close: () => {
+    closeSheet();
+  },
+  confirm: (button) => {
+    CONFIRM[button.act](button);
   },
 };
 const shells = {
@@ -151,6 +162,7 @@ const shells = {
   today: todayShell,
   progress: progressShell,
   settings: settingsShell,
+  sheet: sheetShell,
 };
 
 // WHY: the box shows the thumbnail and loads the player only on tap, which saves data and keeps the
@@ -179,25 +191,10 @@ const videoHtml = (key, q) => {
     '</p></div>'
   );
 };
-// WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
-// reports ready) it is told to unload its captions module.
-const YT_ORIGIN = 'https://www.youtube-nocookie.com';
-const muteCaptions = (frame) => {
-  const send = () => {
-    try {
-      const w = frame.contentWindow;
-      w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
-      w.postMessage(videoCommand('unloadModule', ['captions']), YT_ORIGIN);
-    } catch {
-      // WHY: the frame is gone or not ready, and the next try will do.
-    }
-  };
-  for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) setTimeout(send, ms);
-};
 document.addEventListener(
   'load',
   (e) => {
-    if (e.target && e.target.tagName === 'IFRAME' && e.target.closest('.vid'))
+    if (e.target && e.target.tagName === 'IFRAME' && e.target.closest('#overlay .vid'))
       muteCaptions(e.target);
   },
   true
@@ -205,15 +202,8 @@ document.addEventListener(
 // WHY: the player reports onReady once, and later messages (many position updates per second) are ignored.
 const readySeen = new WeakSet();
 window.addEventListener('message', (e) => {
-  if (e.origin !== YT_ORIGIN || typeof e.data !== 'string') return;
-  let msg;
-  try {
-    msg = JSON.parse(e.data);
-  } catch {
-    return;
-  }
-  if (!msg || msg.event !== 'onReady') return;
-  const frame = [...document.querySelectorAll('.vid iframe')].find(
+  if (e.origin !== YT_ORIGIN || !isPlayerReady(e.data)) return;
+  const frame = [...document.querySelectorAll('#overlay .vid iframe')].find(
     (f) => f.contentWindow === e.source
   );
   if (frame && !readySeen.has(frame)) {
@@ -293,221 +283,12 @@ const vidBlock = (lvl) => {
 const openSheet = (slot, ctx, lvlId) => {
   app.dispatch({ type: 'sheet', sheet: { kind: 'exercise', slot, ctx, lvlId: lvlId || '' } });
 };
-const lockPage = (on) => {
-  document.documentElement.classList.toggle('no-scroll', on);
-  document.body.classList.toggle('no-scroll', on);
-};
 const closeSheet = () => {
   app.dispatch({ type: 'sheet', sheet: null });
 };
-const levelLocked = (sheetCtx) => {
-  const W = appState().workout;
-  return !!(
-    W &&
-    sheetCtx.ctx === 'workout' &&
-    W.logged[sheetCtx.slot] &&
-    W.logged[sheetCtx.slot].sets.length
-  );
-};
-const renderSheet = () => {
-  const sheet = appState().sheet;
-  if (!sheet) {
-    $('#sheet').innerHTML = '';
-    lockPage(!!appState().workout);
-  } else if (sheet.kind === 'warm') renderWarm(sheet.id);
-  else if (sheet.kind === 'confirm') renderConfirm(sheet);
-  else renderExercise(sheet);
-};
-const renderExercise = (sheetCtx) => {
-  lockPage(true);
-  const state = appState().data;
-  const slot = sheetCtx.slot,
-    S = SLOTS[slot],
-    lad = ladderOf(state, slot);
-  let cur = state.levels[slot].idx,
-    lvl = lad[cur];
-  const preview = !!sheetCtx.lvlId;
-  if (preview)
-    lad.forEach((l, i) => {
-      if (l.id === sheetCtx.lvlId) {
-        lvl = l;
-        cur = i;
-      }
-    });
-  const locked = levelLocked(sheetCtx);
-  const li = (arr) => {
-    return (
-      '<ul class="bul">' +
-      arr
-        .map((c) => {
-          return '<li>' + esc(c) + '</li>';
-        })
-        .join('') +
-      '</ul>'
-    );
-  };
-  let cuesHtml = lvl.cues.length ? li(lvl.cues) : li(S.general || []);
-  if (lvl.cues.length && S.general && S.general.length)
-    cuesHtml += '<h3>Form for every level</h3>' + li(S.general);
-  const ladHtml =
-    '<div class="ladder">' +
-    lad
-      .map((l, i) => {
-        return (
-          '<button class="' +
-          (i < cur ? 'done' : i === cur ? 'cur' : '') +
-          (locked && i !== cur ? ' lock' : '') +
-          '" data-act="pick-level" data-slot="' +
-          slot +
-          '" data-i="' +
-          i +
-          '"' +
-          (locked ? ' disabled' : '') +
-          '><span class="mark"></span><span>' +
-          esc(l.name) +
-          (i === cur ? ' · now' : '') +
-          '</span></button>'
-        );
-      })
-      .join('') +
-    '</div>';
-  const paths = LADDERS[slot].paths;
-  let pathHtml = '';
-  if (Object.keys(paths).length > 1 && !(sheetCtx.ctx === 'workout')) {
-    pathHtml =
-      '<h3>Variation</h3><div class="pathsel">' +
-      Object.keys(paths)
-        .map((k) => {
-          return (
-            '<button data-act="set-path" data-slot="' +
-            slot +
-            '" data-path="' +
-            k +
-            '" aria-pressed="' +
-            (k === state.levels[slot].path) +
-            '">' +
-            esc(paths[k].label) +
-            '</button>'
-          );
-        })
-        .join('') +
-      '</div>';
-  }
-  const hist = seriesFor(state, slot)
-    .slice(-3)
-    .reverse()
-    .map((s) => {
-      return (
-        '<li>' +
-        shortDate(s.date) +
-        ' · ' +
-        esc(s.name) +
-        ' · ' +
-        s.sets.join(' · ') +
-        (s.kind === 'hold' ? ' s' : '') +
-        '</li>'
-      );
-    })
-    .join('');
-  const html =
-    '<div class="sheet-bg" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' +
-    esc(lvl.name) +
-    '"><div class="grab"></div>' +
-    '<h2>' +
-    esc(lvl.name) +
-    '</h2><p class="muted" style="margin-top:6px">' +
-    esc(S.label) +
-    '. Works ' +
-    esc(S.muscles.charAt(0).toLowerCase() + S.muscles.slice(1)) +
-    '.</p>' +
-    (lvl.equip
-      ? '<span class="chip">' + ICON_EQUIP + ' Needs: ' + esc(lvl.equip) + '</span>'
-      : '') +
-    '<h3>How to</h3>' +
-    cuesHtml +
-    (lvl.note ? '<div class="note">' + esc(lvl.note) + '</div>' : '') +
-    '<h3>Video</h3>' +
-    vidBlock(lvl) +
-    '<div class="links"><a href="' +
-    ytUrl(lvl.q + ' tutorial') +
-    '" target="_blank" rel="noopener">More videos on YouTube</a><a href="' +
-    WIKI_BASE +
-    S.wiki +
-    '" target="_blank" rel="noopener">Guide on the r/bodyweightfitness wiki</a></div>' +
-    (preview
-      ? '<p class="muted small" style="margin-top:14px">This is a preview of a future workout. Your level only changes when you finish workouts.</p>'
-      : '<h3>Progression ladder</h3>' +
-        (locked
-          ? '<p class="muted small" style="margin-bottom:6px">You already did sets of this exercise today, so the level can only change in your next workout.</p>'
-          : '<p class="muted small" style="margin-bottom:6px">Tap a level to switch to it. Use it to adjust your starting point.</p>') +
-        ladHtml +
-        pathHtml) +
-    (hist && !preview ? '<h3>Recent records</h3><ul class="bul">' + hist + '</ul>' : '') +
-    '<div class="btn-row" style="margin-top:22px"><button class="btn ghost" data-act="sheet-close">Close</button></div></div>';
-  $('#sheet').innerHTML = html;
-};
-
-// WHY: a future day picked on Today shows the warm-up of that day.
-const warmFor = (id) => {
-  const { data, dayIdx } = appState(),
-    { preview } = todayProjection(data, isoDate(), dayIdx);
-  return (preview ? preview.warm : warmupItems(data)).filter((x) => {
-    return x.id === id;
-  })[0];
-};
-const renderWarm = (id) => {
-  const it = warmFor(id);
-  $('#sheet').innerHTML =
-    '<div class="sheet-bg" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' +
-    esc(it.name) +
-    '"><div class="grab"></div>' +
-    '<h2>' +
-    esc(it.name) +
-    '</h2><p class="muted" style="margin-top:6px">Warm-up. ' +
-    esc(it.n + ' ' + it.unit) +
-    '.</p>' +
-    (it.equip ? '<span class="chip">' + ICON_EQUIP + ' Needs: ' + esc(it.equip) + '</span>' : '') +
-    '<h3>How to</h3><ul class="bul">' +
-    it.how
-      .map((c) => {
-        return '<li>' + esc(c) + '</li>';
-      })
-      .join('') +
-    '</ul>' +
-    (it.q ? '<h3>Video</h3>' + videoHtml('w.' + it.id, it.q) : '') +
-    '<div class="btn-row" style="margin-top:22px"><button class="btn ghost" data-act="sheet-close">Close</button></div></div>';
-};
-
 const confirmBox = (title, text, buttons) => {
   app.dispatch({ type: 'sheet', sheet: { kind: 'confirm', title, text, buttons } });
 };
-const renderConfirm = ({ title, text, buttons }) => {
-  $('#sheet').innerHTML =
-    '<div class="sheet-bg" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' +
-    esc(title) +
-    '"><div class="grab"></div><h2>' +
-    esc(title) +
-    '</h2><p class="muted" style="margin-top:8px">' +
-    esc(text) +
-    '</p><div style="margin-top:18px;display:grid;gap:10px">' +
-    buttons
-      .map((b) => {
-        return (
-          '<button class="btn ' +
-          (b.cls || '') +
-          '" data-act="' +
-          b.act +
-          '"' +
-          (b.id ? ' data-id="' + esc(b.id) + '"' : '') +
-          '>' +
-          esc(b.label) +
-          '</button>'
-        );
-      })
-      .join('') +
-    '</div></div>';
-};
-
 const playSounds = (names) => names.forEach(sounds.play);
 const prepAudio = () => {
   sounds.wake();
@@ -881,13 +662,40 @@ const closeWorkout = () => {
   stopTick();
 };
 
-// WHY: the workout and the sheets redraw when the state they show changes. The React screens
-// under them read the store themselves.
+// WHY: the workout redraws when the state it shows changes. The React screens and sheets around it
+// read the store themselves.
 app.subscribe((s, prev) => {
   if (s.workoutView !== prev.workoutView) renderWorkout();
-  if (s.sheet !== prev.sheet || (s.sheet && s.data !== prev.data) || (prev.workout && !s.workout))
-    renderSheet();
 });
+
+// WHY: the buttons of a confirmation sheet, which is React, name what they do here.
+const CONFIRM = {
+  'sheet-close': () => {
+    closeSheet();
+  },
+  'sess-del-do': ({ id }) => {
+    changeHistory(deleteSession, id);
+    closeSheet();
+    toast(en.progress.delete.done);
+  },
+  'reset-do': () => {
+    changeHistory(startOver);
+    closeSheet();
+    toast(en.settings.startOver.done);
+  },
+  'w-leave': () => {
+    saveDraft();
+    closeWorkout();
+  },
+  'w-discard': () => {
+    clearDraft();
+    closeWorkout();
+  },
+  'w-finish': () => {
+    closeSheet();
+    send({ type: 'finish' });
+  },
+};
 
 const H = {
   'vid-tab': (el) => {
@@ -902,37 +710,6 @@ const H = {
   'warm-swap': (el) => {
     changeHistory(swapWarmup, el.dataset.base, el.dataset.alt);
     if (appState().workout) send({ type: 'warmSwap', warmup: warmupItems(appState().data) });
-  },
-  'sheet-close': () => {
-    closeSheet();
-  },
-  'pick-level': (el) => {
-    const slot = el.dataset.slot,
-      i = +el.dataset.i;
-    changeHistory(pickLevel, slot, i);
-    const { workout, sheet, data } = appState();
-    if (workout && sheet && sheet.ctx === 'workout') {
-      const p = prescribe(data, slot);
-      send({
-        type: 'changeLevel',
-        slot: slot,
-        idx: i,
-        prescription: { level: p.level, targets: p.targets },
-      });
-    }
-  },
-  'set-path': (el) => {
-    changeHistory(pickPath, el.dataset.slot, el.dataset.path);
-  },
-  'sess-del-do': (el) => {
-    changeHistory(deleteSession, el.dataset.id);
-    closeSheet();
-    toast(en.progress.delete.done);
-  },
-  'reset-do': () => {
-    changeHistory(startOver);
-    closeSheet();
-    toast(en.settings.startOver.done);
   },
   'w-exit': () => {
     const W = appState().workout;
@@ -956,20 +733,8 @@ const H = {
         ])
     );
   },
-  'w-leave': () => {
-    saveDraft();
-    closeWorkout();
-  },
-  'w-discard': () => {
-    clearDraft();
-    closeWorkout();
-  },
   'w-finish-ask': () => {
     H['w-exit']();
-  },
-  'w-finish': () => {
-    closeSheet();
-    send({ type: 'finish' });
   },
   'w-warm-next': () => {
     send({ type: 'warmNext' });
@@ -1049,7 +814,7 @@ window.addEventListener('storage', () => {
 });
 
 (async () => {
-  mountScreens($('#app'), app, shells);
+  mountScreens({ page: $('#app'), sheet: $('#sheet') }, app, shells);
   checkDraft();
   app.dispatch({ type: 'historyChanged', data: await historyStore.load(defaultState()) });
 })();

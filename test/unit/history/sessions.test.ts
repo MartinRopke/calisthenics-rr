@@ -8,6 +8,7 @@ import {
   causedLevelUp,
   levelUps,
   seriesFor,
+  recentRecords,
   sessionMinutes,
 } from '../../../src/history/index.ts';
 import type { State } from '../../../src/history/index.ts';
@@ -149,6 +150,32 @@ describe('series of an exercise', () => {
   it('leaves a workout without a level up unmarked', () => {
     const [point] = seriesFor({ sessions: [at('a', '2026-11-16', squat([5]))] }, 'squat');
     assert.deepEqual([point?.promoted, point?.promotedTo], [false, '']);
+  });
+});
+
+describe('recent records of an exercise', () => {
+  const pushup = (sets: number[]): NonNullable<Entries> => ({
+    pushup: { levelId: 'pushup.dia', name: 'Diamond push-up', kind: 'reps', sets },
+  });
+
+  it('lists the last three workouts with the exercise, newest first', () => {
+    const s = {
+      sessions: [
+        at('a', '2026-11-16', pushup([5, 5, 5])),
+        at('b', '2026-11-18', pushup([6, 6, 6])),
+        at('c', '2026-11-19'),
+        at('d', '2026-11-20', pushup([7, 7, 7])),
+        at('e', '2026-11-23', pushup([8, 8, 8])),
+      ],
+    };
+    assert.deepEqual(
+      recentRecords(s, 'pushup').map((x) => [x.date, x.name, x.kind, x.sets]),
+      [
+        ['2026-11-23', 'Diamond push-up', 'reps', [8, 8, 8]],
+        ['2026-11-20', 'Diamond push-up', 'reps', [7, 7, 7]],
+        ['2026-11-18', 'Diamond push-up', 'reps', [6, 6, 6]],
+      ]
+    );
   });
 });
 

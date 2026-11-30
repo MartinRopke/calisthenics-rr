@@ -1,7 +1,6 @@
 import { useText } from '../shared/index.ts';
 
-// WHY: Lucide "dumbbell" icon (ISC license), inlined to avoid external dependencies. The sheets
-// not yet in React draw the same icon from ICON_EQUIP in src/app/views.js.
+// WHY: Lucide "dumbbell" icon (ISC license), inlined to avoid external dependencies.
 const EquipmentIcon = () => (
   <svg
     className="ico"
@@ -24,14 +23,21 @@ const EquipmentIcon = () => (
 
 // WHY: a level or warm-up item that needs equipment says so under its name. One without leaves
 // `equip` empty and shows nothing. The space and the words stay one text node: split in two, the
-// browser draws the line a pixel apart from the old HTML string.
-export const Equipment = ({ equip }: { readonly equip?: string | undefined }) => {
+// browser draws the line a pixel apart from the old HTML string. A sheet shows it as a chip.
+export const Equipment = ({
+  equip,
+  chip = false,
+}: {
+  readonly equip?: string | undefined;
+  readonly chip?: boolean;
+}) => {
   const words = useText().exercise;
   if (!equip) return null;
-  return (
-    <div className="ex-equip">
+  const content = (
+    <>
       <EquipmentIcon />
       {' ' + words.needs(equip)}
-    </div>
+    </>
   );
+  return chip ? <span className="chip">{content}</span> : <div className="ex-equip">{content}</div>;
 };

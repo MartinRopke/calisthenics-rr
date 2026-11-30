@@ -1,3 +1,4 @@
+import type { Slot } from '../exercises/index.ts';
 import { advance } from '../workout/index.ts';
 import type { Advanced, Finished, Session, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
@@ -14,16 +15,16 @@ interface Summary {
   readonly durationSec: number;
 }
 
-interface ConfirmButton {
+export interface ConfirmButton {
   readonly label: string;
   readonly act: string;
   readonly cls?: string;
   readonly id?: string;
 }
-type Sheet =
+export type OpenSheet =
   | {
       readonly kind: 'exercise';
-      readonly slot: string;
+      readonly slot: Slot;
       readonly ctx: 'home' | 'workout';
       readonly lvlId: string;
     }
@@ -44,7 +45,7 @@ export interface AppState {
   // WHY: a workout left to continue later is saved outside the store, so the shell reports whether
   // one is waiting and the Today screen offers to resume it.
   readonly hasDraft: boolean;
-  readonly sheet: Sheet | null;
+  readonly sheet: OpenSheet | null;
   readonly workout: Workout | null;
   readonly summary: Summary | null;
   // WHY: counts the workout changes that need a redraw, so a timer tick that moves nothing on screen
@@ -59,7 +60,7 @@ export type Action =
   | { readonly type: 'progTab'; readonly progTab: ProgressSection }
   | { readonly type: 'pickDay'; readonly dayIdx: number }
   | { readonly type: 'draftChanged'; readonly hasDraft: boolean }
-  | { readonly type: 'sheet'; readonly sheet: Sheet | null }
+  | { readonly type: 'sheet'; readonly sheet: OpenSheet | null }
   | { readonly type: 'workoutStarted'; readonly workout: Workout }
   | {
       readonly type: 'workoutEvent';

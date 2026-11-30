@@ -107,6 +107,10 @@ export const seriesFor = (state: Readonly<Pick<State, 'sessions'>>, slot: Slot):
   return out;
 };
 
+// WHY: the exercise sheet lists the last three workouts with the exercise, newest first.
+export const recentRecords = (state: Readonly<Pick<State, 'sessions'>>, slot: Slot): Point[] =>
+  seriesFor(state, slot).slice(-3).reverse();
+
 // WHY: Progress counts each exercise that moved up a level, so one workout can bring several.
 export const levelUps = (state: Readonly<Pick<State, 'sessions'>>): number =>
   state.sessions.reduce(

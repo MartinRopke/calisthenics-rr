@@ -60,7 +60,7 @@ test.describe('settings, draft and backup', () => {
     await settle(pg);
     await pg.click('.ladder button >> nth=2');
     await settle(pg);
-    await pg.click('.sheet [data-act=sheet-close] >> nth=-1');
+    await pg.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     ok((await text('.w-name')).includes('Split'), 'level switch in workout');
     ok((await text('.w-body')).includes('per side'), 'per side shows up');
     await pg.click('[data-act=w-log][data-hit="1"]');
@@ -72,7 +72,7 @@ test.describe('settings, draft and backup', () => {
     await expect(sheet, 'leave menu shows options').toContainText('Save and finish');
     await expect(sheet, 'leave menu shows options').toContainText('continue later');
     await settle(pg);
-    await pg.click('[data-act=w-leave]');
+    await pg.getByRole('button', { name: 'Leave and continue later', exact: true }).click();
     await expect(pg.locator('#app'), 'back on Today with draft').toContainText('Continue workout');
     await settle(pg);
     await shot(pg, '10-draft');
@@ -94,7 +94,7 @@ test.describe('settings, draft and backup', () => {
       'moves on after a missed hold'
     ).toHaveCount(1);
     await pg.click('[data-act=w-exit]');
-    await pg.click('[data-act=w-finish]');
+    await pg.getByRole('button', { name: 'Save and finish', exact: true }).click();
     await expect(pg.locator('.overlay'), 'summary shows on save').toContainText('Workout complete');
     await settle(pg);
     await shot(pg, '12-partial-summary', { fullPage: true });
@@ -144,7 +144,10 @@ test.describe('settings, draft and backup', () => {
     await pg.getByRole('button', { name: 'Import', exact: true }).click();
     ok((await pg.innerText('#toast')).includes('Invalid'), 'invalid backup warns');
     await pg.getByRole('button', { name: 'Delete everything', exact: true }).click();
-    await pg.click('[data-act=reset-do]');
+    await pg
+      .getByRole('dialog', { name: 'Delete everything?' })
+      .getByRole('button', { name: 'Delete everything', exact: true })
+      .click();
     await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 0, 'clear all resets');

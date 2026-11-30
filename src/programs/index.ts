@@ -3,3 +3,5 @@ export { isActive, buildSteps, restSeconds, warmupItems } from './steps.ts';
 export { isTrainingDay, scheduleHint, weekCalendar } from './schedule.ts';
 export type { ProgramState, Step, WarmupStep } from './steps.ts';
 export type { CalendarDay, CalendarWeek } from './schedule.ts';
+export type { WarmupItem } from './rr.ts';
+export { WarmupSheet } from './WarmupSheet.tsx';

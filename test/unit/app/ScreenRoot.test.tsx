@@ -31,6 +31,12 @@ const renderScreens = () => {
       testSound: () => null,
       askStartOver: NOTHING,
     },
+    sheet: {
+      change: (change) => change(store.getState().data),
+      send: NOTHING,
+      close: NOTHING,
+      confirm: NOTHING,
+    },
   };
   render(
     <AppStoreProvider store={store}>
