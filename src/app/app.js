@@ -1,4 +1,4 @@
-import { createSounds, isoDate, en } from '../shared/index.ts';
+import { createSounds, isoDate, shortDate, en } from '../shared/index.ts';
 import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, WARMUP, warmupItems } from '../programs/index.ts';
@@ -12,6 +12,7 @@ import {
   pickPath,
   swapWarmup,
   deleteSession,
+  levelUps,
   startOver,
 } from '../history/index.ts';
 import {
@@ -19,10 +20,8 @@ import {
   amountText,
   countText,
   esc,
-  shortDate,
   todayProjection,
   viewToday,
-  viewProgress,
   tabbar,
   videoEmbedUrl,
   videoWatchUrl,
@@ -30,7 +29,7 @@ import {
 } from './views.js';
 import { createAppStore, initialState } from './store.ts';
 import { createWakeLock } from './wake-lock.ts';
-import { mountSettings } from './SettingsRoot.tsx';
+import { mountProgress, mountSettings } from './ScreenRoot.tsx';
 
 const historyStore = createHistoryStore();
 const app = createAppStore(initialState(defaultState()));
@@ -84,8 +83,8 @@ const shownDay = () => {
   const { data, dayIdx } = appState();
   return dayIdx > todayProjection(data, isoDate()).proj.length ? 0 : dayIdx;
 };
-// WHY: Settings is a React screen (ADR 0021). It redraws itself from the store, so render only
-// mounts it on arrival and unmounts it when another tab opens.
+// WHY: Settings and Progress are React screens (ADR 0021). They redraw themselves from the store,
+// so render only mounts one on arrival and unmounts it when another tab opens.
 const settingsShell = {
   change: (change) => {
     changeHistory(change);
@@ -109,33 +108,53 @@ const settingsShell = {
     ]);
   },
 };
-let unmountSettings = null;
-const renderSettings = () => {
-  if (unmountSettings) return;
-  $('#app').innerHTML = '<div class="view-enter"></div>' + tabbar('settings');
-  unmountSettings = mountSettings($('#app .view-enter'), app, settingsShell);
+const progressShell = {
+  pickSection: (progTab) => {
+    app.dispatch({ type: 'progTab', progTab });
+    window.scrollTo(0, 0);
+  },
+  // WHY: the confirmation sheet is not React yet, so it reads the English dictionary directly.
+  // With profiles it must take the dictionary of the profile's language.
+  askDeleteSession: (id) => {
+    const words = en.progress.delete;
+    const session = appState().data.sessions.find((s) => s.id === id);
+    confirmBox(words.ask, words.askText(!!session && levelUps({ sessions: [session] }) > 0), [
+      { label: words.confirm, act: 'sess-del-do', id },
+      { label: words.cancel, act: 'sheet-close', cls: 'ghost' },
+    ]);
+  },
+};
+const SCREENS = {
+  settings: (element) => mountSettings(element, app, settingsShell),
+  progress: (element) => mountProgress(element, app, progressShell),
+};
+let mounted = null;
+const unmountScreen = () => {
+  if (!mounted) return;
+  mounted.unmount();
+  mounted = null;
+};
+const renderScreen = (tab) => {
+  if (mounted && mounted.tab === tab) return;
+  unmountScreen();
+  $('#app').innerHTML = '<div class="view-enter"></div>' + tabbar(tab);
+  mounted = { tab, unmount: SCREENS[tab]($('#app .view-enter')) };
 };
 let lastTab = '';
 const render = () => {
-  const { data, tab, progTab, workout } = appState();
-  if (tab === 'settings') {
-    renderSettings();
+  const { data, tab, workout } = appState();
+  if (SCREENS[tab]) {
+    renderScreen(tab);
     lastTab = tab;
     return;
   }
-  if (unmountSettings) {
-    unmountSettings();
-    unmountSettings = null;
-  }
-  let v;
-  if (tab === 'today') {
-    v = viewToday(data, {
-      today: isoDate(),
-      now: new Date(),
-      draft: workout ? null : loadDraft(),
-      dayIdx: shownDay(),
-    });
-  } else v = viewProgress(data, { today: isoDate(), progTab: progTab });
+  unmountScreen();
+  const v = viewToday(data, {
+    today: isoDate(),
+    now: new Date(),
+    draft: workout ? null : loadDraft(),
+    dayIdx: shownDay(),
+  });
   $('#app').innerHTML =
     '<div class="' + (tab !== lastTab ? 'view-enter' : '') + '">' + v + '</div>' + tabbar(tab);
   lastTab = tab;
@@ -878,11 +897,7 @@ app.subscribe((s, prev) => {
     renderSheet();
   if (
     !s.workout &&
-    (prev.workout ||
-      s.data !== prev.data ||
-      s.tab !== prev.tab ||
-      s.progTab !== prev.progTab ||
-      s.dayIdx !== prev.dayIdx)
+    (prev.workout || s.data !== prev.data || s.tab !== prev.tab || s.dayIdx !== prev.dayIdx)
   )
     render();
 });
@@ -907,10 +922,6 @@ const H = {
   },
   'pick-day': (el) => {
     app.dispatch({ type: 'pickDay', dayIdx: +el.dataset.i });
-  },
-  'prog-tab': (el) => {
-    app.dispatch({ type: 'progTab', progTab: el.dataset.p });
-    window.scrollTo(0, 0);
   },
   'open-warm': (el) => {
     const id = el.dataset.id;
@@ -950,44 +961,15 @@ const H = {
   'set-path': (el) => {
     changeHistory(pickPath, el.dataset.slot, el.dataset.path);
   },
-  'sess-del-ask': (el) => {
-    const s = appState().data.sessions.filter((x) => {
-      return x.id === el.dataset.id;
-    })[0];
-    const promoted =
-      s &&
-      Object.keys(s.entries).some((k) => {
-        return s.entries[k].promotedTo;
-      });
-    confirmBox(
-      'Delete this workout?',
-      'It is removed from your history and the next targets are recalculated.' +
-        (promoted ? ' Level-ups it caused stay.' : '') +
-        ' This cannot be undone.',
-      [
-        { label: 'Delete workout', act: 'sess-del-do', id: el.dataset.id },
-        { label: 'Cancel', act: 'sheet-close', cls: 'ghost' },
-      ]
-    );
-  },
   'sess-del-do': (el) => {
     changeHistory(deleteSession, el.dataset.id);
     closeSheet();
-    toast('Workout deleted');
+    toast(en.progress.delete.done);
   },
   'reset-do': () => {
     changeHistory(startOver);
     closeSheet();
     toast(en.settings.startOver.done);
-  },
-  bar: (el) => {
-    const box = el.closest('.chart-box');
-    if (!box) return;
-    box.querySelectorAll('.bar').forEach((b) => {
-      b.classList.remove('sel');
-    });
-    el.classList.add('sel');
-    box.querySelector('.chart-cap').textContent = el.getAttribute('data-cap');
   },
   'w-exit': () => {
     const W = appState().workout;
@@ -1086,15 +1068,6 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && appState().sheet) closeSheet();
-  if (
-    (e.key === 'Enter' || e.key === ' ') &&
-    e.target &&
-    e.target.getAttribute &&
-    e.target.getAttribute('data-act') === 'bar'
-  ) {
-    e.preventDefault();
-    H.bar(e.target);
-  }
 });
 // WHY: iOS only lets a tap bring the sound back after the screen locked, so every tap during a workout
 // checks it.

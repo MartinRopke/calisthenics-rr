@@ -107,6 +107,18 @@ export const seriesFor = (state: Readonly<Pick<State, 'sessions'>>, slot: Slot):
   return out;
 };
 
+// WHY: Progress counts each exercise that moved up a level, so one workout can bring several.
+export const levelUps = (state: Readonly<Pick<State, 'sessions'>>): number =>
+  state.sessions.reduce(
+    (n, s) => n + Object.values(s.entries ?? {}).filter((e) => e.promotedTo).length,
+    0
+  );
+
+// WHY: a session shorter than a minute still reads "1 min", and one saved without its length
+// shows none.
+export const sessionMinutes = (session: Readonly<Pick<StoredSession, 'durationSec'>>) =>
+  session.durationSec ? Math.max(1, Math.round(session.durationSec / 60)) : null;
+
 export const sessionSummaryText = (
   entry: Readonly<{ kind?: string; sets: readonly (number | null)[] }>
 ): string => {

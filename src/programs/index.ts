@@ -1,4 +1,5 @@
-export { PAIRS, CORE, SLOT_ORDER, START_LEVELS, WARMUP, WARMUP_EXTRAS } from './rr.ts';
+export { PAIRS, CORE, SLOT_ORDER, START_LEVELS, WEEK_GOAL, WARMUP, WARMUP_EXTRAS } from './rr.ts';
 export { isActive, buildSteps, restSeconds, warmupItems } from './steps.ts';
 export { isTrainingDay, scheduleHint, weekCalendar } from './schedule.ts';
 export type { ProgramState, Step, WarmupStep } from './steps.ts';
+export type { CalendarDay, CalendarWeek } from './schedule.ts';

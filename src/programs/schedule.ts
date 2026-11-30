@@ -6,7 +6,7 @@ const TRAINING_WEEKDAYS: readonly number[] = [0, 2, 4];
 export const isTrainingDay = (date: string): boolean => TRAINING_WEEKDAYS.includes(weekday(date));
 
 type Dated = Readonly<{ date: string }>;
-type CalendarDay = Readonly<{
+export type CalendarDay = Readonly<{
   date: string;
   trained: boolean;
   state: 'past' | 'today' | 'future';

@@ -3,3 +3,4 @@ export type { Ladder, Level, Slot, SlotInfo } from './catalog.ts';
 export { VIDEOS } from './videos.ts';
 export { ladderOf, currentLevel, isSlot } from './levels.ts';
 export type { LevelChoice, LevelsState } from './levels.ts';
+export { LevelBars } from './LevelBars.tsx';

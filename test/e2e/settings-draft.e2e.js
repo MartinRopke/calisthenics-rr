@@ -105,7 +105,7 @@ test.describe('settings, draft and backup', () => {
       (await pg.locator('.gcard .chart-cap').first().innerText()) !== '',
       'tapping a bar shows caption'
     );
-    await pg.click('[data-act=prog-tab][data-p=history]');
+    await pg.getByRole('button', { name: 'History', exact: true }).click();
     ok((await count('details.sess')) === 1, 'history lists the workout');
     await pg.click('details.sess summary');
     await shot(pg, '13-history', { fullPage: true });
@@ -122,7 +122,7 @@ test.describe('settings, draft and backup', () => {
     const count = (sel) => pg.locator(sel).count();
     const openHistory = async () => {
       await pg.click('[data-act=tab][data-tab=progress]');
-      await pg.click('[data-act=prog-tab][data-p=history]');
+      await pg.getByRole('button', { name: 'History', exact: true }).click();
     };
 
     await pg.click('[data-act=tab][data-tab=settings]');

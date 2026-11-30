@@ -27,7 +27,6 @@ const addSession = (state, date, sets) => {
 
 const today = (state, o) =>
   V.viewToday(state, { today: TODAY, now: NOW, draft: null, dayIdx: 0, ...o });
-const progress = (state, o) => V.viewProgress(state, { today: TODAY, progTab: 'overview', ...o });
 
 const assertClean = (html) => {
   assert.ok(!html.includes('undefined'), 'output contains "undefined"');
@@ -54,10 +53,6 @@ describe('small helpers', () => {
     assert.equal(V.amountText('hold', 1), '1 s');
     assert.equal(V.amountText('reps', 1), '1 rep');
     assert.equal(V.amountText('reps', 5), '5 reps');
-  });
-
-  it('shortDate turns ISO into dd/mm', () => {
-    assert.equal(V.shortDate('2026-03-04'), '04/03');
   });
 
   it('equipHtml shows the Needs line only when equip is set', () => {
@@ -102,22 +97,6 @@ describe('small helpers', () => {
     assert.equal(meta.includes(' · '), S.label.toLowerCase() !== lvl.name.toLowerCase());
     const same = V.metaLine(s, { label: lvl.name }, lvl, 'pushup');
     assert.equal(same, V.levelText(s, 'pushup'));
-  });
-
-  it('barChart draws one bar per item, a goal line and a caption', () => {
-    const html = V.barChart(
-      [
-        { v: 2, label: '01/03', cap: 'two' },
-        { v: 3, label: '08/03', cap: 'three', up: true },
-      ],
-      { goal: 3, min: 3, valueLabels: true, aria: 'Chart', defaultCap: 'Tap a bar.', h: 100 }
-    );
-    assert.equal(count(html, 'data-act="bar"'), 2);
-    assert.ok(html.includes('class="bar up"'));
-    assert.ok(html.includes('goal 3'));
-    assert.ok(html.includes('aria-label="Chart"'));
-    assert.ok(html.includes('Tap a bar.'));
-    assertClean(html);
   });
 
   it('tabbar marks only the current tab', () => {
@@ -229,59 +208,6 @@ describe('viewToday', () => {
   });
 });
 
-describe('viewProgress', () => {
-  it('shows stats, the week calendar and a card per exercise', () => {
-    const s = fresh();
-    const html = progress(s);
-    assertClean(html);
-    assert.ok(html.includes('<h1>Progress</h1>'));
-    assert.ok(html.includes('data-act="prog-tab" data-p="overview" aria-pressed="true"'));
-    assert.ok(html.includes('data-act="prog-tab" data-p="history" aria-pressed="false"'));
-    assert.ok(html.includes('0</b><span>workouts'));
-    assert.ok(html.includes('This week'));
-    assert.ok(html.includes('Earlier weeks'));
-    SLOT_ORDER.forEach((slot) => assert.ok(html.includes('id="pc-' + slot + '"'), slot));
-    assert.ok(html.includes('No records yet.'));
-    assert.ok(html.includes('Waiting for the equipment.'));
-  });
-
-  it('captions a single set of one rep in the singular', () => {
-    const s = fresh();
-    addSession(s, '2026-03-04', { pushup: [1] });
-    const html = progress(s);
-    assert.ok(html.includes(' · 1 rep'));
-    assert.ok(!html.includes(' · 1 reps'));
-  });
-
-  it('counts workouts and level ups and draws bars from the history', () => {
-    const s = fresh();
-    addSession(s, '2026-03-02', { pushup: [5, 5, 5] });
-    addSession(s, '2026-03-04', { pushup: [8, 8, 8] });
-    const html = progress(s);
-    assertClean(html);
-    assert.ok(html.includes('2</b><span>workouts'));
-    assert.ok(html.includes('1</b><span>level up'));
-    assert.ok(html.includes('class="bar up"'));
-    assert.ok(html.includes('moved up to '));
-    assert.ok(html.includes('04/03'));
-  });
-
-  it('history tab lists workouts newest first with a delete button', () => {
-    const empty = progress(fresh(), { progTab: 'history' });
-    assert.ok(empty.includes('Workouts you finish show up here.'));
-    const s = fresh();
-    addSession(s, '2026-03-02', { pushup: [5, 5, 5] });
-    addSession(s, '2026-03-04', { pushup: [8, 8, 8] });
-    const html = progress(s, { progTab: 'history' });
-    assertClean(html);
-    assert.equal(count(html, '<details class="sess">'), 2);
-    assert.ok(html.indexOf('04/03') < html.indexOf('02/03'));
-    assert.equal(count(html, 'data-act="sess-del-ask"'), 2);
-    assert.ok(html.includes('level up</span>'));
-    assert.ok(html.includes('1 exercise ·') && html.includes('30 min'));
-  });
-});
-
 describe('video embed', () => {
   it('embeds through the no-cookie domain with the video id', () => {
     const url = V.videoEmbedUrl('abc123');
@@ -316,56 +242,6 @@ describe('video embed', () => {
 
   it('has a plain YouTube link to fall back on', () => {
     assert.equal(V.videoWatchUrl('abc123'), 'https://www.youtube.com/watch?v=abc123');
-  });
-});
-
-describe('progress week calendar', () => {
-  it('draws 7 day cells for this week and 7 for each of the 7 earlier weeks', () => {
-    const html = progress(fresh());
-    assertClean(html);
-    assert.equal(html.match(/class="cal-day[ "]/g).length, 7 * 8);
-  });
-
-  it('marks the days with a workout and today', () => {
-    const s = fresh();
-    addSession(s, '2026-03-02', { pushup: [5, 5, 5] }); // WHY: a Monday.
-    addSession(s, '2026-03-04', { pushup: [5, 5, 5] }); // WHY: a Wednesday, which is today.
-    const html = progress(s);
-    assert.equal(html.match(/class="cal-day[^"]*\bdone\b/g).length, 2);
-    assert.equal(html.match(/class="cal-day[^"]*\btoday\b/g).length, 1);
-    assert.ok(html.includes('aria-label="Wed 04/03: workout done"'));
-    assert.ok(html.includes('aria-label="Fri 06/03: not yet"'));
-  });
-
-  it('says how many workouts are left to reach the weekly goal', () => {
-    const s = fresh();
-    addSession(s, '2026-03-02', { pushup: [5, 5, 5] });
-    assert.ok(progress(s).includes('2 more to reach the weekly goal'));
-  });
-
-  it('celebrates the weekly goal at 3 workouts', () => {
-    const s = fresh();
-    addSession(s, '2026-03-02', { pushup: [5, 5, 5] });
-    addSession(s, '2026-03-04', { pushup: [5, 5, 5] });
-    addSession(s, '2026-03-06', { pushup: [5, 5, 5] });
-    assert.ok(progress(s).includes('Weekly goal reached'));
-  });
-
-  it('shows the streak of weeks that met the goal', () => {
-    const s = fresh();
-    ['2026-02-23', '2026-02-25', '2026-02-27'].forEach((d) =>
-      addSession(s, d, { pushup: [5, 5, 5] })
-    );
-    const html = progress(s);
-    assert.ok(html.includes('1</b><span>week streak'));
-  });
-
-  it('marks earlier weeks that met the goal', () => {
-    const s = fresh();
-    ['2026-02-23', '2026-02-25', '2026-02-27'].forEach((d) =>
-      addSession(s, d, { pushup: [5, 5, 5] })
-    );
-    assert.equal(count(progress(s), 'cal-week met'), 1);
   });
 });
 

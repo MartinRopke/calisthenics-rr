@@ -5,7 +5,9 @@ import { finishWorkout } from '../../../src/workout/index.ts';
 import {
   applyFinish,
   defaultState,
+  levelUps,
   seriesFor,
+  sessionMinutes,
   sessionSummaryText,
 } from '../../../src/history/index.ts';
 import type { State } from '../../../src/history/index.ts';
@@ -157,5 +159,38 @@ describe('summary of the sets', () => {
 
   it('adds seconds to a hold', () => {
     assert.equal(sessionSummaryText({ kind: 'hold', sets: [20, 20] }), '20 · 20 s');
+  });
+});
+
+describe('level ups in the history', () => {
+  it('counts every exercise that moved up a level, across the workouts', () => {
+    const up = { name: 'Squat', sets: [8, 8, 8], promotedTo: 'Split squat' };
+    const s = {
+      sessions: [
+        at('a', '2026-11-16', { squat: up, pushup: { ...up, promotedTo: 'Full push-up' } }),
+        at('b', '2026-11-18', { squat: { name: 'Squat', sets: [5] } }),
+        at('c', '2026-11-20', { row: up }),
+        { id: 'd', date: '2026-11-23' },
+      ],
+    };
+    assert.equal(levelUps(s), 3);
+  });
+});
+
+describe('length of a session in minutes', () => {
+  it('rounds to the nearest minute', () => {
+    assert.equal(sessionMinutes({ durationSec: 1769 }), 29);
+  });
+
+  it('shows at least one minute for a very short session', () => {
+    assert.equal(sessionMinutes({ durationSec: 10 }), 1);
+  });
+
+  it('has no length when the duration was not saved', () => {
+    assert.equal(sessionMinutes({}), null);
+  });
+
+  it('has no length when the duration is zero', () => {
+    assert.equal(sessionMinutes({ durationSec: 0 }), null);
   });
 });

@@ -1,4 +1,11 @@
-export { defaultState, applyFinish, seriesFor, sessionSummaryText } from './sessions.ts';
+export {
+  defaultState,
+  applyFinish,
+  seriesFor,
+  levelUps,
+  sessionMinutes,
+  sessionSummaryText,
+} from './sessions.ts';
 export { weeklyCounts, weekStreak } from './weeks.ts';
 export { projectWorkouts } from './projection.ts';
 export {
@@ -22,5 +29,7 @@ export {
   mergeBackup,
   createHistoryStore,
 } from './storage.ts';
+export { Progress } from './Progress.tsx';
+export type { ProgressSection, ProgressShell } from './Progress.tsx';
 export type { State } from './sessions.ts';
 export type { SyncStatus } from './storage.ts';

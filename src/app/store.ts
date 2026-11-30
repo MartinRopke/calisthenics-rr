@@ -1,10 +1,9 @@
 import { advance } from '../workout/index.ts';
 import type { Advanced, Finished, Session, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
-import type { State, SyncStatus } from '../history/index.ts';
+import type { ProgressSection, State, SyncStatus } from '../history/index.ts';
 
 type Tab = 'today' | 'progress' | 'settings';
-type ProgTab = 'overview' | 'history';
 
 // WHY: the store only carries the history. Every change to it is a rule of history/.
 export type History = Readonly<State>;
@@ -40,7 +39,7 @@ export interface AppState {
   readonly data: History;
   readonly sync: SyncStatus;
   readonly tab: Tab;
-  readonly progTab: ProgTab;
+  readonly progTab: ProgressSection;
   readonly dayIdx: number;
   readonly sheet: Sheet | null;
   readonly workout: Workout | null;
@@ -54,7 +53,7 @@ export type Action =
   | { readonly type: 'historyChanged'; readonly data: History }
   | { readonly type: 'syncChanged'; readonly sync: SyncStatus }
   | { readonly type: 'tab'; readonly tab: Tab }
-  | { readonly type: 'progTab'; readonly progTab: ProgTab }
+  | { readonly type: 'progTab'; readonly progTab: ProgressSection }
   | { readonly type: 'pickDay'; readonly dayIdx: number }
   | { readonly type: 'sheet'; readonly sheet: Sheet | null }
   | { readonly type: 'workoutStarted'; readonly workout: Workout }

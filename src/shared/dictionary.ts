@@ -1,6 +1,15 @@
 // WHY: every text the React screens show comes from here, so a second language is one more object
 // of the same type, and a missing key in it is a compile error.
-const workouts = (n: number): string => `${String(n)} ${n === 1 ? 'workout' : 'workouts'}`;
+const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+const workouts = (n: number): string => `${String(n)} ${plural(n, 'workout', 'workouts')}`;
+// WHY: holds count seconds and every other level counts reps, so one set reads "1 rep" or "20 s"
+// and several read "5 + 5 + 4 reps".
+const amount = (kind: string | undefined, sets: readonly (number | null)[]): string => {
+  const [only] = sets;
+  if (sets.length === 1 && typeof only === 'number')
+    return kind === 'hold' ? `${String(only)} s` : `${String(only)} ${plural(only, 'rep', 'reps')}`;
+  return sets.join(' + ') + (kind === 'hold' ? ' s' : ' reps');
+};
 
 export const en = {
   settings: {
@@ -70,6 +79,63 @@ export const en = {
       confirm: 'Delete everything',
       cancel: 'Cancel',
       done: 'Everything deleted',
+    },
+  },
+  progress: {
+    title: 'Progress',
+    sections: 'Progress sections',
+    overview: 'Overview',
+    history: 'History',
+    workouts: (n: number) => plural(n, 'workout', 'workouts'),
+    streak: 'week streak',
+    levelUps: (n: number) => plural(n, 'level up', 'level ups'),
+    thisWeek: 'This week',
+    earlierWeeks: 'Earlier weeks',
+    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    day: {
+      done: 'workout done',
+      future: 'not yet',
+      today: 'no workout yet',
+      past: 'no workout',
+      label: (weekday: string, date: string, what: string) => `${weekday} ${date}: ${what}`,
+    },
+    weekCount: (n: number, goal: number) => `${String(n)}/${String(goal)}`,
+    goalMet: ' ✓',
+    done: '✓',
+    goalReached: 'Weekly goal reached',
+    goalLeft: (n: number) => `${String(n)} more to reach the weekly goal`,
+    eachExercise: 'Each exercise',
+    chartHint:
+      'Each bar is a workout: total reps (seconds on holds). Orange marks the workout where you moved up a level.',
+    level: (n: number, of: number) => `Level ${String(n)} of ${String(of)}`,
+    waiting: 'Waiting for the equipment.',
+    noRecords: 'No records yet. Do a workout to see your progress.',
+    chart: (exercise: string) => `Total per workout for ${exercise}`,
+    caption: (
+      date: string,
+      name: string,
+      kind: string | undefined,
+      sets: readonly (number | null)[],
+      movedUpTo: string
+    ) =>
+      [date, name, amount(kind, sets), ...(movedUpTo ? [`moved up to ${movedUpTo}`] : [])].join(
+        ' · '
+      ),
+    noWorkouts: 'Workouts you finish show up here.',
+    sessionLength: (exercises: number, minutes: number | null) =>
+      `${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}` +
+      (minutes ? ` · ${String(minutes)} min` : ''),
+    levelUp: 'level up',
+    delete: {
+      button: 'Delete this workout',
+      ask: 'Delete this workout?',
+      askText: (keptLevelUps: boolean) =>
+        'It is removed from your history and the next targets are recalculated.' +
+        (keptLevelUps ? ' Level-ups it caused stay.' : '') +
+        ' This cannot be undone.',
+      confirm: 'Delete workout',
+      cancel: 'Cancel',
+      done: 'Workout deleted',
     },
   },
 };
