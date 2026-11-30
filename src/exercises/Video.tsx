@@ -12,7 +12,7 @@ const videos: Readonly<Record<string, Clip | undefined>> = VIDEOS;
 // is a hook of the shell (.claude/rules/react.md). Each player calls it, so each keeps its own
 // timers and listener, and it hands back what the player calls with its frame each time the frame
 // loads. Without the shell, as in a test of the box alone, it does nothing.
-export type CaptionsHook = () => (frame: HTMLIFrameElement) => void;
+type CaptionsHook = () => (frame: HTMLIFrameElement) => void;
 const noCaptions: CaptionsHook = () => () => undefined;
 export const PlayerCaptions = createContext<CaptionsHook>(noCaptions);
 
