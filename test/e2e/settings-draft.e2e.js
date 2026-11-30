@@ -5,6 +5,7 @@ import {
   launchBrowser,
   newMobileContext,
   openApp,
+  reloadApp,
   settle,
   shot,
   startServer,
@@ -133,10 +134,7 @@ test.describe('settings, draft and backup', () => {
     await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'import restores history');
-    const reloaded = pg.waitForResponse((r) => r.url().endsWith('/api/state'));
-    await pg.reload();
-    await reloaded;
-    await settle(pg);
+    await reloadApp(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'local mode persists after reload');
     await pg.click('[data-act=tab][data-tab=settings]');

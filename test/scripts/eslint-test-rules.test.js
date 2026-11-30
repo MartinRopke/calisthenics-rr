@@ -18,12 +18,15 @@ const UNIT = 'test/unit/sample.test.js';
 const E2E = 'test/e2e/sample.e2e.js';
 const head = "import { expect, test, vi } from 'vitest';\n";
 
-test('a unit test needs an assertion, and node:assert counts as one', async () => {
+test('a unit test needs an assertion', async () => {
   assert.ok(
     (await rulesHit(head + "test('adds', () => { add(1, 2); });\n", UNIT)).includes(
       'vitest/expect-expect'
     )
   );
+});
+
+test('node:assert counts as an assertion', async () => {
   const code = [
     "import assert from 'node:assert/strict';",
     "import { test } from 'vitest';",
@@ -33,11 +36,17 @@ test('a unit test needs an assertion, and node:assert counts as one', async () =
   assert.deepEqual(await rulesHit(code, UNIT), []);
 });
 
-test('bans duplicate titles, conditional expect and expect outside a test', async () => {
+test('bans duplicate test titles', async () => {
   const twice = "test('adds', () => { expect(1).toBe(1); });\n".repeat(2);
   assert.ok((await rulesHit(head + twice, UNIT)).includes('vitest/no-identical-title'));
+});
+
+test('bans expect inside a condition', async () => {
   const conditional = "test('adds', () => { if (x) expect(x).toBe(1); });\n";
   assert.ok((await rulesHit(head + conditional, UNIT)).includes('vitest/no-conditional-expect'));
+});
+
+test('bans expect outside a test', async () => {
   assert.ok(
     (await rulesHit(head + 'expect(1).toBe(1);\n', UNIT)).includes('vitest/no-standalone-expect')
   );
@@ -59,13 +68,19 @@ test('asks for the exact matcher when a weaker one is used', async () => {
   }
 });
 
-test('bans stored output matchers, mocks of project modules and real timers in unit tests', async () => {
+test('bans stored output matchers in unit tests', async () => {
   const stored = "test('renders', () => { expect(html).toMatchSnapshot(); });\n";
   assert.ok((await rulesHit(head + stored, UNIT)).includes('vitest/no-restricted-matchers'));
   const inline = "test('renders', () => { expect(html).toMatchInlineSnapshot(); });\n";
   assert.ok((await rulesHit(head + inline, UNIT)).includes('vitest/no-restricted-matchers'));
+});
+
+test('bans mocks of project modules in unit tests', async () => {
   const mock = "vi.mock('../../src/domain/logic.js');\n";
   assert.ok((await rulesHit(head + mock, UNIT)).includes('local/mock-boundaries'));
+});
+
+test('bans real timers in unit tests', async () => {
   const sleep =
     "test('waits', async () => { await new Promise((r) => setTimeout(r, 5)); expect(1).toBe(1); });\n";
   assert.ok((await rulesHit(head + sleep, UNIT)).includes('local/real-timers'));

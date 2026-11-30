@@ -56,7 +56,7 @@ const UNIT_TESTS = ['test/{unit,scripts,server}/**/*.test.{js,ts,tsx}'];
 const E2E_TESTS = ['test/e2e/**/*.{js,ts}'];
 const COMPONENT_TESTS = ['test/**/*.test.tsx'];
 
-// WHY: tests that verify nothing or verify loosely (rearchitecture spec, Test quality). The suite
+// WHY: tests that verify nothing or verify loosely (ADR 0017). The suite
 // asserts with node:assert as well as expect, so both count as an assertion.
 const UNIT_TEST_RULES = {
   'vitest/expect-expect': [

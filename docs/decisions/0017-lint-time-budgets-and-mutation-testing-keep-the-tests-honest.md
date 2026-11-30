@@ -6,7 +6,7 @@ Builds on [0014](0014-deterministic-first.md) and [0016](0016-react-vite-and-str
 
 ## Context
 
-Step 2 of the rearchitecture rewrites most of the app, and Claude writes most of its tests. A test that runs code without checking it, waits a fixed time for the screen, or mocks the module it claims to test passes today and protects nothing. Coverage cannot see this: it says a line ran, not that an assertion cares about it. Slow tests hurt in another way: `check:fast` runs at every commit and every Stop of Claude, so it must stay quick. The alternatives were review alone (it misses the same things every time) or a text rule in `.claude/rules/tests.md` (ADR 0014 puts a rule a tool can check in the tool).
+The rearchitecture rewrites most of the app, and Claude writes most of its tests. A test that runs code without checking it, waits a fixed time for the screen, or mocks the module it claims to test passes today and protects nothing. Coverage cannot see this: it says a line ran, not that an assertion cares about it. Slow tests hurt in another way: `check:fast` runs at every commit and every Stop of Claude, so it must stay quick. The alternatives were review alone (it misses the same things every time) or a text rule in `.claude/rules/tests.md` (ADR 0014 puts a rule a tool can check in the tool).
 
 ## Decision
 

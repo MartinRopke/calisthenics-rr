@@ -37,7 +37,7 @@ export const selectSteps = (steps, suite) => {
 };
 
 // WHY: check:fast runs at every commit and every Stop, so it fails when it grows past 15 s
-// (rearchitecture spec, Test quality).
+// (ADR 0017).
 const BUDGETS_MS = { fast: 15_000 };
 
 export const budgetFor = (suite) => BUDGETS_MS[suite];

@@ -57,12 +57,16 @@ export const settle = (page) =>
 
 // WHY: the app renders once at start and again when /api/state answers, so a test that taps before
 // that answer could act on the empty first screen.
-export const openApp = async (page, url) => {
+const afterLoad = async (page, navigate) => {
   const loaded = page.waitForResponse((r) => r.url().endsWith('/api/state'));
-  await page.goto(url);
+  await navigate();
   await loaded;
   await settle(page);
 };
+
+export const openApp = (page, url) => afterLoad(page, () => page.goto(url));
+
+export const reloadApp = (page) => afterLoad(page, () => page.reload());
 
 export const shot = (page, name, options = {}) => {
   mkdirSync(SHOTS, { recursive: true });

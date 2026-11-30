@@ -1,11 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
-// WHY: the budgets of the rearchitecture spec (Test quality). A test that passes only on a retry is
-// flaky, and a flaky test is a failure. The suite budget applies in CI, where nothing else runs.
+// WHY: the budgets of ADR 0017. A test that passes only on a retry is flaky, and a flaky test is
+// a failure. The suite budget applies in CI, where nothing else runs.
 export const e2eConfig = (env) => ({
   testDir: 'test/e2e',
   testMatch: '*.e2e.js',
-  // WHY: some flows wait on real timers (beeps, pause), so one test at a time keeps them exact.
+  // WHY: some flows wait on real timers (the countdown beeps, the video fallback), so one test at
+  // a time keeps them exact.
   workers: 1,
   timeout: 30_000,
   globalTimeout: env.CI ? 240_000 : 0,

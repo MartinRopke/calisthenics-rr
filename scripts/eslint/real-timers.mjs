@@ -28,18 +28,18 @@ export const realTimers = {
     },
   },
   create: (context) => {
-    const found = [];
-    let fake = false;
+    const realTimerUses = [];
+    let usesFakeTimers = false;
     return {
       ImportDeclaration: (node) => {
-        if (TIMER_MODULES.has(node.source.value)) found.push({ node, messageId: 'sleep' });
+        if (TIMER_MODULES.has(node.source.value)) realTimerUses.push({ node, messageId: 'sleep' });
       },
       CallExpression: (node) => {
-        if (isFakeTimersCall(node.callee)) fake = true;
-        if (TIMERS.has(timerName(node.callee))) found.push({ node, messageId: 'timer' });
+        if (isFakeTimersCall(node.callee)) usesFakeTimers = true;
+        if (TIMERS.has(timerName(node.callee))) realTimerUses.push({ node, messageId: 'timer' });
       },
       'Program:exit': () => {
-        if (!fake) for (const report of found) context.report(report);
+        if (!usesFakeTimers) for (const report of realTimerUses) context.report(report);
       },
     };
   },

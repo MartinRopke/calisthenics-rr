@@ -80,7 +80,7 @@ test('a suite that passes but runs over its time budget fails', async () => {
   });
 });
 
-test('a suite within its time budget passes, and one with no budget never fails on time', async () => {
+test('a suite within its time budget passes', async () => {
   const exec = fakeExec({ lint: { code: 0, output: '' } });
   const within = await runChecks([{ name: 'lint' }], {
     exec,
@@ -88,11 +88,18 @@ test('a suite within its time budget passes, and one with no budget never fails 
     now: clock(0, 15_000),
   });
   assert.equal(within.ok, true);
+});
+
+test('a suite with no budget never fails on time', async () => {
+  const exec = fakeExec({ lint: { code: 0, output: '' } });
   const unbounded = await runChecks([{ name: 'lint' }], { exec, now: clock(0, 600_000) });
   assert.equal(unbounded.ok, true);
 });
 
-test('the fast suite has a 15 s budget and the full suite none', () => {
+test('the fast suite has a 15 s budget', () => {
   assert.equal(budgetFor('fast'), 15_000);
+});
+
+test('the full suite has no time budget', () => {
   assert.equal(budgetFor('full'), undefined);
 });

@@ -5,6 +5,7 @@ import {
   launchBrowser,
   newMobileContext,
   openApp,
+  reloadApp,
   settle,
   shot,
   startServer,
@@ -104,10 +105,7 @@ test.describe('full workout', () => {
     for (const e of repEntries) assert.deepEqual(e.sets, e.targets);
     // WHY: a reload must read the data back from the server file.
     await page.evaluate(() => localStorage.removeItem('treinoRR.v1'));
-    const reloaded = page.waitForResponse((r) => r.url().endsWith('/api/state'));
-    await page.reload();
-    await reloaded;
-    await settle(page);
+    await reloadApp(page);
     await page.click('[data-act=tab][data-tab=progress]');
     console.log(
       'after reload (server only):',

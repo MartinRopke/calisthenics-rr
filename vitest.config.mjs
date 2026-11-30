@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
-// WHY: a project per test folder gives each its own time budget (rearchitecture spec, Test
-// quality): unit tests are pure and must stay fast, while script and server tests spawn processes.
-const folder = (name, testTimeout) => ({
+// WHY: a project per test folder gives each its own time budget (ADR 0017): unit tests are pure
+// and must stay fast, while script and server tests spawn processes.
+const testProject = (name, testTimeout) => ({
   extends: true,
   test: { name, include: [`test/${name}/**/*.test.{js,ts,tsx}`], testTimeout },
 });
@@ -13,7 +13,7 @@ export default defineConfig({
     root: import.meta.dirname,
     // WHY: a test that passes only on a retry is flaky, and a flaky test is a failure.
     retry: 0,
-    projects: [folder('unit', 200), folder('scripts', 5000), folder('server', 5000)],
+    projects: [testProject('unit', 200), testProject('scripts', 5000), testProject('server', 5000)],
     coverage: {
       provider: 'v8',
       // WHY: the gate covers pure modules only (ADR 0016), so it

@@ -5,9 +5,12 @@ import { e2eConfig } from '../../playwright.config.mjs';
 
 const project = (name) => vitestConfig.test.projects.find((p) => p.test.name === name).test;
 
-test('a unit test fails after 200 ms, and no Vitest test is retried', () => {
+test('a unit test fails after 200 ms', () => {
   assert.equal(project('unit').testTimeout, 200);
   assert.deepEqual(project('unit').include, ['test/unit/**/*.test.{js,ts,tsx}']);
+});
+
+test('no Vitest test is retried', () => {
   assert.equal(vitestConfig.test.retry, 0);
 });
 
