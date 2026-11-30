@@ -99,6 +99,8 @@ const settingsShell = {
     sounds.play('chime');
     return sounds.state();
   },
+  // WHY: the confirmation sheet is not React yet, so it reads the English dictionary directly.
+  // With profiles it must take the dictionary of the profile's language.
   askStartOver: () => {
     const words = en.settings.startOver;
     confirmBox(words.ask, words.askText, [

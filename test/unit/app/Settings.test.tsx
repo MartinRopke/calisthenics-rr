@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { backupText, defaultState } from '../../../src/history/index.ts';
 import type { SyncStatus } from '../../../src/history/index.ts';
@@ -47,6 +47,16 @@ describe('the Settings screen', () => {
     renderSettings({ sync: 'local' });
     expect(
       screen.getByText('No server file here: your data stays only in this browser.')
+    ).toBeInTheDocument();
+  });
+
+  it('says so when saving to the file fails after the screen opened', () => {
+    const { store } = renderSettings({ sync: 'file' });
+    act(() => {
+      store.dispatch({ type: 'syncChanged', sync: 'file-error' });
+    });
+    expect(
+      screen.getByText('Could not save to the file. Your data stays in this browser.')
     ).toBeInTheDocument();
   });
 
