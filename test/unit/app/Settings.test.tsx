@@ -14,7 +14,7 @@ const ONE_WORKOUT = backupText({
   sessions: [{ id: 's1', date: '2026-11-16', entries: {} }],
 });
 
-// WHY: a stand in for app.js, which saves each change and shows each message in its toast.
+// WHY: a stand in for the app shell, which saves each change and shows each message in its toast.
 const renderSettings = ({
   data = defaultState(),
   sync = 'file',

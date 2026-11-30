@@ -32,6 +32,20 @@ const targets = (list: readonly number[]): string =>
     ? `${String(list.length)} × ${String(list[0])}`
     : list.join(' · ');
 
+// WHY: a rest counts down as "1:30".
+const clock = (seconds: number): string => {
+  const s = Math.max(0, Math.ceil(seconds));
+  const rest = s % 60;
+  return `${String(Math.floor(s / 60))}:${rest < 10 ? '0' : ''}${String(rest)}`;
+};
+// WHY: a timed hold or warm-up item shows the 3, 2, 1 before it starts, then its seconds left.
+const timer = ({ countdown, remaining }: Readonly<{ countdown: number; remaining: number }>) =>
+  countdown ? String(countdown) : `${String(Math.max(0, Math.ceil(remaining)))} s`;
+// WHY: a group of the workout reads "Pair 1 of 3", or "Core" for the trio.
+const group = (name: string): string => (name === 'core' ? 'Core' : `Pair ${name.slice(1)} of 3`);
+const amount = (kind: string, n: number): string =>
+  kind === 'hold' ? `${String(n)} s` : `${String(n)} ${plural(n, 'rep', 'reps')}`;
+
 export const en = {
   tabs: {
     label: 'Sections',
@@ -128,6 +142,71 @@ export const en = {
       kind === 'hold' ? `+${String(n)} s` : `+${String(n)} ${plural(n, 'rep', 'reps')}`,
     changed: 'Changed',
     then: (name: string) => `then: ${name}`,
+  },
+  workout: {
+    region: 'Workout in progress',
+    leave: 'Leave workout',
+    leaveMark: '×',
+    progress: 'Workout progress',
+    count: (done: number, total: number) => `${String(done)}/${String(total)}`,
+    warmupItem: (n: number, of: number) => `Warm-up · Item ${String(n)} of ${String(of)}`,
+    adjust: (seconds: number) => (seconds < 0 ? `−${String(-seconds)}` : `+${String(seconds)}`),
+    adjustLabel: (seconds: number) =>
+      seconds < 0 ? `Minus ${String(-seconds)} seconds` : `Plus ${String(seconds)} seconds`,
+    timer,
+    clock,
+    pause: 'Pause',
+    resume: 'Resume',
+    done: 'Done',
+    startTimer: 'Start timer',
+    back: 'Back',
+    skip: 'Skip',
+    skipItem: 'Skip this item',
+    skipAll: 'Skip all',
+    skipWarmup: 'Skip warm-up',
+    skipExercise: 'Skip exercise',
+    finish: 'Finish',
+    finishWorkout: 'Finish workout',
+    howTo: 'How to',
+    swap: {
+      hint: 'No equipment? Swap it. Swaps are not from the guide.',
+      label: 'Swap exercise',
+      guide: 'Band or t-shirt',
+    },
+    set: (groupName: string, n: number) => `${group(groupName)} · Set ${String(n)} of 3`,
+    target: ({ kind, perSide }: Readonly<{ kind: string; perSide: boolean }>) =>
+      (kind === 'hold' ? 'seconds' : 'reps') + (perSide ? ' per side' : '') + ' target',
+    sides: 'Sides',
+    right: 'Right side',
+    left: 'Left side',
+    hit: 'Hit target',
+    miss: 'Missed',
+    stopMissed: 'Stop, missed',
+    upNext: 'Rest · Up next',
+    rest: 'Rest',
+    next: (
+      n: number,
+      { kind, perSide, target }: Readonly<{ kind: string; perSide: boolean; target: number }>
+    ) => `Set ${String(n)} of 3 · target ${amount(kind, target)}${perSide ? ' per side' : ''}`,
+    restMore: '+ 15 s',
+    skipped: (exercise: string) => `${exercise} skipped today`,
+    complete: 'Workout complete',
+    length: (minutes: number, exercises: number) =>
+      `${String(minutes)} min · ${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}`,
+    levelUp: (from: string, to: string) => `Level up: ${from} → ${to}. Next time, start at 3 × 5.`,
+    noSets: 'No sets logged.',
+    close: 'Close',
+    leaveAsk: {
+      ask: 'Leave workout?',
+      askText: (logged: boolean) =>
+        logged
+          ? 'You can save what you did or continue later where you stopped.'
+          : 'You have not logged any set yet.',
+      stay: 'Continue workout',
+      save: 'Save and finish',
+      leave: (logged: boolean) => (logged ? 'Leave and continue later' : 'Leave workout'),
+      discard: 'Discard workout',
+    },
   },
   settings: {
     title: 'Settings',

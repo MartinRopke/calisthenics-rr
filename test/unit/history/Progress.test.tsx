@@ -14,7 +14,7 @@ const withWorkouts = (...days: readonly [string, Parameters<typeof mkW>[1]][]): 
   return state;
 };
 
-// WHY: a stand in for app.js, which keeps the open section in the store and asks before deleting.
+// WHY: a stand in for the app shell, which keeps the open section in the store and asks before deleting.
 const renderProgress = ({
   data = defaultState(),
   section = 'overview',

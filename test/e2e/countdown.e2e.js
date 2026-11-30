@@ -39,7 +39,8 @@ test.describe('countdown beeps', () => {
     await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await settle(page);
     const t0 = await page.evaluate(() => performance.now());
-    for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]'); // WHY: the fourth item is timed, so it starts the 3, 2, 1.
+    for (let i = 0; i < 3; i++)
+      await page.getByRole('button', { name: 'Done', exact: true }).click(); // WHY: the fourth item is timed, so it starts the 3, 2, 1.
     // WHY: the "go" beep (1175 Hz) ends the 3, 2, 1, so every countdown beep has been asked for.
     await page.waitForFunction(() => window.__beeps.some((b) => b.freq === 1175));
     const beeps = await page.evaluate(() => window.__beeps);

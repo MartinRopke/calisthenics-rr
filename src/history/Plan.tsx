@@ -15,7 +15,7 @@ import { useText } from '../shared/index.ts';
 import type { ProjectedItem, ProjectedWorkout } from './projection.ts';
 import type { State } from './sessions.ts';
 
-// WHY: tapping an exercise or a warm-up item opens its sheet, which app.js still draws.
+// WHY: tapping an exercise or a warm-up item opens its sheet, which the app shell draws.
 export interface PlanShell {
   readonly openExercise: (slot: Slot, levelId?: string) => void;
   readonly openWarmup: (id: string) => void;

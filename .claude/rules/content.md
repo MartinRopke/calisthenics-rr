@@ -27,5 +27,5 @@ paths:
 
 ## Screens
 
-- Screens move to React one at a time (ADR 0021). A React screen takes every text from `src/shared/dictionary.ts` through `useText()`. The sheets are React too, and a video box is `Video` or `VideoChoice` in `src/exercises/Video.tsx`. Only the workout is not converted yet: HTML strings built in `src/app/app.js` with helpers from `src/app/views.js`.
+- Every screen is React (ADR 0021) and takes every text from `src/shared/dictionary.ts` through `useText()`, which the UI text check enforces. A video box is `Video` or `VideoChoice` in `src/exercises/Video.tsx`.
 - Every screen works at any window size on the Mac and at 390 px wide, with touch targets of at least 44 px. `src/style.css` carries the light and dark theme.

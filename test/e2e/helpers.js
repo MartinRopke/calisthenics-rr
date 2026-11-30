@@ -79,3 +79,9 @@ export const openTab = (page, name) =>
     .getByRole('navigation', { name: 'Sections' })
     .getByRole('button', { name, exact: true })
     .click();
+
+// WHY: the workout buttons, found by role and exact name. A set is logged by "Hit target",
+// "Missed" or, on a running hold, "Stop, missed".
+export const HIT = 'role=button[name="Hit target"s]';
+export const LOG_SET = 'role=button[name=/^(Hit target|Missed|Stop, missed)$/]';
+export const REST_SKIP = 'role=button[name="Skip"s]';

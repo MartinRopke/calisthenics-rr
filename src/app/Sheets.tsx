@@ -1,23 +1,26 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { ExerciseSheet } from '../exercises/index.ts';
 import type { ExerciseSheetShell } from '../exercises/index.ts';
 import { WarmupSheet } from '../programs/index.ts';
 import { changeLevelEvent, levelLocked } from '../workout/index.ts';
 import type { WorkoutEvent } from '../workout/index.ts';
 import { pickLevel, pickPath, recentRecords, todayProjection } from '../history/index.ts';
-import { Sheet, isoDate } from '../shared/index.ts';
+import { Sheet, isoDate, useText } from '../shared/index.ts';
 import { useAppState } from './AppStore.tsx';
-import type { ConfirmButton, History, OpenSheet } from './store.ts';
+import type { Ask, History, OpenSheet } from './store.ts';
 
-// WHY: what the sheets ask of app.js: saving a change to the history, passing an event to the
-// workout in progress, closing the sheet, running the button of a confirmation, whose handlers
-// still live in app.js, and stopping the page under a sheet from scrolling.
+// WHY: what the sheets ask of the app shell: saving a change to the history, passing an event to
+// the workout in progress, closing the sheet and running the answer of a confirmation.
 export interface SheetShell {
   readonly change: (change: (data: History) => History) => History;
   readonly send: (event: WorkoutEvent) => void;
   readonly close: () => void;
-  readonly confirm: (button: ConfirmButton) => void;
-  readonly lockPage: (locked: boolean) => void;
+  readonly startOver: () => void;
+  readonly deleteSession: (id: string) => void;
+  readonly finishWorkout: () => void;
+  readonly leaveWorkout: () => void;
+  readonly discardWorkout: () => void;
 }
 type ExerciseOpen = Extract<OpenSheet, { kind: 'exercise' }>;
 
@@ -71,33 +74,96 @@ const WarmupSheetScreen = ({ id, shell }: { readonly id: string; readonly shell:
   return item ? <WarmupSheet item={item} onClose={shell.close} /> : null;
 };
 
-const ConfirmSheet = ({
-  sheet,
-  shell,
+const Choice = ({
+  className = 'btn ',
+  onClick,
+  children,
 }: {
-  readonly sheet: Extract<OpenSheet, { kind: 'confirm' }>;
-  readonly shell: SheetShell;
+  readonly className?: string;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
 }) => (
-  <Sheet label={sheet.title} onClose={shell.close}>
-    <h2>{sheet.title}</h2>
+  <button className={className} onClick={onClick}>
+    {children}
+  </button>
+);
+
+const Confirm = ({
+  title,
+  text,
+  onClose,
+  children,
+}: {
+  readonly title: string;
+  readonly text: string;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}) => (
+  <Sheet label={title} onClose={onClose}>
+    <h2>{title}</h2>
     <p className="muted" style={{ marginTop: 8 }}>
-      {sheet.text}
+      {text}
     </p>
-    <div style={{ marginTop: 18, display: 'grid', gap: 10 }}>
-      {sheet.buttons.map((b) => (
-        <button
-          key={b.label}
-          className={'btn ' + (b.cls ?? '')}
-          onClick={() => {
-            shell.confirm(b);
-          }}
-        >
-          {b.label}
-        </button>
-      ))}
-    </div>
+    <div style={{ marginTop: 18, display: 'grid', gap: 10 }}>{children}</div>
   </Sheet>
 );
+
+// WHY: each question of a confirmation with its answers. The first answer does what was asked,
+// and the ghost ones leave it undone.
+const ConfirmSheet = ({ ask, shell }: { readonly ask: Ask; readonly shell: SheetShell }) => {
+  const text = useText();
+  switch (ask.kind) {
+    case 'startOver': {
+      const words = text.settings.startOver;
+      return (
+        <Confirm title={words.ask} text={words.askText} onClose={shell.close}>
+          <Choice onClick={shell.startOver}>{words.confirm}</Choice>
+          <Choice className="btn ghost" onClick={shell.close}>
+            {words.cancel}
+          </Choice>
+        </Confirm>
+      );
+    }
+    case 'deleteSession': {
+      const words = text.progress.delete;
+      return (
+        <Confirm title={words.ask} text={words.askText(ask.keptLevelUps)} onClose={shell.close}>
+          <Choice
+            onClick={() => {
+              shell.deleteSession(ask.id);
+            }}
+          >
+            {words.confirm}
+          </Choice>
+          <Choice className="btn ghost" onClick={shell.close}>
+            {words.cancel}
+          </Choice>
+        </Confirm>
+      );
+    }
+    case 'leaveWorkout': {
+      const words = text.workout.leaveAsk;
+      return (
+        <Confirm title={words.ask} text={words.askText(ask.logged)} onClose={shell.close}>
+          <Choice className="btn tape" onClick={shell.close}>
+            {words.stay}
+          </Choice>
+          {ask.logged ? (
+            <Choice className="btn ghost" onClick={shell.finishWorkout}>
+              {words.save}
+            </Choice>
+          ) : null}
+          <Choice className="btn ghost" onClick={shell.leaveWorkout}>
+            {words.leave(ask.logged)}
+          </Choice>
+          <Choice className="btn ghost" onClick={shell.discardWorkout}>
+            {words.discard}
+          </Choice>
+        </Confirm>
+      );
+    }
+  }
+};
 
 const OneSheet = ({ sheet, shell }: { readonly sheet: OpenSheet; readonly shell: SheetShell }) => {
   switch (sheet.kind) {
@@ -106,17 +172,12 @@ const OneSheet = ({ sheet, shell }: { readonly sheet: OpenSheet; readonly shell:
     case 'warm':
       return <WarmupSheetScreen id={sheet.id} shell={shell} />;
     case 'confirm':
-      return <ConfirmSheet sheet={sheet} shell={shell} />;
+      return <ConfirmSheet ask={sheet.ask} shell={shell} />;
   }
 };
 
-// WHY: the sheet the store holds, over the screen and the workout. The page under it does not
-// scroll while a sheet or a workout is open.
+// WHY: the sheet the store holds, over the screen and the workout.
 export const Sheets = ({ shell }: { readonly shell: SheetShell }) => {
-  const { sheet, workout } = useAppState();
-  const locked = Boolean(sheet) || Boolean(workout);
-  useEffect(() => {
-    shell.lockPage(locked);
-  }, [shell, locked]);
+  const { sheet } = useAppState();
   return sheet ? <OneSheet sheet={sheet} shell={shell} /> : null;
 };

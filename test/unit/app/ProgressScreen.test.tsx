@@ -7,7 +7,7 @@ import { AppStoreProvider } from '../../../src/app/AppStore.tsx';
 import { ProgressScreen } from '../../../src/app/ProgressScreen.tsx';
 import { createAppStore, initialState } from '../../../src/app/store.ts';
 
-// WHY: a stand in for app.js, which keeps the open section in the store.
+// WHY: a stand in for the app shell, which keeps the open section in the store.
 const renderScreen = () => {
   const store = createAppStore(initialState(defaultState()));
   const shell: ProgressShell = {

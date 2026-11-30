@@ -9,8 +9,8 @@ import { sessionMinutes } from './sessions.ts';
 import type { State } from './sessions.ts';
 import { weeklyCounts } from './weeks.ts';
 
-// WHY: starting a workout, the sheets and the picked day belong to app.js and the app store, so the
-// screen asks the shell for each.
+// WHY: starting a workout, the sheets and the picked day belong to the app shell and the app store,
+// so the screen asks the shell for each.
 export interface TodayShell extends PlanShell {
   readonly start: () => void;
   readonly resume: () => void;

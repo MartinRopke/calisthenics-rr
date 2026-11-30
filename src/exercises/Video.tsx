@@ -11,7 +11,7 @@ const videos: Readonly<Record<string, Clip | undefined>> = VIDEOS;
 // WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
 // reports ready) it is told, for a while, to unload its captions module. It hands back a way to
 // stop telling it, for when the player goes away.
-export const muteCaptions = (frame: HTMLIFrameElement): (() => void) => {
+const muteCaptions = (frame: HTMLIFrameElement): (() => void) => {
   const send = () => {
     const w = frame.contentWindow;
     if (!w) return;

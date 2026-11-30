@@ -9,8 +9,8 @@ import { weekStreak } from './weeks.ts';
 
 export type ProgressSection = 'overview' | 'history';
 
-// WHY: the open section lives in the app store and the confirmation sheet in app.js, so the screen
-// asks the shell for both.
+// WHY: the open section lives in the app store and the confirmation sheet in the app shell, so the
+// screen asks the shell for both.
 export interface ProgressShell {
   readonly pickSection: (section: ProgressSection) => void;
   readonly askDeleteSession: (id: string) => void;

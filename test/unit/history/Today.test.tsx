@@ -21,7 +21,7 @@ const withEquipment = (): State => {
   return { ...state, settings: { ...state.settings, hasBar: true, hasDip: true } };
 };
 
-// WHY: a stand in for app.js, which starts the workout, opens the sheets and keeps the picked day
+// WHY: a stand in for the app shell, which starts the workout, opens the sheets and keeps the picked day
 // in the store. It records each request.
 const renderToday = ({
   data = defaultState(),

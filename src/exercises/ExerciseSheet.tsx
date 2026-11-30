@@ -7,7 +7,7 @@ import { ladderOf } from './levels.ts';
 import type { LevelsState } from './levels.ts';
 import { VideoChoice } from './Video.tsx';
 
-// WHY: what the sheet asks of app.js, which changes the level in the history (and in the workout
+// WHY: what the sheet asks of the app shell, which changes the level in the history (and in the workout
 // in progress) and closes the sheet.
 export interface ExerciseSheetShell {
   readonly pickLevel: (slot: Slot, idx: number) => void;

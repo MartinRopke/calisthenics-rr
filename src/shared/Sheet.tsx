@@ -3,7 +3,7 @@ import { useText } from './Text.tsx';
 
 // WHY: a bottom sheet over the screen. Tapping the dimmed screen behind it closes it. The backdrop
 // is only a larger target for the same action as the sheet's own Close button (and Escape, which
-// app.js handles), so it has no role of its own.
+// the app shell handles), so it has no role of its own.
 export const Sheet = ({
   label,
   onClose,

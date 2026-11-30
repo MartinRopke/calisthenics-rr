@@ -5,7 +5,7 @@ import { ExerciseSheet } from '../../../src/exercises/index.ts';
 import type { ExerciseRecord, ExerciseSheetShell, Slot } from '../../../src/exercises/index.ts';
 import { defaultState } from '../../../src/history/index.ts';
 
-// WHY: a stand in for app.js, which changes the level in the history and closes the sheet. It
+// WHY: a stand in for the app shell, which changes the level in the history and closes the sheet. It
 // records each request.
 const renderSheet = ({
   slot = 'pushup',

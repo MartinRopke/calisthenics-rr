@@ -7,8 +7,8 @@ import { useText } from '../shared/index.ts';
 import { useAppState } from './AppStore.tsx';
 import type { History } from './store.ts';
 
-// WHY: saving, the toast, the speaker and the confirmation sheet still belong to app.js, so the
-// screen asks the shell for them.
+// WHY: saving, the toast, the speaker and the confirmation sheet belong to the shell
+// (src/app/shell.ts), so the screen asks it for them.
 export interface SettingsShell {
   readonly change: (change: (data: History) => History) => History;
   readonly toast: (text: string) => void;

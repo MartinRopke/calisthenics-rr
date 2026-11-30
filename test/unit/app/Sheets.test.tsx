@@ -8,14 +8,13 @@ import { AppStoreProvider } from '../../../src/app/AppStore.tsx';
 import { Sheets } from '../../../src/app/Sheets.tsx';
 import type { SheetShell } from '../../../src/app/Sheets.tsx';
 import { createAppStore, initialState } from '../../../src/app/store.ts';
-import type { AppStore, ConfirmButton } from '../../../src/app/store.ts';
+import type { AppStore, Ask } from '../../../src/app/store.ts';
 
-// WHY: a stand in for app.js, which saves each change, passes events to the workout and runs the
-// buttons of a confirmation.
+// WHY: a stand in for the app shell, which saves each change, passes events to the workout and
+// runs the answer of a confirmation.
 const renderSheets = () => {
   const store = createAppStore(initialState(defaultState()));
-  const confirmed: ConfirmButton[] = [];
-  const page = { locked: false };
+  const answers: unknown[] = [];
   const shell: SheetShell = {
     change: (change) => {
       store.dispatch({ type: 'historyChanged', data: change(store.getState().data) });
@@ -27,11 +26,20 @@ const renderSheets = () => {
     close: () => {
       store.dispatch({ type: 'sheet', sheet: null });
     },
-    confirm: (button) => {
-      confirmed.push(button);
+    startOver: () => {
+      answers.push('startOver');
     },
-    lockPage: (locked) => {
-      page.locked = locked;
+    deleteSession: (id) => {
+      answers.push(['deleteSession', id]);
+    },
+    finishWorkout: () => {
+      answers.push('finishWorkout');
+    },
+    leaveWorkout: () => {
+      answers.push('leaveWorkout');
+    },
+    discardWorkout: () => {
+      answers.push('discardWorkout');
     },
   };
   render(
@@ -39,11 +47,15 @@ const renderSheets = () => {
       <Sheets shell={shell} />
     </AppStoreProvider>
   );
-  return { store, confirmed, page, user: userEvent.setup() };
+  return { store, answers, user: userEvent.setup() };
 };
 const startWorkout = (store: AppStore) => {
   act(() => {
-    store.dispatch({ type: 'workoutStarted', workout: start(store.getState().data, Date.now()) });
+    store.dispatch({
+      type: 'workoutStarted',
+      workout: start(store.getState().data, Date.now()),
+      now: Date.now(),
+    });
     store.dispatch({
       type: 'workoutEvent',
       event: { type: 'begin' },
@@ -55,6 +67,11 @@ const startWorkout = (store: AppStore) => {
 const openExercise = (store: AppStore, slot: 'pushup' | 'squat', ctx: 'home' | 'workout') => {
   act(() => {
     store.dispatch({ type: 'sheet', sheet: { kind: 'exercise', slot, ctx, lvlId: '' } });
+  });
+};
+const ask = (store: AppStore, question: Ask) => {
+  act(() => {
+    store.dispatch({ type: 'sheet', sheet: { kind: 'confirm', ask: question } });
   });
 };
 const ladderButton = (name: string) =>
@@ -138,41 +155,77 @@ describe('the sheets of the app', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('ask the shell to run the button of a confirmation', async () => {
-    const { store, confirmed, user } = renderSheets();
-    const button = { label: 'Delete workout', act: 'sess-del-do', id: 's1' };
-    act(() => {
-      store.dispatch({
-        type: 'sheet',
-        sheet: { kind: 'confirm', title: 'Delete this workout?', text: 'Sure?', buttons: [button] },
-      });
-    });
+  it('ask before deleting everything', () => {
+    const { store } = renderSheets();
+    ask(store, { kind: 'startOver' });
+    expect(screen.getByRole('dialog', { name: 'Delete everything?' })).toBeInTheDocument();
+  });
+
+  it('delete everything once confirmed', async () => {
+    const { store, answers, user } = renderSheets();
+    ask(store, { kind: 'startOver' });
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }));
+    expect(answers).toStrictEqual(['startOver']);
+  });
+
+  it('delete the workout the confirmation names', async () => {
+    const { store, answers, user } = renderSheets();
+    ask(store, { kind: 'deleteSession', id: 's1', keptLevelUps: false });
     await user.click(screen.getByRole('button', { name: 'Delete workout' }));
-    expect(confirmed).toStrictEqual([button]);
+    expect(answers).toStrictEqual([['deleteSession', 's1']]);
   });
 
-  it('lock the page under an open sheet', () => {
-    const { store, page } = renderSheets();
-    openExercise(store, 'pushup', 'home');
-    expect(page.locked).toBe(true);
+  it('say that the level ups of a deleted workout stay', () => {
+    const { store } = renderSheets();
+    ask(store, { kind: 'deleteSession', id: 's1', keptLevelUps: true });
+    expect(screen.getByText(/Level-ups it caused stay\./)).toBeInTheDocument();
   });
 
-  it('free the page once the sheet closes', () => {
-    const { store, page } = renderSheets();
-    openExercise(store, 'pushup', 'home');
-    act(() => {
-      store.dispatch({ type: 'sheet', sheet: null });
-    });
-    expect(page.locked).toBe(false);
+  it('close a confirmation that is cancelled', async () => {
+    const { store, user } = renderSheets();
+    ask(store, { kind: 'startOver' });
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('keep the page locked when the sheet closes over a workout', () => {
-    const { store, page } = renderSheets();
-    startWorkout(store);
-    openExercise(store, 'pushup', 'workout');
-    act(() => {
-      store.dispatch({ type: 'sheet', sheet: null });
-    });
-    expect(page.locked).toBe(true);
+  it('offer to save the sets done when leaving a workout', async () => {
+    const { store, answers, user } = renderSheets();
+    ask(store, { kind: 'leaveWorkout', logged: true });
+    await user.click(screen.getByRole('button', { name: 'Save and finish' }));
+    expect(answers).toStrictEqual(['finishWorkout']);
+  });
+
+  it('offer to continue later a workout with sets done', async () => {
+    const { store, answers, user } = renderSheets();
+    ask(store, { kind: 'leaveWorkout', logged: true });
+    await user.click(screen.getByRole('button', { name: 'Leave and continue later' }));
+    expect(answers).toStrictEqual(['leaveWorkout']);
+  });
+
+  it('offer nothing to save when leaving a workout with no sets', () => {
+    const { store } = renderSheets();
+    ask(store, { kind: 'leaveWorkout', logged: false });
+    expect(screen.queryByRole('button', { name: 'Save and finish' })).not.toBeInTheDocument();
+  });
+
+  it('leave a workout with no sets', async () => {
+    const { store, answers, user } = renderSheets();
+    ask(store, { kind: 'leaveWorkout', logged: false });
+    await user.click(screen.getByRole('button', { name: 'Leave workout' }));
+    expect(answers).toStrictEqual(['leaveWorkout']);
+  });
+
+  it('discard the workout', async () => {
+    const { store, answers, user } = renderSheets();
+    ask(store, { kind: 'leaveWorkout', logged: true });
+    await user.click(screen.getByRole('button', { name: 'Discard workout' }));
+    expect(answers).toStrictEqual(['discardWorkout']);
+  });
+
+  it('go back to the workout', async () => {
+    const { store, user } = renderSheets();
+    ask(store, { kind: 'leaveWorkout', logged: true });
+    await user.click(screen.getByRole('button', { name: 'Continue workout' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

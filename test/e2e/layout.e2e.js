@@ -39,7 +39,11 @@ test.describe('layout on a desktop window', () => {
       const { ctx, page } = await open(viewport);
       await page.getByRole('button', { name: 'Start workout', exact: true }).click();
       await settle(page);
-      await page.locator('[data-act=warm-swap]').last().dispatchEvent('click'); // WHY: the longest warm-up screen. It may sit behind the video, so the click is dispatched.
+      await page
+        .getByRole('group', { name: 'Swap exercise' })
+        .getByRole('button')
+        .last()
+        .dispatchEvent('click'); // WHY: the longest warm-up screen. It may sit behind the video, so the click is dispatched.
       await settle(page);
       const swap = await rect(page, '.swap');
       const box = await rect(page, '.vid-box');
@@ -59,7 +63,7 @@ test.describe('layout on a desktop window', () => {
   test('keeps the set screen video clear of the buttons in a short window', async () => {
     const { ctx, page } = await open({ width: 577, height: 600 });
     await page.getByRole('button', { name: 'Start workout', exact: true }).click();
-    await page.click('[data-act=w-begin]');
+    await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     await settle(page);
     const box = await rect(page, '.vid-box');
     const links = await rect(page, '.w-links');
@@ -89,13 +93,13 @@ test.describe('layout on a desktop window', () => {
           return { empty: box.bottom - cap.bottom, above, below };
         });
       await page.getByRole('button', { name: 'Start workout', exact: true }).click();
-      await page.click('[data-act=w-begin]');
+      await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
       await settle(page);
       const set = await gaps();
       assert.ok(set.empty <= 2, `empty space inside the set video card: ${set.empty}px`);
       assert.ok(set.above >= 8, `set video is ${set.above}px below the controls`);
       assert.ok(set.below >= 8, `set video is ${set.below}px above the buttons`);
-      await page.locator('[data-act=w-log][data-hit="1"]').click();
+      await page.getByRole('button', { name: 'Hit target', exact: true }).click();
       await settle(page);
       const rest = await gaps();
       assert.ok(rest.empty <= 2, `empty space inside the rest video card: ${rest.empty}px`);
@@ -124,10 +128,10 @@ test.describe('layout on a desktop window', () => {
       await page.getByRole('button', { name: 'Start workout', exact: true }).click();
       await settle(page);
       await check('warm-up');
-      await page.click('[data-act=w-begin]');
+      await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
       await settle(page);
       await check('set');
-      await page.locator('[data-act=w-log][data-hit="1"]').click();
+      await page.getByRole('button', { name: 'Hit target', exact: true }).click();
       await settle(page);
       await check('rest');
       await ctx.close();
@@ -154,10 +158,11 @@ test.describe('layout on a desktop window', () => {
     });
     assert.ok(lifted.top >= 0, `hovered chip sticks ${-lifted.top}px out of the top`);
     assert.ok(lifted.bottom >= 0, `hovered chip shadow is cut by ${-lifted.bottom}px`);
-    for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]');
+    for (let i = 0; i < 3; i++)
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
     await settle(page);
     const off = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-act=w-warm-adj]')].map((b) => {
+      [...document.querySelectorAll('.w-hero.timer button')].map((b) => {
         const r = document.createRange();
         r.selectNodeContents(b);
         const t = r.getBoundingClientRect();

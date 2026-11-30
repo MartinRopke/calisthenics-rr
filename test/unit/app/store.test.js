@@ -8,7 +8,7 @@ const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 const fresh = () => initialState(defaultState());
 const next = (s, action) => reduce(s, action).state;
 const withWorkout = (s = fresh()) =>
-  next(s, { type: 'workoutStarted', workout: start(s.data, T0) });
+  next(s, { type: 'workoutStarted', workout: start(s.data, T0), now: T0 });
 const event = (type) => ({ type: 'workoutEvent', event: { type }, now: T0, quiet: false });
 const tick = (now) => ({ type: 'workoutEvent', event: { type: 'tick' }, now, quiet: true });
 const loggedOneSet = () => next(next(withWorkout(), event('begin')), event('hit'));
@@ -122,6 +122,33 @@ describe('navigation, the sheet and the history', () => {
     assert.equal(s.tab, 'today');
   });
 
+  it('shows a toast', () => {
+    assert.equal(
+      next(fresh(), { type: 'toast', text: 'Squat skipped today' }).toast?.text,
+      'Squat skipped today'
+    );
+  });
+
+  it('shows the same text again as a new toast', () => {
+    const once = next(fresh(), { type: 'toast', text: 'Backup copied' });
+    const twice = next(once, { type: 'toast', text: 'Backup copied' });
+    assert.notEqual(twice.toast?.id, once.toast?.id);
+  });
+
+  it('hides the toast it shows', () => {
+    const shown = next(fresh(), { type: 'toast', text: 'Backup copied' });
+    assert.equal(next(shown, { type: 'toastHidden', id: shown.toast?.id }).toast, null);
+  });
+
+  it('keeps a newer toast when an older one times out', () => {
+    const first = next(fresh(), { type: 'toast', text: 'Backup copied' });
+    const second = next(first, { type: 'toast', text: 'Workout deleted' });
+    assert.equal(
+      next(second, { type: 'toastHidden', id: first.toast?.id }).toast?.text,
+      'Workout deleted'
+    );
+  });
+
   it('takes the changed history', () => {
     const data = { ...defaultState(), sessions: [{ id: 'a' }] };
     assert.equal(next(fresh(), { type: 'historyChanged', data }).data, data);
@@ -131,6 +158,14 @@ describe('navigation, the sheet and the history', () => {
 describe('the workout in progress', () => {
   it('starts a workout', () => {
     assert.equal(withWorkout().workout.phase, 'warmup');
+  });
+
+  it('keeps the time the workout started as the time it shows', () => {
+    assert.equal(withWorkout().clock, T0);
+  });
+
+  it('keeps the time of the last workout event as the time it shows', () => {
+    assert.equal(next(withWorkout(), tick(T0 + 5_000)).clock, T0 + 5_000);
   });
 
   it('clears the summary of the last workout on a new start', () => {

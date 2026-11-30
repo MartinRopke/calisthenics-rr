@@ -1,25 +1,20 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import type { ProgressShell, TodayShell } from '../history/index.ts';
+import { WorkoutScreen } from '../workout/index.ts';
+import type { WorkoutShell } from '../workout/index.ts';
 import { AppStoreProvider, useAppState } from './AppStore.tsx';
+import { useBrowserEvents, usePageLock, useWakeLock, useWorkoutTick } from './browser.ts';
 import { ProgressScreen } from './ProgressScreen.tsx';
 import { Settings } from './Settings.tsx';
 import { Sheets } from './Sheets.tsx';
-import type { SheetShell } from './Sheets.tsx';
-import type { SettingsShell } from './Settings.tsx';
+import type { Shells } from './shell.ts';
 import { TabBar } from './TabBar.tsx';
 import { TodayScreen } from './TodayScreen.tsx';
 import type { AppStore, Tab } from './store.ts';
+import type { WakeLock } from './wake-lock.ts';
 
-// WHY: what each screen asks of app.js, and the tab bar's way to open a tab.
-export interface Shells {
-  readonly pickTab: (tab: Tab) => void;
-  readonly today: TodayShell;
-  readonly progress: ProgressShell;
-  readonly settings: SettingsShell;
-  readonly sheet: SheetShell;
-}
+const TOAST_MS = 2200;
 
 const Screen = ({ tab, shells }: { readonly tab: Tab; readonly shells: Shells }) => {
   switch (tab) {
@@ -33,8 +28,8 @@ const Screen = ({ tab, shells }: { readonly tab: Tab; readonly shells: Shells })
 };
 
 // WHY: the key draws a new screen on each tab, so it enters with its animation and starts from its
-// own defaults, as when app.js drew it.
-export const Screens = ({ shells }: { readonly shells: Shells }) => {
+// own defaults.
+const Screens = ({ shells }: { readonly shells: Shells }) => {
   const { tab } = useAppState();
   return (
     <>
@@ -46,18 +41,90 @@ export const Screens = ({ shells }: { readonly shells: Shells }) => {
   );
 };
 
-// WHY: one root owns the page and, through a portal, the sheets over it (ADR 0021). Only the
-// workout between them is still drawn by app.js.
-export const mountScreens = (
-  { page, sheet }: { readonly page: Element; readonly sheet: Element },
+// WHY: the workout belongs to workout/, which cannot read the app store, so this hands it the
+// workout, its summary and the time of its last event.
+const WorkoutOverlay = ({ shell }: { readonly shell: WorkoutShell }) => {
+  const { workout, summary, clock } = useAppState();
+  return workout ? (
+    <WorkoutScreen workout={workout} summary={summary} now={clock} shell={shell} />
+  ) : null;
+};
+
+// WHY: a toast hides itself after a while. The key starts a new one, with its animation, even
+// when the text is the same.
+const Toast = ({ hide }: { readonly hide: (id: number) => void }) => {
+  const { toast } = useAppState();
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => {
+      hide(toast.id);
+    }, TOAST_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [toast, hide]);
+  return toast ? (
+    <div key={toast.id} className="toast" role="status">
+      {toast.text}
+    </div>
+  ) : null;
+};
+
+export interface Targets {
+  readonly overlay: Element;
+  readonly sheet: Element;
+  readonly toast: Element;
+}
+
+// WHY: the page with the open tab, and over it, through portals, the workout, the sheets and the
+// toast (ADR 0021). The browser hooks run the workout timer, keep the screen on and follow the
+// document events.
+export const App = ({
+  shells,
+  wakeLock,
+  targets,
+}: {
+  readonly shells: Shells;
+  readonly wakeLock: WakeLock;
+  readonly targets: Targets;
+}) => {
+  const { sheet, workout } = useAppState();
+  const running = Boolean(workout) && workout?.phase !== 'summary';
+  useWorkoutTick(shells.tick, running && !workout?.pausedAt);
+  useWakeLock(wakeLock, running);
+  usePageLock(Boolean(sheet) || Boolean(workout));
+  const events = useMemo(
+    () => ({
+      visible: shells.visible,
+      storageChanged: shells.storageChanged,
+      tapped: shells.tapped,
+      closeSheet: shells.sheet.close,
+    }),
+    [shells]
+  );
+  useBrowserEvents(events, Boolean(sheet));
+  return (
+    <>
+      <Screens shells={shells} />
+      {createPortal(<WorkoutOverlay shell={shells.workout} />, targets.overlay)}
+      {createPortal(<Sheets shell={shells.sheet} />, targets.sheet)}
+      {createPortal(<Toast hide={shells.hideToast} />, targets.toast)}
+    </>
+  );
+};
+
+// WHY: one root owns the page and everything over it.
+export const mountApp = (
+  page: Element,
+  targets: Targets,
   store: AppStore,
-  shells: Shells
+  shells: Shells,
+  wakeLock: WakeLock
 ): void => {
   createRoot(page).render(
     <StrictMode>
       <AppStoreProvider store={store}>
-        <Screens shells={shells} />
-        {createPortal(<Sheets shell={shells.sheet} />, sheet)}
+        <App shells={shells} wakeLock={wakeLock} targets={targets} />
       </AppStoreProvider>
     </StrictMode>
   );

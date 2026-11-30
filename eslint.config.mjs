@@ -55,7 +55,8 @@ const TS_RULES = {
   '@typescript-eslint/consistent-type-imports': 'error',
 };
 
-const COMPONENTS = ['**/*.tsx'];
+// WHY: the shell's hooks are plain .ts files in app/, and the hooks rules check them too.
+const COMPONENTS = ['**/*.tsx', 'src/app/**/*.ts'];
 
 // WHY: the React rules of ADR 0021. A missing effect dependency is a bug, so it is an error too.
 const REACT_RULES = {

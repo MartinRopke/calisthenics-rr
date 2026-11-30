@@ -1,0 +1,49 @@
+import { WARMUP } from '../programs/index.ts';
+import type { WarmupItem, WarmupStep } from '../programs/index.ts';
+import { nextIndex } from './lookups.ts';
+import type { Workout } from './types.ts';
+
+const warmup: readonly WarmupItem[] = WARMUP;
+
+// WHY: leaving a workout with sets done offers to save them, and one with none only to leave.
+export const hasLoggedSets = (w: Workout): boolean =>
+  Object.values(w.logged).some((logged) => logged.sets.length > 0);
+
+// WHY: the video a screen of the workout shows, by its key in the videos. The screen keeps the
+// player while the video stays the same, so it does not reload between a set and its rest.
+export const screenVideo = (w: Workout): string | null => {
+  switch (w.phase) {
+    case 'warmup': {
+      const item = w.warmup[Math.min(w.warmI, w.warmup.length - 1)];
+      return item?.q ? 'w.' + item.id : null;
+    }
+    case 'set': {
+      const step = w.steps[w.i];
+      return step ? (w.logged[step.slot]?.level.id ?? null) : null;
+    }
+    case 'rest': {
+      const step = w.steps[nextIndex(w, w.i + 1)];
+      return step ? (w.logged[step.slot]?.level.id ?? null) : null;
+    }
+    case 'summary':
+      return null;
+  }
+};
+
+type SwapChoices = Readonly<{
+  base: string;
+  picked: string;
+  alts: readonly Readonly<{ id: string; label: string }>[];
+}>;
+
+// WHY: a warm-up item of the guide may have swaps for when the equipment is missing. The item in
+// the workout is the guide item, or the swap in use, which names the guide item as its base.
+export const swapChoices = (item: WarmupStep): SwapChoices | null => {
+  const base = warmup.find((w) => w.id === (item.base ?? item.id));
+  if (!base?.alts) return null;
+  return {
+    base: base.id,
+    picked: item.base ? item.id : '',
+    alts: base.alts.map((a) => ({ id: a.id, label: a.label ?? a.name })),
+  };
+};

@@ -2,7 +2,7 @@ import type { SoundName } from '../shared/index.ts';
 import type { Level, LevelChoice, Slot } from '../exercises/index.ts';
 import type { Prescription } from '../progression/index.ts';
 import type { Step, WarmupStep } from '../programs/index.ts';
-import type { FinishResult } from './finish.ts';
+import type { FinishResult, Session } from './finish.ts';
 
 export type Phase = 'warmup' | 'set' | 'rest' | 'summary';
 export type Logged = {
@@ -66,4 +66,10 @@ export type Advanced = Readonly<{
   workout: Workout;
   sounds: readonly SoundName[];
   finished: Finished | undefined;
+}>;
+// WHY: what the last screen of a workout shows once it finished.
+export type Summary = Readonly<{
+  entries: Session['entries'];
+  promotions: Finished['promotions'];
+  durationSec: number;
 }>;

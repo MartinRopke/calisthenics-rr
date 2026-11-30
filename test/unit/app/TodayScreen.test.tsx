@@ -41,7 +41,11 @@ describe('the Today screen in the app', () => {
     const store = renderScreen();
     act(() => {
       store.dispatch({ type: 'draftChanged', hasDraft: true });
-      store.dispatch({ type: 'workoutStarted', workout: start(defaultState(), Date.now()) });
+      store.dispatch({
+        type: 'workoutStarted',
+        workout: start(defaultState(), Date.now()),
+        now: Date.now(),
+      });
     });
     expect(resume()).not.toBeInTheDocument();
   });
