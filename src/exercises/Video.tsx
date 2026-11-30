@@ -8,9 +8,10 @@ import { videoWatchUrl, videoEmbedUrl } from './youtube.ts';
 type Clip = Readonly<{ id: string; t: string; c: string }>;
 const videos: Readonly<Record<string, Clip | undefined>> = VIDEOS;
 
-// WHY: the shell's hook that keeps the captions of a player off (ADR 0021: a timer or a browser
-// listener is a hook of the shell). It hands back what the player calls with its frame each time
-// the frame loads. Without the shell, as in a test of the box alone, it does nothing.
+// WHY: the shell's hook that keeps the captions of a player off, since a timer or a browser listener
+// is a hook of the shell (.claude/rules/react.md). Each player calls it, so each keeps its own
+// timers and listener, and it hands back what the player calls with its frame each time the frame
+// loads. Without the shell, as in a test of the box alone, it does nothing.
 export type CaptionsHook = () => (frame: HTMLIFrameElement) => void;
 const noCaptions: CaptionsHook = () => () => undefined;
 export const PlayerCaptions = createContext<CaptionsHook>(noCaptions);

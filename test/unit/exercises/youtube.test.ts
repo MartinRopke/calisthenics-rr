@@ -1,6 +1,8 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import {
+  CAPTION_RETRIES_MS,
+  PLAYER_LISTENING,
   isPlayerReady,
   videoCommand,
   videoEmbedUrl,
@@ -63,5 +65,22 @@ describe('a message from the player', () => {
 
   it('is not ready when the JSON holds no object', () => {
     assert.equal(isPlayerReady('null'), false);
+  });
+});
+
+describe('keeping the captions off', () => {
+  it('tells the player the page listens, so it answers with onReady', () => {
+    assert.deepEqual(JSON.parse(PLAYER_LISTENING), {
+      event: 'listening',
+      id: 1,
+      channel: 'widget',
+    });
+  });
+
+  it('tries often in the first 3 seconds, then every 2 seconds up to 20', () => {
+    assert.deepEqual(
+      CAPTION_RETRIES_MS,
+      [0, 600, 1200, 1800, 2400, 3000, 5000, 7000, 9000, 11000, 13000, 15000, 17000, 19000]
+    );
   });
 });

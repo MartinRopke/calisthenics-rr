@@ -14,6 +14,18 @@ export const videoWatchUrl = (id: string): string => 'https://www.youtube.com/wa
 export const videoCommand = (func: string, args: readonly unknown[]): string =>
   JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' });
 
+// WHY: the player sends its events, onReady among them, only once the page says it listens.
+export const PLAYER_LISTENING = JSON.stringify({ event: 'listening', id: 1, channel: 'widget' });
+
+// WHY: the player may ignore the first tries to unload its captions while it loads, so the page
+// tries often in the first 3 seconds and then every 2 seconds, up to 20 seconds.
+const retries = (): number[] => {
+  const out: number[] = [];
+  for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) out.push(ms);
+  return out;
+};
+export const CAPTION_RETRIES_MS: readonly number[] = retries();
+
 // WHY: the player reports onReady once, among many position updates per second, which are ignored.
 export const isPlayerReady = (data: unknown): boolean => {
   if (typeof data !== 'string') return false;

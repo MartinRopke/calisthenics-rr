@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { YT_ORIGIN, isPlayerReady, videoCommand } from '../exercises/index.ts';
+import {
+  CAPTION_RETRIES_MS,
+  PLAYER_LISTENING,
+  YT_ORIGIN,
+  isPlayerReady,
+  videoCommand,
+} from '../exercises/index.ts';
 import type { WakeLock } from './wake-lock.ts';
 
 // WHY: the hooks that tie the app to the browser: timers, the screen wake lock, the page scroll,
-// the document events and the messages of the video player. They live in the shell, so the screens stay free of them.
+// the document events and the messages of the video player. They live in the shell, so the
+// screens stay free of them.
 
 const TICK_MS = 250;
 
@@ -74,17 +81,16 @@ export const useBrowserEvents = (events: BrowserEvents, sheetOpen: boolean): voi
 };
 
 // WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
-// reports ready) it is told, for a while, to unload its captions module. It hands back a way to
-// stop telling it, for when the player goes away.
+// reports ready) it is told, on the retry schedule of youtube.ts, to unload its captions module.
+// It hands back a way to stop telling it, for when the player goes away.
 const muteCaptions = (frame: HTMLIFrameElement): (() => void) => {
   const send = () => {
     const w = frame.contentWindow;
     if (!w) return;
-    w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
+    w.postMessage(PLAYER_LISTENING, YT_ORIGIN);
     w.postMessage(videoCommand('unloadModule', ['captions']), YT_ORIGIN);
   };
-  const timers: ReturnType<typeof setTimeout>[] = [];
-  for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) timers.push(setTimeout(send, ms));
+  const timers = CAPTION_RETRIES_MS.map((ms) => setTimeout(send, ms));
   return () => {
     timers.forEach(clearTimeout);
   };
