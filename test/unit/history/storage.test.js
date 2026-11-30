@@ -11,7 +11,7 @@ import {
   SCHEMA_VERSION,
   LS_KEY,
   DRAFT_KEY,
-} from '../../../src/storage/storage.js';
+} from '../../../src/history/storage.js';
 
 afterEach(() => {
   vi.useRealTimers();

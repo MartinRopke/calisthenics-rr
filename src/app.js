@@ -27,7 +27,7 @@ import {
   seriesFor,
   sessionSummaryText,
 } from './progression/targets.js';
-import { createHistoryStore, mergeBackup } from './storage/storage.js';
+import { createHistoryStore, mergeBackup } from './history/storage.js';
 
 const store = createHistoryStore();
 
