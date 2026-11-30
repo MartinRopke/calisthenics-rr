@@ -117,12 +117,21 @@ test('bans fixed waits, force, networkidle, missing await and non web first asse
 // includes them, so the sample goes in a temporary project like the TypeScript lint test.
 const project = realpathSync(mkdtempSync(join(tmpdir(), 'rr-eslint-rtl-')));
 afterAll(() => rmSync(project, { recursive: true, force: true }));
+const typed = new ESLint({ cwd: project, overrideConfigFile: join(root, 'eslint.config.mjs') });
 
-test('component tests query by role and text, never through DOM nodes', async () => {
+// WHY: the first typed lint of a .tsx builds the TypeScript program, which takes seconds on a
+// cold CI runner. Paying it here keeps the test inside the per test time budget.
+beforeAll(async () => {
   copyFileSync(join(root, 'tsconfig.json'), join(project, 'tsconfig.base.json'));
   const tsconfig = { extends: './tsconfig.base.json', include: ['src', 'test'] };
   writeFileSync(join(project, 'tsconfig.json'), JSON.stringify(tsconfig));
   mkdirSync(join(project, 'test', 'unit'), { recursive: true });
+  const warm = join(project, 'test', 'unit', 'Warm.test.tsx');
+  writeFileSync(warm, 'export const warm = <p>Hi</p>;\n');
+  await typed.lintFiles([warm]);
+}, 30_000);
+
+test('component tests query by role and text, never through DOM nodes', async () => {
   const file = join(project, 'test', 'unit', 'Sample.test.tsx');
   writeFileSync(
     file,
@@ -138,7 +147,6 @@ test('component tests query by role and text, never through DOM nodes', async ()
       '',
     ].join('\n')
   );
-  const typed = new ESLint({ cwd: project, overrideConfigFile: join(root, 'eslint.config.mjs') });
   const [result] = await typed.lintFiles([file]);
   const hits = result.messages.map((m) => m.ruleId ?? m.message);
   for (const rule of [
