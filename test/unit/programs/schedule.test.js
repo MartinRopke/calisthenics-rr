@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { scheduleHint, weekCalendar } from '../../../src/programs/index.js';
+import { scheduleHint, weekCalendar } from '../../../src/programs/index.ts';
 
 describe('schedule', () => {
   it('gives the right hint for the day', () => {

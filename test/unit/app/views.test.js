@@ -2,7 +2,7 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { LADDERS, SLOTS, currentLevel, ladderOf } from '../../../src/exercises/index.ts';
 import { prescribe } from '../../../src/progression/index.ts';
-import { SLOT_ORDER, isActive, warmupItems } from '../../../src/programs/index.js';
+import { SLOT_ORDER, isActive, warmupItems } from '../../../src/programs/index.ts';
 import { finishWorkout } from '../../../src/workout/index.js';
 import { applyFinish, defaultState } from '../../../src/history/index.js';
 import * as V from '../../../src/app/views.js';

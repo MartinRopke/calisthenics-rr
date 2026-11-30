@@ -52,7 +52,7 @@ describe('module order', () => {
 
   test('a module never imports a module on its right', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../programs/index.js'), 'src/exercises/sample.js'),
+      await boundaryErrors(importing('../programs/index.ts'), 'src/exercises/sample.js'),
       ['boundaries/dependencies']
     );
     assert.deepEqual(
@@ -84,7 +84,7 @@ describe('module order', () => {
       'shared/index.js',
       'exercises/index.ts',
       'progression/index.ts',
-      'programs/index.js',
+      'programs/index.ts',
       'workout/index.js',
       'history/index.js',
     ];

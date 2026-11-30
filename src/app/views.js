@@ -8,7 +8,7 @@ import {
   warmupItems,
   weekCalendar,
   scheduleHint,
-} from '../programs/index.js';
+} from '../programs/index.ts';
 import {
   weeklyCounts,
   weekStreak,

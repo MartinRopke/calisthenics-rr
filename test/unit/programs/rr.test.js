@@ -1,7 +1,7 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { VIDEOS } from '../../../src/exercises/index.ts';
-import { WARMUP, WARMUP_EXTRAS } from '../../../src/programs/index.js';
+import { WARMUP, WARMUP_EXTRAS } from '../../../src/programs/index.ts';
 
 describe('warm-up content', () => {
   it('gives every warm-up item and alternative a video', () => {

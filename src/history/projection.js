@@ -1,6 +1,6 @@
 import { parseISO, utcIso } from '../shared/index.js';
 import { prescribe } from '../progression/index.ts';
-import { SLOT_ORDER, isActive, warmupItems } from '../programs/index.js';
+import { SLOT_ORDER, isActive, warmupItems } from '../programs/index.ts';
 import { finishWorkout } from '../workout/index.js';
 import { applyFinish } from './sessions.js';
 

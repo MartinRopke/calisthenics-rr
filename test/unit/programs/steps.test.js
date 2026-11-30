@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { buildSteps, isActive, restSeconds, warmupItems } from '../../../src/programs/index.js';
+import { buildSteps, isActive, restSeconds, warmupItems } from '../../../src/programs/index.ts';
 import { defaultState } from '../../../src/history/index.js';
 
 describe('workout structure', () => {

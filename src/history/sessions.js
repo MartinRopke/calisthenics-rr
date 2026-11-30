@@ -1,5 +1,5 @@
 import { LADDERS } from '../exercises/index.ts';
-import { START_LEVELS } from '../programs/index.js';
+import { START_LEVELS } from '../programs/index.ts';
 
 export const defaultState = () => {
   const levels = {};
