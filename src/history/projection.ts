@@ -4,6 +4,7 @@ import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, isActive, warmupItems } from '../programs/index.ts';
 import type { WarmupStep } from '../programs/index.ts';
 import { finishWorkout } from '../workout/index.ts';
+import type { FinishInput } from '../workout/index.ts';
 import { applyFinish } from './sessions.ts';
 import type { State } from './sessions.ts';
 
@@ -24,7 +25,6 @@ type ProjectedWorkout = Readonly<{
   items: ProjectedItem[];
   warm: readonly WarmupStep[];
 }>;
-type Logged = { levelId: string; sets: number[]; targets: number[] };
 
 const dow = (d: string): number => {
   return (parseISO(d).getUTCDay() + 6) % 7;
@@ -65,7 +65,7 @@ export const projectWorkouts = (
     if (!isFirst || todayPlanned) {
       if (dow(day) % 2 === 0 && dow(day) <= 4) {
         const items: ProjectedItem[] = [],
-          logged: Partial<Record<Slot, Logged>> = {},
+          logged: Partial<Record<Slot, NonNullable<FinishInput['logged'][Slot]>>> = {},
           warm = warmupItems(st);
         SLOT_ORDER.filter((sl) => {
           return isActive(st, sl);

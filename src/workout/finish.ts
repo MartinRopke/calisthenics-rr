@@ -30,7 +30,7 @@ type LoggedSets = Readonly<{
   targets: readonly number[];
 }>;
 export type FinishInput = Readonly<{
-  startedAt?: number;
+  startedAt: number;
   logged: Readonly<Partial<Record<Slot, LoggedSets>>>;
   warmDone?: number;
 }>;
@@ -75,7 +75,7 @@ export const finishWorkout = (
   }
   const session = Object.keys(entries).length
     ? {
-        id: 's' + date + '-' + String(W.startedAt || Date.now()),
+        id: 's' + date + '-' + String(W.startedAt),
         date,
         durationSec: durationSec || 0,
         entries,

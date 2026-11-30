@@ -24,18 +24,30 @@ describe('starting state', () => {
 });
 
 describe('applying a finished workout', () => {
-  it('applying the result adds the session in date order and takes the levels', () => {
+  it('adds the session in date order', () => {
     const s = defaultState();
-    const later = finishWorkout(s, mkW(s, { pushup: [8, 8, 8] }), '2026-11-18', 0);
-    const s2 = applyFinish(s, later);
-    const earlier = finishWorkout(s2, mkW(s2, { row: [5, 5, 5] }), '2026-11-16', 0);
-    const s3 = applyFinish(s2, earlier);
+    const s2 = applyFinish(s, finishWorkout(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-18', 0));
+    const s3 = applyFinish(s2, finishWorkout(s2, mkW(s2, { row: [5, 5, 5] }), '2026-11-16', 0));
     assert.deepEqual(
       s3.sessions.map((x) => x.date),
       ['2026-11-16', '2026-11-18']
     );
-    assert.equal(s3.levels.pushup.idx, s.levels.pushup.idx + 1);
-    assert.equal(s.sessions.length, 0);
+  });
+
+  it('takes the level of an exercise that moved up', () => {
+    const s = defaultState();
+    const after = applyFinish(s, finishWorkout(s, mkW(s, { pushup: [8, 8, 8] }), '2026-11-18', 0));
+    assert.equal(after.levels.pushup.idx, s.levels.pushup.idx + 1);
+  });
+
+  it('leaves the given state untouched', () => {
+    const s = defaultState();
+    applyFinish(s, finishWorkout(s, mkW(s, { pushup: [8, 8, 8] }), '2026-11-18', 0));
+    assert.deepEqual(s, defaultState());
+  });
+
+  it('adds nothing for a workout with no session', () => {
+    const s = defaultState();
     assert.deepEqual(
       applyFinish(s, { session: null, levels: s.levels, promotions: [] }).sessions,
       []

@@ -1,5 +1,8 @@
 import { LADDERS } from '../exercises/index.ts';
-import type { Slot } from '../exercises/index.ts';
+import type { LevelChoice, Slot } from '../exercises/index.ts';
+
+// WHY: the shell and the tests change the stored level in place, so this is the writable LevelChoice.
+type StoredLevel = { -readonly [K in keyof LevelChoice]: LevelChoice[K] };
 import { START_LEVELS } from '../programs/index.ts';
 import type { FinishResult } from '../workout/index.ts';
 import type { StoredSession } from './schemas.ts';
@@ -11,11 +14,10 @@ export type Settings = {
   restCore: number;
   warmAlt?: Record<string, string>;
 };
-type LevelChoice = { path: string; idx: number };
 export type State = {
   v: number;
   settings: Settings;
-  levels: Record<Slot, LevelChoice>;
+  levels: Record<Slot, StoredLevel>;
   sessions: StoredSession[];
   schemaVersion?: number;
 };
@@ -30,7 +32,7 @@ type Point = Readonly<{
   promotedTo: string;
 }>;
 
-const level = (slot: Slot): LevelChoice => ({
+const level = (slot: Slot): StoredLevel => ({
   path: LADDERS[slot].defaultPath,
   idx: START_LEVELS[slot],
 });
