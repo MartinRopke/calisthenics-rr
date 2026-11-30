@@ -7,7 +7,7 @@ import {
   dayDiff,
   weekStartISO,
   weekStarts,
-} from '../../../src/shared/index.js';
+} from '../../../src/shared/index.ts';
 
 describe('dates', () => {
   it('writes a local date as year, month and day with leading zeros', () => {

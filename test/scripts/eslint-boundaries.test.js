@@ -45,7 +45,7 @@ describe('module order', () => {
       []
     );
     assert.deepEqual(
-      await boundaryErrors(importing('../shared/index.js'), 'src/history/sample.js'),
+      await boundaryErrors(importing('../shared/index.ts'), 'src/history/sample.js'),
       []
     );
   });
@@ -81,7 +81,7 @@ describe('module order', () => {
 
   test('the app imports every module through its index', async () => {
     const indexes = [
-      'shared/index.js',
+      'shared/index.ts',
       'exercises/index.ts',
       'progression/index.ts',
       'programs/index.ts',

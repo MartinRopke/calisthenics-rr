@@ -4,7 +4,11 @@
 const MAX_WAIT = 1.2;
 const GAP = 0.04;
 
-const CUES = {
+type Tone = readonly [freq: number, at: number, dur: number, vol: number];
+type Cue = Readonly<{ len: number; onTime: boolean; tones: readonly Tone[]; vibrate?: number }>;
+type SoundName = 'tick' | 'go' | 'chime';
+
+const CUES: Readonly<Record<SoundName, Cue>> = {
   tick: { len: 0.14, onTime: true, tones: [[660, 0, 0.12, 0.25]] },
   go: { len: 0.47, onTime: true, tones: [[1175, 0, 0.45, 0.3]], vibrate: 120 },
   chime: {
@@ -18,17 +22,52 @@ const CUES = {
   },
 };
 
-export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
-  let ctx = null;
+// WHY: the parts of the Web Audio API this file uses, so tests can pass a small fake.
+type Node = Readonly<{ connect: (to: unknown) => unknown }>;
+type Oscillator = Node &
+  Readonly<{
+    frequency: { value: number };
+    start: (at: number) => void;
+    stop: (at: number) => void;
+  }>;
+type Gain = Node &
+  Readonly<{
+    gain: Readonly<{
+      setValueAtTime: (v: number, at: number) => unknown;
+      exponentialRampToValueAtTime: (v: number, at: number) => unknown;
+    }>;
+  }>;
+type Context = {
+  readonly state: string;
+  readonly currentTime?: number;
+  readonly destination?: unknown;
+  resume: () => Promise<void> | undefined;
+  createOscillator?: () => Oscillator;
+  createGain?: () => Gain;
+};
+type SoundsOptions = Readonly<{
+  AudioContextClass?: new () => Context;
+  vibrate?: (ms: number) => unknown;
+}>;
+type Sounds = Readonly<{
+  play: (name: string) => void;
+  wake: () => Context | null;
+  state: () => string | null;
+}>;
+
+const isCue = (name: string): name is SoundName => Object.hasOwn(CUES, name);
+
+export const createSounds = ({ AudioContextClass, vibrate }: SoundsOptions = {}): Sounds => {
+  let ctx: Context | null = null;
   let busyUntil = 0;
 
-  const wake = () => {
+  const wake = (): Context | null => {
     if (!AudioContextClass) return null;
     try {
       if (!ctx || ctx.state === 'closed') ctx = new AudioContextClass();
       if (ctx.state !== 'running') {
         const p = ctx.resume();
-        if (p && p.catch) p.catch(() => {});
+        if (p) p.catch(() => undefined);
       }
     } catch {
       // WHY: sound is optional, so a failure here must never break the workout.
@@ -36,9 +75,15 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
     return ctx;
   };
 
-  const tone = (c, at, [freq, t, dur, vol]) => {
-    const o = c.createOscillator(),
-      g = c.createGain(),
+  const tone = (
+    c: Context,
+    osc: () => Oscillator,
+    gain: () => Gain,
+    at: number,
+    [freq, t, dur, vol]: Tone
+  ) => {
+    const o = osc(),
+      g = gain(),
       start = at + t;
     o.frequency.value = freq;
     o.connect(g);
@@ -50,9 +95,9 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
     o.stop(start + dur + 0.02);
   };
 
-  const play = (name) => {
+  const play = (name: string) => {
+    if (!isCue(name)) return;
     const cue = CUES[name];
-    if (!cue) return;
     if (cue.vibrate && vibrate) {
       try {
         vibrate(cue.vibrate);
@@ -62,8 +107,10 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
     }
     try {
       const c = wake();
-      if (!c || !c.createOscillator) return;
-      const now = c.currentTime;
+      if (!c?.createOscillator || !c.createGain) return;
+      const osc = c.createOscillator.bind(c),
+        gain = c.createGain.bind(c);
+      const now = c.currentTime ?? 0;
       let offset = 0;
       if (cue.onTime) busyUntil = Math.max(busyUntil, now + cue.len + GAP);
       else {
@@ -71,7 +118,7 @@ export const createSounds = ({ AudioContextClass, vibrate } = {}) => {
         if (offset > MAX_WAIT) return;
         busyUntil = now + offset + cue.len + GAP;
       }
-      for (const t of cue.tones) tone(c, now + offset, t);
+      for (const t of cue.tones) tone(c, osc, gain, now + offset, t);
     } catch {
       // WHY: sound is optional, so a failure here must never break the workout.
     }

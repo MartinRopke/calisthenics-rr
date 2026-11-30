@@ -1,4 +1,4 @@
-import { parseISO, dayDiff, utcIso, weekStartISO, weekStarts } from '../shared/index.js';
+import { parseISO, dayDiff, utcIso, weekStartISO, weekStarts } from '../shared/index.ts';
 
 type Dated = Readonly<{ date: string }>;
 type CalendarDay = Readonly<{

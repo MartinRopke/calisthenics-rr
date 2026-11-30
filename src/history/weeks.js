@@ -1,4 +1,4 @@
-import { weekStartISO, weekStarts } from '../shared/index.js';
+import { weekStartISO, weekStarts } from '../shared/index.ts';
 
 export const weeklyCounts = (sessions, nWeeks, todayStr) => {
   const weeks = weekStarts(nWeeks, todayStr).map((start) => {
