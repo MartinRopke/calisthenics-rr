@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from '@playwright/test';
-import * as L from '../../src/domain/logic.js';
+import * as L from '../../src/progression/targets.js';
 import { launchBrowser, openApp, settle, startServer } from './helpers.js';
 
 const rect = (page, sel) =>

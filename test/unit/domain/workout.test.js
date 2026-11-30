@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import * as L from '../../../src/domain/logic.js';
+import * as L from '../../../src/progression/targets.js';
 import { start, advance, readout, WORKOUT_VERSION } from '../../../src/domain/workout.js';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.

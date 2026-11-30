@@ -2,7 +2,7 @@
 // browser. The file wins over the browser copy except while that copy is marked unsynced (ADR 0013).
 
 import { WORKOUT_VERSION } from '../domain/workout.js';
-import { sortSessions } from '../domain/logic.js';
+import { sortSessions } from '../progression/targets.js';
 
 export const SCHEMA_VERSION = 1;
 export const LS_KEY = 'treinoRR.v1';

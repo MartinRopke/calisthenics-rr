@@ -12,7 +12,7 @@ import {
   scheduleHint,
   projectWorkouts,
   sessionSummaryText,
-} from '../domain/logic.js';
+} from '../progression/targets.js';
 
 // WHY: Lucide "dumbbell" icon (ISC license), inlined to avoid external dependencies.
 export const ICON_EQUIP =

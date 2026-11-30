@@ -10,7 +10,7 @@ import {
   warmupItems,
   setResult,
   finishWorkout,
-} from './logic.js';
+} from '../progression/targets.js';
 import { SLOT_ORDER } from '../exercises/catalog.js';
 
 export const WORKOUT_VERSION = 2;

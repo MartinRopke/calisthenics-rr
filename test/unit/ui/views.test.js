@@ -1,7 +1,7 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import * as D from '../../../src/exercises/catalog.js';
-import * as L from '../../../src/domain/logic.js';
+import * as L from '../../../src/progression/targets.js';
 import * as V from '../../../src/ui/views.js';
 
 const NOW = new Date('2026-03-04T10:00:00'); // WHY: a Wednesday.

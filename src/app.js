@@ -26,7 +26,7 @@ import {
   applyFinish,
   seriesFor,
   sessionSummaryText,
-} from './domain/logic.js';
+} from './progression/targets.js';
 import { createHistoryStore, mergeBackup } from './storage/storage.js';
 
 const store = createHistoryStore();
