@@ -1,4 +1,5 @@
 import { addDays, dayDiff, weekday, weekStartISO, weekStarts } from '../shared/index.ts';
+import { WEEK_GOAL } from './rr.ts';
 
 const TRAINING_WEEKDAYS: readonly number[] = [0, 2, 4];
 
@@ -20,6 +21,9 @@ export type CalendarWeek = Readonly<{
 }>;
 // WHY: the screen words each kind of hint from the dictionary.
 export type Hint = 'done' | 'rest' | 'go' | 'off';
+
+// WHY: the weekly goal is met at WEEK_GOAL workouts, and more in a week leave nothing missing.
+export const weekGoalLeft = (count: number): number => Math.max(0, WEEK_GOAL - count);
 
 export const weekCalendar = (
   sessions: readonly Dated[],

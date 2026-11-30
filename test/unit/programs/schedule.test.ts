@@ -1,6 +1,11 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { isTrainingDay, scheduleHint, weekCalendar } from '../../../src/programs/index.ts';
+import {
+  isTrainingDay,
+  scheduleHint,
+  weekCalendar,
+  weekGoalLeft,
+} from '../../../src/programs/index.ts';
 
 describe('training days', () => {
   it('trains on Monday, Wednesday and Friday only', () => {
@@ -102,5 +107,19 @@ describe('week calendar', () => {
       weeks.map((w) => w.current),
       [false, false, true]
     );
+  });
+});
+
+describe('the weekly goal', () => {
+  it('counts the workouts still missing this week', () => {
+    assert.equal(weekGoalLeft(1), 2);
+  });
+
+  it('is met at three workouts', () => {
+    assert.equal(weekGoalLeft(3), 0);
+  });
+
+  it('stays met after more workouts', () => {
+    assert.equal(weekGoalLeft(4), 0);
   });
 });

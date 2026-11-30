@@ -1,7 +1,7 @@
 import { SLOTS, currentLevel, ladderOf } from '../exercises/index.ts';
 import { LevelBars } from '../exercises/ui.ts';
 import type { Slot } from '../exercises/index.ts';
-import { SLOT_ORDER, WEEK_GOAL, isActive, weekCalendar } from '../programs/index.ts';
+import { SLOT_ORDER, WEEK_GOAL, isActive, weekCalendar, weekGoalLeft } from '../programs/index.ts';
 import type { CalendarDay, CalendarWeek } from '../programs/index.ts';
 import { shortDate } from '../shared/index.ts';
 import { BarChart, useText } from '../shared/ui.ts';
@@ -73,7 +73,7 @@ const Weeks = ({ weeks }: { readonly weeks: readonly CalendarWeek[] }) => {
   const words = useText().progress;
   const current = weeks.at(-1);
   if (!current) return null;
-  const met = current.n >= WEEK_GOAL;
+  const left = weekGoalLeft(current.n);
   return (
     <>
       <div className="gcard pad">
@@ -81,9 +81,9 @@ const Weeks = ({ weeks }: { readonly weeks: readonly CalendarWeek[] }) => {
         <div className="cal-now">
           <Days week={current} withLetter />
         </div>
-        <p className={'cal-goal-now' + (met ? ' met' : '')}>
+        <p className={'cal-goal-now' + (left === 0 ? ' met' : '')}>
           <b className="num">{words.weekCount(current.n, WEEK_GOAL)}</b>{' '}
-          {met ? words.goalReached : words.goalLeft(WEEK_GOAL - current.n)}
+          {left === 0 ? words.goalReached : words.goalLeft(left)}
         </p>
       </div>
       <div className="gcard pad">

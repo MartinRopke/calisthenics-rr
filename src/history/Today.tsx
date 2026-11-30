@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { SLOT_ORDER, WEEK_GOAL, isActive, scheduleHint } from '../programs/index.ts';
+import { WEEK_GOAL, activeSlotCount, scheduleHint } from '../programs/index.ts';
 import { useText } from '../shared/ui.ts';
 import { Plan } from './Plan.tsx';
 import type { PlanShell } from './Plan.tsx';
@@ -134,7 +134,7 @@ const DayPicker = ({
 const TodayPage = ({ data, today, dayIdx, hasDraft, shell }: Props) => {
   const words = useText().today;
   const { doneToday, upcoming, shownDay, preview } = todayProjection(data, today, dayIdx);
-  const active = SLOT_ORDER.filter((slot) => isActive(data, slot)).length;
+  const active = activeSlotCount(data);
   return (
     <div className="wrap">
       <div className="page-head head-row">
