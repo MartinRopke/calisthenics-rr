@@ -63,15 +63,15 @@ Notes:
 
 `src/` has one module per domain concept (ADR 0018). The table lists them in order: a module imports only the ones above it, and only through their `index.js`.
 
-| Module             | Role                                                                                                                                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/shared/`      | Generic helpers: dates (`isoDate`, week starts) and sounds (`createSounds`: keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates).       |
-| `src/exercises/`   | The exercise catalog and ladders (`catalog.js`), the videos, and the level of an exercise (`ladderOf`, `currentLevel`).                                                                       |
-| `src/progression/` | The target rule (ADR 0011): `targetsFor`, `setResult` and `prescribe`.                                                                                                                        |
-| `src/programs/`    | The RR program (`rr.js`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                   |
-| `src/workout/`     | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012), and `finishWorkout`.                                                            |
-| `src/history/`     | Sessions and stats (`applyFinish`, `seriesFor`, `weeklyCounts`, `weekStreak`, `projectWorkouts`) and the history store (`storage.js`): the server file wins over the browser copy (ADR 0013). |
-| `src/app/`         | Imperative shell: `app.js` maps clicks to events, runs the timer loop and renders, and `views.js` builds HTML strings as pure functions. With `src/index.html` and `src/style.css`.           |
+| Module             | Role                                                                                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/shared/`      | Generic helpers: dates (`isoDate`, week starts) and sounds (`createSounds`: keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates).                                                                |
+| `src/exercises/`   | The exercise catalog and ladders (`catalog.js`), the videos, and the level of an exercise (`ladderOf`, `currentLevel`).                                                                                                                                |
+| `src/progression/` | The target rule (ADR 0011): `targetsFor`, `setResult` and `prescribe`.                                                                                                                                                                                 |
+| `src/programs/`    | The RR program (`rr.js`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                                                                            |
+| `src/workout/`     | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012), and `finishWorkout`.                                                                                                                     |
+| `src/history/`     | Sessions and stats (`applyFinish`, `seriesFor`, `weeklyCounts`, `weekStreak`, `projectWorkouts`) and the history store (`storage.js`): the server file wins over the browser copy (ADR 0013).                                                          |
+| `src/app/`         | Imperative shell: `store.ts` holds the shell state (ADR 0019), `app.js` maps clicks to store actions, runs the timer loop and renders on `subscribe`, and `views.js` builds HTML strings as pure functions. With `src/index.html` and `src/style.css`. |
 
 | Path                                      | Role                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------- |
@@ -120,6 +120,7 @@ Each structural decision has an ADR in [docs/decisions](docs/decisions/README.md
 - [0016 React, Vite and strict TypeScript](docs/decisions/0016-react-vite-and-strict-typescript.md)
 - [0017 Lint, time budgets and mutation testing keep the tests honest](docs/decisions/0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)
 - [0018 Modules named after the domain, each behind an index file](docs/decisions/0018-modules-named-after-the-domain-each-behind-an-index-file.md)
+- [0019 One app store holds the shell state and the workout delegates to advance](docs/decisions/0019-one-app-store-holds-the-shell-state-and-the-workout-delegates-to-advance.md)
 
 ## Future ideas
 

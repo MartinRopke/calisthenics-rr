@@ -14,7 +14,7 @@ Every rule of the guided workout outside the target math (one side plus the othe
   - `readout(workout, now)` returns `{ phase, remaining, total, countdown, progress, next }`, all the time math the screen needs.
 - Events: `begin`, `hit`, `miss`, `skip`, `back`, `holdStart`, `pause`, `restAdd`, `restSkip`, `warmNext`, `warmSkip`, `warmBack`, `warmTimer`, `warmAdjust`, `warmSwap`, `changeLevel`, `finish`, `tick`. The timer loop sends `tick` every 250 ms, and every expiry and countdown cue comes out of it.
 - The cue dedupe lives in the workout, so it is saved with the draft and a resume never replays a beep. Resuming a draft is a `tick` on the loaded workout.
-- The shell maps clicks to events, plays the returned sounds, saves the draft, renders, and applies the finished result to the state in one place. Leave, discard, rendering, the wake lock and the exercise sheet stay in the shell.
+- The shell maps clicks to events, plays the returned sounds, saves the draft, renders, and applies the finished result to the state in one place. Leave, discard, rendering, the wake lock and the exercise sheet stay in the shell. ADR 0019 moves the shell state into one app store.
 - A workout carries `v: WORKOUT_VERSION`. The history store rejects drafts with another version, so drafts saved by the old code are not offered for resume.
 - The old pause helper (`src/domain/timer.js`) is folded into the module.
 
