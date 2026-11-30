@@ -1,5 +1,4 @@
 import type { Slot } from '../exercises/index.ts';
-import type { WarmupItem } from '../programs/index.ts';
 import { advance } from '../workout/index.ts';
 import type { Advanced, Finished, Summary, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
@@ -25,7 +24,8 @@ export type OpenSheet =
       readonly ctx: 'home' | 'workout';
       readonly lvlId: string;
     }
-  | { readonly kind: 'warm'; readonly item: WarmupItem }
+  // WHY: the day the warm-up item was opened on, by the shell's clock, picks the day it belongs to.
+  | { readonly kind: 'warm'; readonly id: string; readonly today: string }
   | { readonly kind: 'confirm'; readonly ask: Ask };
 
 export interface AppState {

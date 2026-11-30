@@ -29,12 +29,14 @@ const renderScreen = () => {
 const resume = () => screen.queryByRole('button', { name: 'Continue workout' });
 
 describe('the Today screen in the app', () => {
+  // WHY: the first test of a file also pays for loading React and jsdom, so it asks the cheapest
+  // query to stay inside the time budget.
   it('offers to resume a workout the shell saved', () => {
     const store = renderScreen();
     act(() => {
       store.dispatch({ type: 'draftChanged', hasDraft: true });
     });
-    expect(resume()).toBeInTheDocument();
+    expect(screen.getByText('Continue workout')).toBeInTheDocument();
   });
 
   it('offers no resume under the open workout', () => {

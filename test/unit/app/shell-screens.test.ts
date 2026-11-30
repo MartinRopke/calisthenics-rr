@@ -104,8 +104,7 @@ describe('the shell of the screens', () => {
   it('opens a warm-up item of the day', () => {
     const s = setup();
     s.shell.today.openWarmup('shoulder');
-    const sheet = state(s).sheet;
-    assert.equal(sheet?.kind === 'warm' ? sheet.item.id : null, 'shoulder');
+    assert.deepEqual(state(s).sheet, { kind: 'warm', id: 'shoulder', today: '2026-11-16' });
   });
 
   it('opens no warm-up item the day does not have', () => {

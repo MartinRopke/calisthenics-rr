@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { WARMUP } from '../../../src/programs/index.ts';
 import { start } from '../../../src/workout/index.ts';
 import { defaultState, pickLevel, pickPath } from '../../../src/history/index.ts';
 import { AppStoreProvider } from '../../../src/app/AppStore.tsx';
@@ -73,7 +72,6 @@ const ask = (store: AppStore, question: Ask) => {
     store.dispatch({ type: 'sheet', sheet: { kind: 'confirm', ask: question } });
   });
 };
-const [shoulder] = WARMUP;
 const ladderButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Progression ladder' })).getByRole('button', { name });
 
@@ -135,7 +133,10 @@ describe('the sheets of the app', () => {
   it('show the warm-up sheet the store asks for', () => {
     const { store } = renderSheets();
     act(() => {
-      store.dispatch({ type: 'sheet', sheet: { kind: 'warm', item: shoulder } });
+      store.dispatch({
+        type: 'sheet',
+        sheet: { kind: 'warm', id: 'shoulder', today: '2026-11-16' },
+      });
     });
     expect(screen.getByRole('dialog', { name: "Yuri's shoulder band warmup" })).toBeInTheDocument();
   });

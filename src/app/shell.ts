@@ -173,8 +173,9 @@ const todayShell = (core: Core): TodayShell => {
     },
     openWarmup: (id) => {
       const { data, dayIdx } = state();
-      const item = shownWarmupItem(data, isoDate(new Date(now())), dayIdx, id);
-      if (item) dispatch({ type: 'sheet', sheet: { kind: 'warm', item } });
+      const today = isoDate(new Date(now()));
+      if (shownWarmupItem(data, today, dayIdx, id))
+        dispatch({ type: 'sheet', sheet: { kind: 'warm', id, today } });
     },
   };
 };
