@@ -18,11 +18,11 @@ describe('workout structure', () => {
     s.settings.hasDip = true;
     const st = buildSteps(s);
     assert.deepEqual(
-      st.slice(0, 6).map((x) => x.slot + x.set),
+      st.slice(0, 6).map((x) => x.slot + String(x.set)),
       ['pullup1', 'squat1', 'pullup2', 'squat2', 'pullup3', 'squat3']
     );
     assert.equal(st.length, 6 * 3 + 9);
-    assert.equal(st[st.length - 1].slot, 'core_ex');
+    assert.equal(st.at(-1)?.slot, 'core_ex');
   });
 
   it('names the group of each step after its pair or the core', () => {
@@ -50,15 +50,15 @@ describe('workout structure', () => {
 describe('warm-up', () => {
   it('swaps the shoulder drill for wall slides and back to the guide', () => {
     const s = defaultState();
-    assert.equal(warmupItems(s)[0].id, 'shoulder');
+    assert.equal(warmupItems(s)[0]?.id, 'shoulder');
     s.settings.warmAlt = { shoulder: 'shoulder_wall' };
     const items = warmupItems(s);
-    assert.equal(items[0].name, 'Wall slides');
+    assert.equal(items[0]?.name, 'Wall slides');
     assert.equal(items[0].base, 'shoulder');
     assert.equal(items[0].fromGuide, false);
     assert.equal(items.length, 4);
     s.settings.warmAlt = {};
-    assert.equal(warmupItems(s)[0].id, 'shoulder');
+    assert.equal(warmupItems(s)[0]?.id, 'shoulder');
   });
 
   it('adds extras as levels advance', () => {
@@ -83,7 +83,7 @@ describe('warm-up', () => {
       names = items.map((x) => x.name);
     assert.equal(items.length, 8);
     assert.ok(names.includes('Split squat') && names.includes('Banded nordic curl negative'));
-    assert.ok(items.every((x) => x.how && x.how.length && x.n && x.unit));
+    assert.ok(items.every((x) => x.how.length && x.n && x.unit));
   });
 
   it('keeps the name of an extra that is not a previous level', () => {
@@ -100,7 +100,7 @@ describe('warm-up', () => {
     const s = defaultState();
     s.levels.squat.idx = 3;
     const extra = warmupItems(s).at(-1);
-    assert.deepEqual(extra.how, [
+    assert.deepEqual(extra?.how, [
       "This is the level before today's",
       'Do it with clean technique, without rushing',
     ]);
