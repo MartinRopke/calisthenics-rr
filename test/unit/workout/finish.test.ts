@@ -3,22 +3,8 @@ import assert from 'node:assert/strict';
 import { currentLevel, ladderOf } from '../../../src/exercises/index.ts';
 import { prescribe } from '../../../src/progression/index.ts';
 import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.ts';
-
-const mkW = (state, sets) => {
-  const logged = {};
-  Object.keys(sets).forEach((s) => {
-    const p = prescribe(state, s);
-    logged[s] = { levelId: p.level.id, sets: sets[s], targets: p.targets };
-  });
-  return { startedAt: 1, logged, warmDone: 4 };
-};
-// WHY: applies the result to `state` in place, as the shell does.
-const finish = (state, W, date, dur) => {
-  const r = finishWorkout(state, W, date, dur);
-  Object.assign(state, applyFinish(state, r));
-  return r;
-};
+import { defaultState } from '../../../src/history/index.ts';
+import { finish, mkW } from '../finished-workouts.ts';
 
 describe('level promotion', () => {
   it('moves up a level at 3x8 and restarts at 3x5', () => {
@@ -27,7 +13,7 @@ describe('level promotion', () => {
     assert.equal(r.promotions.length, 1);
     assert.equal(currentLevel(s, 'pushup').name, 'Pseudo planche push-up');
     assert.deepEqual(prescribe(s, 'pushup').targets, [5, 5, 5]);
-    assert.equal(r.session.entries.pushup.promotedTo, 'Pseudo planche push-up');
+    assert.equal(r.session?.entries.pushup?.promotedTo, 'Pseudo planche push-up');
   });
 
   it('does not promote past the last step of a ladder', () => {
@@ -65,7 +51,7 @@ describe('finishing a workout', () => {
     const before = JSON.stringify(s);
     const r = finishWorkout(s, mkW(s, { pushup: [8, 8, 8], row: [5, 5, 5] }), '2026-11-16', 60);
     assert.equal(JSON.stringify(s), before);
-    assert.equal(r.session.date, '2026-11-16');
+    assert.equal(r.session?.date, '2026-11-16');
     assert.equal(r.session.durationSec, 60);
     assert.deepEqual(Object.keys(r.session.entries).sort(), ['pushup', 'row']);
     assert.equal(r.levels.pushup.idx, s.levels.pushup.idx + 1);

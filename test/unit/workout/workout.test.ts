@@ -2,7 +2,9 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { prescribe } from '../../../src/progression/index.ts';
 import { warmupItems } from '../../../src/programs/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.ts';
+import { applyFinish, createHistoryStore, defaultState } from '../../../src/history/index.ts';
+import type { Slot } from '../../../src/exercises/index.ts';
+import type { Step } from '../../../src/programs/index.ts';
 import {
   start,
   advance,
@@ -11,27 +13,39 @@ import {
   WORKOUT_VERSION,
   SIDE_SWITCH_SECS,
 } from '../../../src/workout/index.ts';
+import type { Workout, WorkoutEvent } from '../../../src/workout/index.ts';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
-const sec = (n) => n * 1000;
+const sec = (n: number) => n * 1000;
 
 // WHY: the step counts below come from the default state: 4 warmup items (the last, Dead bug,
 // has a 30 s timer), 7 active exercises and 21 steps: squat, hinge (pair 2), row and pushup
 // (pair 3), then the core trio. Plank is a hold, the Copenhagen plank a hold per side.
 const fresh = () => defaultState();
 
-const run = (w, events, now = T0) => {
-  let r = { workout: w, sounds: [], finished: undefined };
-  const sounds = [];
+type Advanced = ReturnType<typeof advance>;
+type Bare = Exclude<
+  WorkoutEvent,
+  Readonly<{ d: number }> | Readonly<{ warmup: unknown }> | Readonly<{ slot: Slot }>
+>['type'];
+type Timed = WorkoutEvent & Readonly<{ at?: number }>;
+
+const run = (w: Workout, events: readonly (Bare | Timed)[], now = T0) => {
+  let r: Advanced = { workout: w, sounds: [], finished: undefined };
+  const sounds: string[] = [];
   for (const e of events) {
-    const ev = typeof e === 'string' ? { type: e } : e;
+    const ev: Timed = typeof e === 'string' ? { type: e } : e;
     r = advance(r.workout, ev, ev.at ?? now);
     sounds.push(...r.sounds);
     if (r.finished) break;
   }
   return { ...r, all: sounds };
 };
-const step = (w) => w.steps[w.i];
+const step = (w: Workout): Step => {
+  const st = w.steps[w.i];
+  assert.ok(st);
+  return st;
+};
 const inFirstSet = (state = fresh()) => advance(start(state, T0), { type: 'begin' }, T0).workout;
 
 describe('starting a workout', () => {
@@ -45,7 +59,7 @@ describe('starting a workout', () => {
       w.warmup.map((x) => x.id),
       warmupItems(s).map((x) => x.id)
     );
-    assert.deepEqual(w.steps.map((x) => x.slot + x.set).slice(0, 7), [
+    assert.deepEqual(w.steps.map((x) => x.slot + String(x.set)).slice(0, 7), [
       'squat1',
       'squat2',
       'squat3',
@@ -55,11 +69,11 @@ describe('starting a workout', () => {
       'row1',
     ]);
     assert.equal(w.steps.length, 21);
-    assert.equal(w.logged.squat.level.name, 'Squat');
+    assert.equal(w.logged.squat?.level.name, 'Squat');
     assert.deepEqual(w.logged.squat.targets, [5, 5, 5]);
     assert.deepEqual(w.logged.squat.sets, []);
     assert.equal(w.logged.squat.rest, 90);
-    assert.equal(w.logged.core_ex.rest, 60);
+    assert.equal(w.logged.core_ex?.rest, 60);
     assert.equal(w.logged.pullup, undefined);
   });
 
@@ -68,7 +82,7 @@ describe('starting a workout', () => {
     const w = start(s, T0);
     s.settings.restMain = 300;
     s.levels.squat.idx = 5;
-    assert.equal(w.logged.squat.rest, 90);
+    assert.equal(w.logged.squat?.rest, 90);
     assert.equal(w.logged.squat.level.name, 'Squat');
   });
 
@@ -83,7 +97,7 @@ describe('starting a workout', () => {
 describe('logging sets and resting', () => {
   it('a hit stores the target, chimes and starts the rest from the settings', () => {
     const r = advance(inFirstSet(), { type: 'hit' }, T0);
-    assert.deepEqual(r.workout.logged.squat.sets, [5]);
+    assert.deepEqual(r.workout.logged.squat?.sets, [5]);
     assert.deepEqual(r.sounds, ['chime']);
     assert.equal(r.workout.phase, 'rest');
     const ro = readout(r.workout, T0 + sec(30));
@@ -94,7 +108,7 @@ describe('logging sets and resting', () => {
 
   it('a miss stores one step below the target', () => {
     const r = advance(inFirstSet(), { type: 'miss' }, T0);
-    assert.deepEqual(r.workout.logged.squat.sets, [4]);
+    assert.deepEqual(r.workout.logged.squat?.sets, [4]);
   });
 
   it('a unilateral set counts after both sides and keeps the lower side', () => {
@@ -103,13 +117,13 @@ describe('logging sets and resting', () => {
     let r = advance(inFirstSet(s), { type: 'hit' }, T0);
     assert.equal(r.workout.phase, 'set');
     assert.equal(r.workout.side, 1);
-    assert.deepEqual(r.workout.logged.squat.sets, []);
+    assert.deepEqual(r.workout.logged.squat?.sets, []);
     assert.deepEqual(r.sounds, ['chime']);
     r = advance(r.workout, { type: 'miss' }, T0);
-    assert.deepEqual(r.workout.logged.squat.sets, [4]);
+    assert.deepEqual(r.workout.logged.squat?.sets, [4]);
     assert.equal(r.workout.phase, 'rest');
     r = run(inFirstSet(s), ['miss', 'hit']);
-    assert.deepEqual(r.workout.logged.squat.sets, [4]);
+    assert.deepEqual(r.workout.logged.squat?.sets, [4]);
   });
 
   it('a rest that runs out plays go and moves to the next set', () => {
@@ -143,9 +157,9 @@ describe('logging sets and resting', () => {
 
   it('readout names the next step during rest, past skipped exercises', () => {
     let w = run(inFirstSet(), ['hit', 'restSkip', 'hit', 'restSkip', 'hit']).workout; // WHY: squat 3 done
-    assert.equal(w.steps[readout(w, T0).next].slot, 'hinge');
+    assert.equal(w.steps[readout(w, T0).next]?.slot, 'hinge');
     w = run(inFirstSet(), ['skip', 'skip', 'hit']).workout; // WHY: squat and hinge skipped, row 1 done
-    assert.equal(w.steps[readout(w, T0).next].slot, 'pushup');
+    assert.equal(w.steps[readout(w, T0).next]?.slot, 'pushup');
   });
 });
 
@@ -160,13 +174,13 @@ describe('skipping and going back', () => {
     const r = run(inFirstSet(), ['hit', 'back']);
     assert.equal(r.workout.phase, 'set');
     assert.equal(step(r.workout).set, 1);
-    assert.deepEqual(r.workout.logged.squat.sets, []);
+    assert.deepEqual(r.workout.logged.squat?.sets, []);
   });
 
   it('back from a set returns to the previous set', () => {
     const r = run(inFirstSet(), ['hit', 'restSkip', 'back']);
     assert.equal(step(r.workout).set, 1);
-    assert.deepEqual(r.workout.logged.squat.sets, []);
+    assert.deepEqual(r.workout.logged.squat?.sets, []);
   });
 
   it('back skips over exercises skipped today', () => {
@@ -193,8 +207,8 @@ describe('skipping and going back', () => {
 });
 
 describe('finishing', () => {
-  const doAll = (w) => {
-    let r = { workout: w };
+  const doAll = (w: Workout) => {
+    let r: Advanced = { workout: w, sounds: [], finished: undefined };
     while (r.workout.phase !== 'summary') {
       const ev = r.workout.phase === 'rest' ? 'restSkip' : 'hit';
       r = advance(r.workout, { type: ev }, T0 + sec(1800));
@@ -207,7 +221,7 @@ describe('finishing', () => {
   it('the last set finishes the workout with the session', () => {
     const r = doAll(inFirstSet());
     assert.equal(r.workout.phase, 'summary');
-    assert.equal(r.finished.session.date, '2026-11-16');
+    assert.equal(r.finished?.session?.date, '2026-11-16');
     assert.equal(r.finished.session.durationSec, 1800);
     assert.equal(Object.keys(r.finished.session.entries).length, 7);
     assert.deepEqual(r.finished.promotions, []);
@@ -224,13 +238,13 @@ describe('finishing', () => {
 
   it('finish with no set logged saves no session', () => {
     const r = advance(start(fresh(), T0), { type: 'finish' }, T0 + sec(60));
-    assert.equal(r.finished.session, null);
+    assert.equal(r.finished?.session, null);
     assert.equal(r.finished.durationSec, 60);
   });
 
   it('finish saves what was done so far', () => {
     const r = run(inFirstSet(), ['hit', 'finish']);
-    assert.deepEqual(r.finished.session.entries.squat.sets, [5]);
+    assert.deepEqual(r.finished?.session?.entries.squat?.sets, [5]);
   });
 
   it('counts the warmup items done', () => {
@@ -242,7 +256,7 @@ describe('finishing', () => {
       'hit',
       'finish',
     ]);
-    assert.equal(r.finished.session.warmup, 2);
+    assert.equal(r.finished?.session?.warmup, 2);
   });
 
   it('reaching the top of a level on all three sets promotes it', () => {
@@ -253,10 +267,10 @@ describe('finishing', () => {
       Object.assign(s, applyFinish(s, finishWorkout(s, { startedAt: 1, logged }, date, 0)));
     }
     const w = inFirstSet(s);
-    assert.deepEqual(w.logged.squat.targets, [8, 8, 8]);
+    assert.deepEqual(w.logged.squat?.targets, [8, 8, 8]);
     const r = run(w, ['hit', 'restSkip', 'hit', 'restSkip', 'hit', 'finish']);
     assert.deepEqual(
-      r.finished.promotions.map((p) => p.slot),
+      r.finished?.promotions.map((p) => p.slot),
       ['squat']
     );
     assert.equal(r.finished.levels.squat.idx, s.levels.squat.idx + 1);
@@ -279,17 +293,37 @@ describe('progress', () => {
 });
 
 const atPlank = () => run(inFirstSet(), ['skip', 'skip', 'skip', 'skip']).workout;
-const tickRange = (w, from, to) => {
-  let r = { workout: w, sounds: [] };
-  const all = [];
+const tickRange = (w: Workout, from: number, to: number) => {
+  let r: Advanced = { workout: w, sounds: [], finished: undefined };
+  const all: [number, string][] = [];
   for (let t = from; t <= to; t += 250) {
     r = advance(r.workout, { type: 'tick' }, T0 + t);
-    all.push(...r.sounds.map((x) => [t, x]));
+    all.push(...r.sounds.map((x): [number, string] => [t, x]));
     if (r.finished) break;
   }
   return { ...r, all };
 };
-const roundTrip = (w) => JSON.parse(JSON.stringify(w));
+// WHY: the draft goes through browser storage as JSON, the way the shell saves and resumes it.
+const roundTrip = (w: Workout): Workout => {
+  const data = new Map<string, string>();
+  const store = createHistoryStore({
+    fetch: null,
+    localStorage: {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => {
+        data.set(k, v);
+      },
+      removeItem: (k) => {
+        data.delete(k);
+      },
+    },
+    now: () => w.startedAt,
+  });
+  store.saveDraft(w);
+  const back = store.loadDraft();
+  assert.ok(back);
+  return back;
+};
 
 describe('holds', () => {
   it('start on their own after a 3, 2, 1 countdown', () => {
@@ -315,7 +349,7 @@ describe('holds', () => {
       [12000, 'tick'],
       [13000, 'chime'],
     ]);
-    assert.deepEqual(r.workout.logged.core_ae.sets, [10]);
+    assert.deepEqual(r.workout.logged.core_ae?.sets, [10]);
     assert.equal(r.workout.phase, 'rest');
   });
 
@@ -363,7 +397,7 @@ describe('holds', () => {
       r.all.map((x) => x[1]),
       ['tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'chime']
     );
-    assert.deepEqual(r.workout.logged.core_ar.sets, [10]);
+    assert.deepEqual(r.workout.logged.core_ar?.sets, [10]);
   });
 
   it('Start timer on a hold counts 3, 2, 1 again', () => {
@@ -393,7 +427,7 @@ describe('warmup', () => {
 
   it('a timed item reached with Done starts its timer after a 3, 2, 1', () => {
     const w = atDeadBug();
-    assert.equal(w.warmup[w.warmI].secs, 30);
+    assert.equal(w.warmup[w.warmI]?.secs, 30);
     const ro = readout(w, T0 + 500);
     assert.equal(ro.countdown, 3);
     assert.equal(ro.total, 30);
@@ -453,7 +487,7 @@ describe('warmup', () => {
     const w = start(s, T0);
     s.settings.warmAlt = { shoulder: 'shoulder_wall' };
     const r = advance(w, { type: 'warmSwap', warmup: warmupItems(s) }, T0);
-    assert.equal(r.workout.warmup[0].id, 'shoulder_wall');
+    assert.equal(r.workout.warmup[0]?.id, 'shoulder_wall');
     assert.equal(r.workout.warmI, 0);
   });
 });
@@ -501,7 +535,7 @@ describe('pause', () => {
 });
 
 describe('changing a level during the workout', () => {
-  const prescriptionAt = (idx) => {
+  const prescriptionAt = (idx: number): WorkoutEvent => {
     const s = fresh();
     s.levels.squat.idx = idx;
     const p = prescribe(s, 'squat');
@@ -515,7 +549,7 @@ describe('changing a level during the workout', () => {
 
   it('on the current exercise gives that level and its targets right away', () => {
     const w = run(inFirstSet(), [prescriptionAt(2)]).workout;
-    assert.equal(w.logged.squat.level.name, 'Split squat');
+    assert.equal(w.logged.squat?.level.name, 'Split squat');
     assert.deepEqual(w.logged.squat.targets, [5, 5, 5]);
     assert.equal(w.levels.squat.idx, 2);
     assert.equal(w.value, 5);
@@ -527,10 +561,10 @@ describe('changing a level during the workout', () => {
     const w = run(inFirstSet(s), ['hit', 'restSkip', 'hit', 'restSkip', 'hit', 'restSkip']).workout;
     assert.equal(step(w).slot, 'hinge');
     const r = advance(w, prescriptionAt(2), T0).workout;
-    assert.deepEqual(r.logged.squat.sets, []);
+    assert.deepEqual(r.logged.squat?.sets, []);
     assert.equal(step(r).slot, 'hinge');
     const f = advance(r, { type: 'finish' }, T0).finished;
-    assert.equal(f.session, null);
+    assert.equal(f?.session, null);
     assert.equal(f.levels.squat.idx, 2);
   });
 });
