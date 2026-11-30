@@ -12,7 +12,8 @@ import {
 } from '../../../src/history/index.ts';
 
 const fresh = () => defaultState();
-const withSessions = (...ids) => ({ ...fresh(), sessions: ids.map((id) => ({ id })) });
+const session = (id: string) => ({ id, date: '2026-11-16', entries: {} });
+const withSessions = (...ids: string[]) => ({ ...fresh(), sessions: ids.map(session) });
 
 describe('changes to the history', () => {
   it('moves an exercise to another level and keeps its path', () => {
@@ -82,7 +83,7 @@ describe('changes to the history', () => {
   });
 
   it('deletes one workout from the history', () => {
-    assert.deepEqual(deleteSession(withSessions('a', 'b'), 'a').sessions, [{ id: 'b' }]);
+    assert.deepEqual(deleteSession(withSessions('a', 'b'), 'a').sessions, [session('b')]);
   });
 
   it('starts over with fresh data but keeps the equipment switches', () => {

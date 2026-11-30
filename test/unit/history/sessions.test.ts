@@ -1,18 +1,10 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { currentLevel } from '../../../src/exercises/index.ts';
-import { prescribe } from '../../../src/progression/index.ts';
 import { finishWorkout } from '../../../src/workout/index.ts';
 import { applyFinish, defaultState } from '../../../src/history/index.ts';
+import { mkW } from '../finished-workouts.ts';
 
-const mkW = (state, sets) => {
-  const logged = {};
-  Object.keys(sets).forEach((s) => {
-    const p = prescribe(state, s);
-    logged[s] = { levelId: p.level.id, sets: sets[s], targets: p.targets };
-  });
-  return { startedAt: 1, logged, warmDone: 4 };
-};
 describe('starting state', () => {
   it('matches the training plan', () => {
     const s = defaultState();

@@ -15,7 +15,7 @@ ADR 0008 split `src/` by technical layer: `domain/`, `storage/`, `ui/`, `audio/`
 - Inside a module every file except `index` and the storage adapter `history/storage.js` is pure: it never imports React, the storage adapter, or the index of its own module (which may re-export the adapter). Components will be `.tsx` files and are exempt.
 - `eslint-plugin-boundaries` in `eslint.config.mjs` enforces both rules on `src/`. `test/scripts/eslint-boundaries.test.js` pins them.
 - `projectWorkouts` lives in `history/`, not `programs/`: it finishes simulated workouts and applies them to a copy of the state, so it needs `workout/` and `history/`.
-- `test/unit/` mirrors the modules (`test/unit/progression/targets.test.js` tests `src/progression/targets.js`). Tests import through the index files too, but the lint rule does not check them.
+- `test/unit/` mirrors the modules (`test/unit/progression/targets.test.ts` tests `src/progression/targets.ts`). Tests import through the index files too, but the lint rule does not check them.
 
 ## Consequences
 

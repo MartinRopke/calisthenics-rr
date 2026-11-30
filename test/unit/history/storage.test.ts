@@ -1,6 +1,6 @@
 import { afterEach, describe, it, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { WORKOUT_VERSION, start } from '../../../src/workout/index.ts';
+import { start } from '../../../src/workout/index.ts';
 import {
   createHistoryStore,
   defaultState,
@@ -13,24 +13,22 @@ import {
   LS_KEY,
   DRAFT_KEY,
 } from '../../../src/history/index.ts';
+import type { Workout } from '../../../src/workout/index.ts';
+import {
+  defaults,
+  fakeServer,
+  field,
+  ids,
+  memoryStore,
+  readJson,
+  releaseNext,
+  sess,
+  stateWith,
+} from './fake-storage.ts';
 
 afterEach(() => {
   vi.useRealTimers();
 });
-
-const memoryStore = (initial = {}) => {
-  const data = { ...initial };
-  return {
-    data,
-    getItem: (k) => (k in data ? data[k] : null),
-    setItem: (k, v) => {
-      data[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete data[k];
-    },
-  };
-};
 
 // WHY: the migration must keep every field of a state saved before schemaVersion existed, so this
 // fixture has full settings, levels and sessions rather than a minimal stub.
@@ -53,11 +51,14 @@ const oldState = () => ({
 });
 
 describe('schemaVersion and migrate', () => {
-  it('starts at 1', () => assert.equal(SCHEMA_VERSION, 1));
+  it('starts at 1', () => {
+    assert.equal(SCHEMA_VERSION, 1);
+  });
 
   it('migrates a state saved before schemaVersion without losing data', () => {
     const old = oldState();
     const m = migrate(old);
+    assert.ok(m);
     assert.equal(m.schemaVersion, SCHEMA_VERSION);
     assert.deepEqual(m.sessions, old.sessions);
     assert.deepEqual(m.settings, old.settings);
@@ -84,14 +85,13 @@ describe('schemaVersion and migrate', () => {
 
   it('keeps a newer schemaVersion untouched', () => {
     const future = { ...oldState(), schemaVersion: 99 };
-    assert.equal(migrate(future).schemaVersion, 99);
+    assert.equal(migrate(future)?.schemaVersion, 99);
   });
 
   it('serializeState stamps schemaVersion and keeps sessions an array', () => {
-    const obj = JSON.parse(serializeState(oldState()));
-    assert.equal(obj.schemaVersion, 1);
-    assert.ok(Array.isArray(obj.sessions));
-    assert.equal(obj.sessions.length, 2);
+    const obj = readJson(serializeState(stateWith(sess('s1'), sess('s2'))));
+    assert.equal(field(obj, 'schemaVersion'), 1);
+    assert.deepEqual(ids(obj), ['s1', 's2']);
   });
 
   it('parseState returns null for corrupt JSON', () => {
@@ -100,30 +100,6 @@ describe('schemaVersion and migrate', () => {
   });
 });
 
-const defaults = () => ({
-  v: 1,
-  settings: { hasBar: false, hasDip: false, restMain: 90, restCore: 60 },
-  levels: { pull: { idx: 0 }, squat: { idx: 0 }, hinge: { idx: 0 } },
-  sessions: [],
-});
-const sess = (id, date = '2026-10-0' + id.slice(1)) => ({ id, date, entries: {} });
-const stateWith = (...sessions) => ({ ...defaults(), sessions });
-
-const fakeServer = ({ file = null, putOk = true, hangPut = false } = {}) => {
-  const srv = { file, puts: [], putOk, release: [] };
-  srv.fetch = async (url, opts = {}) => {
-    if (opts.method === 'PUT') {
-      srv.puts.push(JSON.parse(opts.body));
-      if (hangPut) await new Promise((r) => srv.release.push(r));
-      return { ok: srv.putOk };
-    }
-    if (srv.file === null) return { ok: false, json: async () => ({}) };
-    return { ok: true, json: async () => JSON.parse(JSON.stringify(srv.file)) };
-  };
-  return srv;
-};
-const ids = (state) => state.sessions.map((s) => s.id);
-
 describe('history store load: the server file is the source of truth', () => {
   it('uses the file and drops a session that only the browser copy still has', async () => {
     const srv = fakeServer({ file: stateWith(sess('s1')) });
@@ -131,7 +107,7 @@ describe('history store load: the server file is the source of truth', () => {
     const store = createHistoryStore({ fetch: srv.fetch, localStorage: ls });
     const got = await store.load(defaults());
     assert.deepEqual(ids(got), ['s1']);
-    assert.deepEqual(ids(JSON.parse(ls.data[LS_KEY])), ['s1']);
+    assert.deepEqual(ids(readJson(ls.data.get(LS_KEY))), ['s1']);
     assert.equal(store.status(), 'file');
     assert.equal(srv.puts.length, 0);
   });
@@ -146,7 +122,7 @@ describe('history store load: the server file is the source of truth', () => {
     const got = await store.load(defaults());
     assert.deepEqual(ids(got), ['s1', 's2']);
     assert.deepEqual(ids(srv.puts[0]), ['s1', 's2']);
-    assert.equal(UNSYNCED_KEY in ls.data, false);
+    assert.equal(ls.data.has(UNSYNCED_KEY), false);
     assert.equal(store.status(), 'file');
   });
 
@@ -195,7 +171,10 @@ describe('history store load: the server file is the source of truth', () => {
     });
     const got = await store.load(defaults());
     assert.deepEqual(got.settings, { ...defaults().settings, hasBar: true });
-    assert.deepEqual(got.levels, { ...defaults().levels, squat: { idx: 2 } });
+    assert.deepEqual(got.levels, {
+      ...defaults().levels,
+      squat: { ...defaults().levels.squat, idx: 2 },
+    });
     assert.deepEqual(got.sessions, []);
     assert.equal(got.v, 1);
   });
@@ -230,7 +209,7 @@ describe('history store load: the server file is the source of truth', () => {
   });
 });
 
-const loadedStore = async (srv, ls = memoryStore()) => {
+const loadedStore = async (srv: ReturnType<typeof fakeServer>, ls = memoryStore()) => {
   const store = createHistoryStore({ fetch: srv.fetch, localStorage: ls });
   await store.load(defaults());
   return store;
@@ -242,10 +221,10 @@ describe('history store save', () => {
     const ls = memoryStore();
     const store = await loadedStore(srv, ls);
     await store.save(stateWith(sess('s1')));
-    assert.deepEqual(ids(JSON.parse(ls.data[LS_KEY])), ['s1']);
+    assert.deepEqual(ids(readJson(ls.data.get(LS_KEY))), ['s1']);
     assert.equal(srv.puts.length, 1);
-    assert.equal(srv.puts[0].schemaVersion, 1);
-    assert.equal(UNSYNCED_KEY in srv.puts[0], false);
+    assert.equal(field(srv.puts[0], 'schemaVersion'), 1);
+    assert.equal(field(srv.puts[0], UNSYNCED_KEY), undefined);
     assert.equal(store.status(), 'file');
   });
 
@@ -255,11 +234,11 @@ describe('history store save', () => {
     const store = await loadedStore(srv, ls);
     srv.putOk = false;
     await store.save(stateWith(sess('s1')));
-    assert.equal(ls.data[UNSYNCED_KEY], '1');
+    assert.equal(ls.data.get(UNSYNCED_KEY), '1');
     assert.equal(store.status(), 'file-error');
     srv.putOk = true;
     await store.save(stateWith(sess('s1')));
-    assert.equal(UNSYNCED_KEY in ls.data, false);
+    assert.equal(ls.data.has(UNSYNCED_KEY), false);
     assert.equal(store.status(), 'file');
   });
 
@@ -296,11 +275,21 @@ describe('history store save', () => {
       store.save(stateWith(sess('s1'), sess('s2'))),
       store.save(stateWith(sess('s1'), sess('s2'), sess('s3'))),
     ];
-    await vi.waitFor(() => assert.equal(srv.puts.length, 1), { interval: 1 });
-    srv.release.shift()();
-    await vi.waitFor(() => assert.equal(srv.puts.length, 2), { interval: 1 });
+    await vi.waitFor(
+      () => {
+        assert.equal(srv.puts.length, 1);
+      },
+      { interval: 1 }
+    );
+    releaseNext(srv);
+    await vi.waitFor(
+      () => {
+        assert.equal(srv.puts.length, 2);
+      },
+      { interval: 1 }
+    );
     assert.deepEqual(ids(srv.puts[1]), ['s1', 's2', 's3']);
-    srv.release.shift()();
+    releaseNext(srv);
     await Promise.all(done);
     assert.equal(srv.puts.length, 2);
   });
@@ -308,8 +297,10 @@ describe('history store save', () => {
   it('tells listeners when the status changes', async () => {
     const srv = fakeServer({ file: stateWith() });
     const store = createHistoryStore({ fetch: srv.fetch, localStorage: memoryStore() });
-    const seen = [];
-    store.onStatus((code) => seen.push(code));
+    const seen: string[] = [];
+    store.onStatus((code) => {
+      seen.push(code);
+    });
     assert.equal(store.status(), 'loading');
     await store.load(defaults());
     srv.putOk = false;
@@ -330,7 +321,7 @@ describe('backup import', () => {
     const got = mergeBackup(stateWith(), { ...backup, sessions: [] });
     assert.equal(got.settings.hasBar, true);
     assert.equal(got.settings.restMain, 90);
-    assert.deepEqual(got.levels.squat, { idx: 3 });
+    assert.deepEqual(got.levels.squat, { ...defaults().levels.squat, idx: 3 });
     assert.equal('old' in got.levels, false);
   });
 
@@ -343,16 +334,20 @@ describe('backup import', () => {
 });
 
 describe('draft', () => {
-  const draft = (over = {}) => ({ ...start(defaultState(), 1000), phase: 'set', ...over });
+  const draft = (over: Partial<Workout> = {}): Workout => ({
+    ...start(defaultState(), 1000),
+    phase: 'set',
+    ...over,
+  });
 
   it('saves, loads and clears under treinoRR.draft', () => {
     const ls = memoryStore();
     const s = createHistoryStore({ fetch: null, localStorage: ls, now: () => 2000 });
     s.saveDraft(draft());
-    assert.ok(ls.data[DRAFT_KEY]);
+    assert.ok(ls.data.get(DRAFT_KEY));
     assert.deepEqual(s.loadDraft(), draft());
     s.clearDraft();
-    assert.equal(ls.data[DRAFT_KEY], undefined);
+    assert.equal(ls.data.get(DRAFT_KEY), undefined);
     assert.equal(s.loadDraft(), null);
   });
 
@@ -361,7 +356,7 @@ describe('draft', () => {
     const s = createHistoryStore({ fetch: null, localStorage: ls });
     s.saveDraft(draft({ phase: 'summary' }));
     s.saveDraft(null);
-    assert.equal(ls.data[DRAFT_KEY], undefined);
+    assert.equal(ls.data.get(DRAFT_KEY), undefined);
   });
 
   it('ignores drafts older than 8 hours or without steps', () => {
@@ -374,88 +369,7 @@ describe('draft', () => {
     s.saveDraft(draft());
     assert.equal(s.loadDraft(), null);
     const s2 = createHistoryStore({ fetch: null, localStorage: ls, now: () => 2000 });
-    ls.data[DRAFT_KEY] = JSON.stringify({ startedAt: 1000 });
+    ls.data.set(DRAFT_KEY, JSON.stringify({ startedAt: 1000 }));
     assert.equal(s2.loadDraft(), null);
-  });
-});
-
-describe('old drafts', () => {
-  it('rejects a draft saved by the old workout code', () => {
-    const ls = memoryStore({
-      [DRAFT_KEY]: JSON.stringify({ startedAt: 1000, steps: [1], phase: 'rest', warm: {} }),
-    });
-    const s = createHistoryStore({ fetch: null, localStorage: ls, now: () => 2000 });
-    assert.equal(s.loadDraft(), null);
-  });
-});
-
-describe('bad data at the boundaries', () => {
-  const loadFile = async (file) =>
-    createHistoryStore({
-      fetch: fakeServer({ file }).fetch,
-      localStorage: memoryStore(),
-    }).load(defaults());
-
-  it('drops a stored session without a date or with an id that is not text', async () => {
-    const file = stateWith(sess('s1'), { id: 's2', entries: {} }, { id: 7, date: '2026-10-09' });
-    assert.deepEqual(ids(await loadFile(file)), ['s1']);
-  });
-
-  it('drops a stored session whose entry has sets that are not numbers', async () => {
-    const bad = { ...sess('s2'), entries: { squat: { levelId: 'x', sets: ['5'] } } };
-    assert.deepEqual(ids(await loadFile(stateWith(sess('s1'), bad))), ['s1']);
-  });
-
-  it('keeps a stored session with an empty set saved as null', async () => {
-    const odd = { ...sess('s1'), entries: { squat: { levelId: 'x', sets: [5, null, 5] } } };
-    const got = await loadFile(stateWith(odd));
-    assert.deepEqual(got.sessions[0].entries.squat.sets, [5, null, 5]);
-  });
-
-  it('keeps the default settings when the stored ones have the wrong type', async () => {
-    const got = await loadFile({ ...stateWith(), settings: { hasBar: 'yes' } });
-    assert.deepEqual(got.settings, defaults().settings);
-  });
-
-  it('keeps the default level when the stored one has the wrong type', async () => {
-    const got = await loadFile({ ...stateWith(), levels: { squat: { idx: 'two' } } });
-    assert.deepEqual(got.levels, defaults().levels);
-  });
-
-  it('uses the browser copy when the server answers with something that is not a state', async () => {
-    const ls = memoryStore({ [LS_KEY]: JSON.stringify(stateWith(sess('s1'))) });
-    const store = createHistoryStore({ fetch: fakeServer({ file: [1] }).fetch, localStorage: ls });
-    assert.deepEqual(ids(await store.load(defaults())), ['s1']);
-    assert.equal(store.status(), 'local');
-  });
-
-  it('rejects a backup without levels', () => {
-    assert.throws(() => mergeBackup(stateWith(), { sessions: [] }));
-  });
-
-  it('rejects a backup without sessions', () => {
-    assert.throws(() => mergeBackup(stateWith(), { levels: {} }));
-  });
-
-  it('rejects a backup that is not an object', () => {
-    assert.throws(() => mergeBackup(stateWith(), 'text'));
-  });
-
-  it('leaves out the bad sessions of a backup', () => {
-    const backup = { levels: {}, sessions: [sess('s1'), { id: 's2' }] };
-    assert.deepEqual(ids(mergeBackup(stateWith(), backup)), ['s1']);
-  });
-
-  it('rejects a draft whose steps are not steps', () => {
-    const ls = memoryStore({
-      [DRAFT_KEY]: JSON.stringify({
-        v: WORKOUT_VERSION,
-        startedAt: 1000,
-        steps: [1],
-        phase: 'set',
-      }),
-    });
-    const s = createHistoryStore({ fetch: null, localStorage: ls, now: () => 2000 });
-    assert.equal(s.loadDraft(), null);
   });
 });

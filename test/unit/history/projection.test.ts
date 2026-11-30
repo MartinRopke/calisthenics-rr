@@ -1,22 +1,17 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { prescribe } from '../../../src/progression/index.ts';
-import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState, projectWorkouts } from '../../../src/history/index.ts';
+import { defaultState, projectWorkouts } from '../../../src/history/index.ts';
+import type { Slot } from '../../../src/exercises/index.ts';
+import { finish, mkW } from '../finished-workouts.ts';
 
-const mkW = (state, sets) => {
-  const logged = {};
-  Object.keys(sets).forEach((s) => {
-    const p = prescribe(state, s);
-    logged[s] = { levelId: p.level.id, sets: sets[s], targets: p.targets };
-  });
-  return { startedAt: 1, logged, warmDone: 4 };
-};
-// WHY: applies the result to `state` in place, as the shell does.
-const finish = (state, W, date, dur) => {
-  const r = finishWorkout(state, W, date, dur);
-  Object.assign(state, applyFinish(state, r));
-  return r;
+type Projected = ReturnType<typeof projectWorkouts>[number];
+type Item = Projected['items'][number];
+
+// WHY: the workout at `i` and its item for `slot`, failing the test when either is missing.
+const itemAt = (out: readonly Projected[], i: number, slot: Slot): Item => {
+  const found = out[i]?.items.find((x) => x.slot === slot);
+  assert.ok(found, slot + ' missing in workout ' + String(i));
+  return found;
 };
 
 describe('projected workouts', () => {
@@ -27,36 +22,33 @@ describe('projected workouts', () => {
       p.map((x) => x.date),
       ['2026-11-18', '2026-11-20', '2026-11-23']
     );
-    const row = (x) => x.items.find((i) => i.slot === 'row').targets;
-    assert.deepEqual(row(p[0]), [6, 6, 6]);
-    assert.deepEqual(row(p[1]), [7, 7, 7]);
+    assert.deepEqual(itemAt(p, 0, 'row').targets, [6, 6, 6]);
+    assert.deepEqual(itemAt(p, 1, 'row').targets, [7, 7, 7]);
     assert.equal(s.sessions.length, 0); // WHY: the real state stays untouched.
     const q = projectWorkouts(s, '2026-11-17', 1); // WHY: a Tuesday, so the list starts on Wednesday and today is not simulated.
-    assert.equal(q[0].date, '2026-11-18');
-    assert.deepEqual(row(q[0]), [5, 5, 5]);
+    assert.equal(q[0]?.date, '2026-11-18');
+    assert.deepEqual(itemAt(q, 0, 'row').targets, [5, 5, 5]);
   });
 
   it('flags a level up in the projection and restarts at 3x5', () => {
     const s = defaultState();
     finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-14', 0);
     const p = projectWorkouts(s, '2026-11-16', 2);
-    assert.equal(p[0].items.find((i) => i.slot === 'pushup').promotedTo, undefined);
+    assert.equal(itemAt(p, 0, 'pushup').promotedTo, undefined);
     const pp = projectWorkouts(s, '2026-11-17', 3);
-    const lv = pp.map((x) => x.items.find((i) => i.slot === 'pushup'));
-    assert.ok(lv.some((i) => i.promotedTo));
+    assert.ok(pp.some((x) => x.items.find((i) => i.slot === 'pushup')?.promotedTo));
   });
 });
 
 describe('projected workouts: what changed', () => {
   const TODAY = '2026-11-18'; // WHY: a Wednesday, so today's workout is planned and the next one is Friday.
-  const item = (out, slot) => out.find((i) => i.slot === slot);
 
   it('flags raised targets against the workout before, and keeps the old ones', () => {
     const s = defaultState();
     const out = projectWorkouts(s, TODAY, 2);
-    const row = item(out[0].items, 'pushup');
+    const row = itemAt(out, 0, 'pushup');
     assert.equal(row.change, 'targets');
-    assert.deepEqual(row.prev.targets, [5, 5, 5]);
+    assert.deepEqual(row.prev?.targets, [5, 5, 5]);
     assert.deepEqual(row.targets, [6, 6, 6]);
   });
 
@@ -66,17 +58,17 @@ describe('projected workouts: what changed', () => {
     finish(s, mkW(s, { pushup: [6, 6, 6] }), '2026-11-11', 0);
     finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-13', 0); // WHY: targets are now 8, 8, 8.
     const out = projectWorkouts(s, TODAY, 2); // WHY: today hits 8 and moves up
-    const row = item(out[0].items, 'pushup');
+    const row = itemAt(out, 0, 'pushup');
     assert.equal(row.change, 'level');
-    assert.equal(row.prev.name, 'Diamond push-up');
+    assert.equal(row.prev?.name, 'Diamond push-up');
     assert.deepEqual(row.targets, [5, 5, 5]);
   });
 
   it('compares each projected workout with the one right before it', () => {
     const s = defaultState();
     const out = projectWorkouts(s, TODAY, 3);
-    assert.deepEqual(item(out[1].items, 'pushup').prev.targets, [6, 6, 6]);
-    assert.deepEqual(item(out[1].items, 'pushup').targets, [7, 7, 7]);
+    assert.deepEqual(itemAt(out, 1, 'pushup').prev?.targets, [6, 6, 6]);
+    assert.deepEqual(itemAt(out, 1, 'pushup').targets, [7, 7, 7]);
   });
 
   it('reports no change when nothing differs from the workout before', () => {
@@ -87,6 +79,6 @@ describe('projected workouts: what changed', () => {
     finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-13', 0);
     finish(s, mkW(s, { pushup: [8, 8, 8] }), '2026-11-14', 0);
     const out = projectWorkouts(s, TODAY, 2);
-    assert.equal(item(out[0].items, 'pushup').change, null);
+    assert.equal(itemAt(out, 0, 'pushup').change, null);
   });
 });

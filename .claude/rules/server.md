@@ -4,7 +4,8 @@ paths:
   - 'src/history/storage.ts'
   - 'src/history/schemas.ts'
   - 'test/server/**'
-  - 'test/unit/history/storage.test.js'
+  - 'test/unit/history/storage.test.ts'
+  - 'test/unit/history/schemas.test.ts'
 ---
 
 # Server and storage

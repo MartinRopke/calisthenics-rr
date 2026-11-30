@@ -19,6 +19,6 @@ The shell kept its state in eight mutable globals in `app.js`: the history (`sta
 
 ## Consequences
 
-- The store is tested in Node in `test/unit/app/store.test.js`, and the history changes in `test/unit/history/changes.test.js`.
+- The store is tested in Node in `test/unit/app/store.test.js`, and the history changes in `test/unit/history/changes.test.ts`.
 - The old shell and the first React screens share one source of truth during the migration.
 - A new piece of screen state goes in the store as an action, not as a global in `app.js`.

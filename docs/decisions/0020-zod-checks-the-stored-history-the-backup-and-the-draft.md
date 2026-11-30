@@ -19,4 +19,4 @@ With `workout/` and `history/` in TypeScript, the types describe the history and
 ## Consequences
 
 - A new field in the history needs its schema in `schemas.ts`, or it passes through unchecked. A new field in the workout fails the typecheck until the draft schema has it.
-- `test/unit/history/storage.test.js` pins each rejection and the null set.
+- `test/unit/history/schemas.test.ts` pins each rejection and the null set.

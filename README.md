@@ -78,7 +78,7 @@ Notes:
 | `server/main.ts`                          | Serves the Vite build in `dist/` and `/api/state`. Zero dependencies.      |
 | `test/unit/`, `test/server/`, `test/e2e/` | All tests: unit (mirrors the modules), server and Playwright (`*.e2e.js`). |
 
-`src/` holds only what ships to the browser. Tests live in `test/`, and `test/unit/` mirrors the `src/` folders (`*.test.js`).
+`src/` holds only what ships to the browser. Tests live in `test/`, and `test/unit/` mirrors the `src/` folders (`*.test.ts`, `*.test.js` for the parts still in JavaScript).
 
 Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.ts`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
 

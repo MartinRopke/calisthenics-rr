@@ -5,7 +5,7 @@ paths:
 
 # Tests
 
-- Every test lives in `test/`, none in `src/` (ADR 0010). `test/unit/` mirrors `src/`: the test for `src/progression/targets.ts` is `test/unit/progression/targets.test.js`. `test/scripts/` tests `scripts/` and `.claude/hooks/`, `test/server/` tests `server/main.ts`.
+- Every test lives in `test/`, none in `src/` (ADR 0010). `test/unit/` mirrors `src/`: the test for `src/progression/targets.ts` is `test/unit/progression/targets.test.ts`. Unit tests of the modules are TypeScript, under `test/unit/tsconfig.json`, and helpers shared by several tests sit beside them without `.test` in the name. `test/scripts/` tests `scripts/` and `.claude/hooks/`, `test/server/` tests `server/main.ts`.
 - Unit, script and server tests run on Vitest (`vitest.config.mjs`, ADR 0016) with no browser. Test the pure modules through their public functions.
 - A module that converts to TypeScript brings its unit tests up to the coverage gate of `vitest.config.mjs` in the same change.
 - The UI is covered only by the `@playwright/test` specs in `test/e2e/*.e2e.js` (`playwright.config.mjs`). `npm run test:e2e` builds `dist/` first, and they start `server/main.ts` on a free port with a temporary `DATA_DIR`, so they run against the build.

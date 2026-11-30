@@ -15,12 +15,12 @@ describe('weekly count', () => {
       w.map((x) => x.n),
       [0, 3, 1]
     );
-    assert.equal(w[2].start, '2026-11-16');
+    assert.equal(w[2]?.start, '2026-11-16');
   });
 });
 
 describe('week streak', () => {
-  const week = (goalMet, current = false) => ({ goalMet, current });
+  const week = (goalMet: boolean, current = false) => ({ goalMet, current });
 
   it('counts consecutive weeks that met the goal, ending at the latest week', () => {
     assert.equal(weekStreak([week(false), week(true), week(true), week(true)]), 3);
