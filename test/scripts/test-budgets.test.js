@@ -36,3 +36,8 @@ test('the e2e suite fails after 4 min in CI and has no suite budget elsewhere', 
   assert.equal(e2eConfig({ CI: 'true' }).globalTimeout, 240_000);
   assert.equal(e2eConfig({}).globalTimeout, 0);
 });
+
+test('the e2e runs two tests at a time in CI and one at a time elsewhere', () => {
+  assert.equal(e2eConfig({ CI: 'true' }).workers, 2);
+  assert.equal(e2eConfig({}).workers, 1);
+});

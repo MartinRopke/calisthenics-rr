@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { envWithoutGit, withTempDir, withTempRepo } from './temp-repo.js';
@@ -89,6 +89,14 @@ test('pre-push runs the checks when the push sends commits', (t) => {
     `(delete) ${Z} refs/heads/a ${SHA}\nrefs/heads/b ${SHA} refs/heads/b ${Z}\n`
   );
   assert.notEqual(run.status, 0, 'the checks should run and fail in an empty repository');
+});
+
+test('pre-push runs only the visual comparison, which CI cannot run', () => {
+  const hook = readFileSync(join(root, '.githooks', 'pre-push'), 'utf8');
+  const commands = hook.split('\n').filter((line) => /^npm /.test(line));
+  assert.deepEqual(commands, ['npm run -s test:visual || {']);
+  const scripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts;
+  assert.equal(scripts['test:visual'], 'vite build && playwright test visual.e2e.js');
 });
 
 test('every hook is versioned as executable', () => {
