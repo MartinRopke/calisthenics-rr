@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 import vitest from '@vitest/eslint-plugin';
 import playwright from 'eslint-plugin-playwright';
 import testingLibrary from 'eslint-plugin-testing-library';
-import { local } from './scripts/eslint/plugin.mjs';
+import { local } from './scripts/eslint/plugin.ts';
 
 const NON_ARROW_FUNCTION =
   'FunctionExpression:not(Property[method=true] > FunctionExpression):not(MethodDefinition > FunctionExpression)';
@@ -145,9 +145,9 @@ export default [
       'test/unit/**/*.js',
       'test/server/*.js',
       'test/scripts/*.js',
-      'scripts/**/*.mjs',
-      '.claude/hooks/**/*.mjs',
-      'server.mjs',
+      'scripts/**/*.ts',
+      '.claude/hooks/**/*.ts',
+      'server/**/*.ts',
       'eslint.config.mjs',
       'vite.config.mjs',
       'vitest.config.mjs',

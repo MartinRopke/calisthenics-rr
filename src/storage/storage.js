@@ -21,7 +21,7 @@ export const migrate = (obj) => {
   return out;
 };
 
-// WHY: `sessions` stays an array because server.mjs checks it.
+// WHY: `sessions` stays an array because server/main.ts checks it.
 export const serializeState = (state) => {
   return JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION });
 };

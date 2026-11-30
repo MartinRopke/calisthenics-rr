@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { guardCommand } from '../../.claude/hooks/lib/guard-bash.mjs';
+import { guardCommand } from '../../.claude/hooks/lib/guard-bash.ts';
 import { runHook } from './hook-helpers.js';
 
 const project = '/Users/me/app';
@@ -128,7 +128,7 @@ test('still checks the commands around a heredoc and a heredoc fed to a shell', 
 
 test('the hook script exits 2 with the reason for a blocked command and 0 otherwise', () => {
   const run = (command) =>
-    runHook('guard-bash.mjs', {
+    runHook('guard-bash.ts', {
       hook_event_name: 'PreToolUse',
       tool_name: 'Bash',
       tool_input: { command },

@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Issues and specs for this repo live as markdown files in `.scratch/`. Git ignores this folder, so tickets stay local and out of the public repository. Branches, commits and pull requests describe the change and never name a ticket, a step or `.scratch/`: `scripts/checks/internal-refs.mjs` rejects them in the `commit-msg` hook, in CI and in the Claude Code Bash guard.
+Issues and specs for this repo live as markdown files in `.scratch/`. Git ignores this folder, so tickets stay local and out of the public repository. Branches, commits and pull requests describe the change and never name a ticket, a step or `.scratch/`: `scripts/checks/internal-refs.ts` rejects them in the `commit-msg` hook, in CI and in the Claude Code Bash guard.
 
 ## Conventions
 

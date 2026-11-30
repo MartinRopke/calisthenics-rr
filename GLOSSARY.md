@@ -1,6 +1,6 @@
 # Glossary
 
-Words used the same way in the code, the docs and conversations. A word on an `_Avoid_:` line is a synonym that caused confusion. `scripts/checks/glossary.mjs` (in `npm run check:fast`) rejects it, as a whole word in any case, in every versioned file except this one and `.scratch/`.
+Words used the same way in the code, the docs and conversations. A word on an `_Avoid_:` line is a synonym that caused confusion. `scripts/checks/glossary.ts` (in `npm run check:fast`) rejects it, as a whole word in any case, in every versioned file except this one and `.scratch/`.
 
 - **Workout**: the one in progress, from Start until it finishes. Built by `start` in `src/domain/workout.js` and changed only by `advance`.
 

@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import { RuleTester } from 'eslint';
-import { mockBoundaries } from '../../scripts/eslint/mock-boundaries.mjs';
+import { mockBoundaries } from '../../scripts/eslint/mock-boundaries.ts';
 
 RuleTester.describe = describe;
 RuleTester.it = it;

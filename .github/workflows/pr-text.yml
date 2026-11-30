@@ -24,7 +24,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       # WHY: PR text reaches the script through env, so a title can never run as shell code.
-      - run: node scripts/checks/internal-refs.mjs --pull-request
+      - run: node scripts/checks/internal-refs.ts --pull-request
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}

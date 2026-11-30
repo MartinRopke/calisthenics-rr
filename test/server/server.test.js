@@ -60,7 +60,7 @@ describe('server', () => {
     dataDir = mkdtempSync(join(tmpdir(), 'rr-server-'));
     distDir = mkdtempSync(join(tmpdir(), 'rr-dist-'));
     writeBuild(distDir);
-    proc = spawn('node', ['server.mjs'], {
+    proc = spawn('node', ['server/main.ts'], {
       cwd: ROOT,
       env: {
         ...process.env,
@@ -123,7 +123,7 @@ describe('server', () => {
   it('returns 404 for traversal attempts', async () => {
     for (const p of [
       '/../package.json',
-      '/../server.mjs',
+      '/../server/main.ts',
       '/assets/../../package.json',
       '/%2e%2e/package.json',
       '/%2E%2E/%2e%2e/package.json',
@@ -148,7 +148,7 @@ describe('server', () => {
       '/test/server/server.test.js',
       '/test/e2e/helpers.js',
       '/package.json',
-      '/server.mjs',
+      '/server/main.ts',
       '/data/treino.json',
       '/src/app.js',
       '/node_modules/',

@@ -60,7 +60,7 @@ test('Dependabot updates npm and GitHub Actions every week', () => {
 const prText = read('.github/workflows/pr-text.yml');
 
 test('the PR text workflow checks title, body, branch and commits for internal references', () => {
-  assert.deepEqual(values(prText, 'run'), ['node scripts/checks/internal-refs.mjs --pull-request']);
+  assert.deepEqual(values(prText, 'run'), ['node scripts/checks/internal-refs.ts --pull-request']);
   assert.match(prText, /types: \[opened, edited, reopened, synchronize\]/);
   assert.match(prText, /fetch-depth: 0/);
   for (const key of ['PR_TITLE', 'PR_BODY', 'PR_BRANCH', 'PR_RANGE']) {

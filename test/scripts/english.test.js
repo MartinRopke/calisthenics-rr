@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { findPortuguese } from '../../scripts/checks/lib/english.mjs';
-import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.mjs';
+import { findPortuguese } from '../../scripts/checks/lib/english.ts';
+import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.ts';
 
 const lines = (text, path = 'src/app.js') => findPortuguese(text, path).map((f) => f.line);
 
@@ -42,7 +42,7 @@ test('the scratch folder, the pt dictionary and the word list itself are exclude
   assert.deepEqual(lines(text, '.scratch/notes/plan.md'), []);
   assert.deepEqual(lines(text, 'src/i18n/pt.ts'), []);
   assert.deepEqual(lines(text, 'src/locales/pt/app.json'), []);
-  assert.deepEqual(lines(text, 'scripts/checks/lib/portuguese-words.mjs'), []);
+  assert.deepEqual(lines(text, 'scripts/checks/lib/portuguese-words.ts'), []);
   assert.deepEqual(lines(text, 'src/i18n/en.ts'), [1]);
   assert.deepEqual(lines(text, 'src/script.ts'), [1]);
 });

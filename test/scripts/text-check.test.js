@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { runTextCheck } from '../../scripts/checks/lib/text-check.mjs';
-import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.mjs';
-import { checkedFiles } from '../../scripts/checks/lib/versioned-files.mjs';
+import { runTextCheck } from '../../scripts/checks/lib/text-check.ts';
+import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.ts';
+import { checkedFiles } from '../../scripts/checks/lib/versioned-files.ts';
 
 const findBad = (text, path) =>
   text

@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import { RuleTester } from 'eslint';
-import { comments } from '../../scripts/eslint/comments.mjs';
+import { comments } from '../../scripts/eslint/comments.ts';
 
 RuleTester.describe = describe;
 RuleTester.it = it;
