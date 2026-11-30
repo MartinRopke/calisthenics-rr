@@ -5,7 +5,7 @@ import { prescribe } from '../../../src/progression/index.js';
 import { SLOT_ORDER, isActive, warmupItems } from '../../../src/programs/index.js';
 import { finishWorkout } from '../../../src/workout/index.js';
 import { applyFinish, defaultState } from '../../../src/history/index.js';
-import * as V from '../../../src/ui/views.js';
+import * as V from '../../../src/app/views.js';
 
 const NOW = new Date('2026-03-04T10:00:00'); // WHY: a Wednesday.
 const TODAY = '2026-03-04';
