@@ -143,8 +143,12 @@ const BOUNDARY_POLICIES = [
     disallow: [
       { to: { module: { source: ['react', 'react-dom'] } } },
       { to: { file: { categories: 'storage' } } },
+      // WHY: the index of history/ re-exports the storage adapter, so a pure file reaches its own
+      // module's files directly.
+      { dependency: { relationship: { to: 'internal' } }, to: { file: { categories: 'index' } } },
     ],
-    message: 'A pure file never imports React or the storage adapter (ADR 0018).',
+    message:
+      'A pure file never imports React, the storage adapter or the index of its own module (ADR 0018).',
   },
 ];
 

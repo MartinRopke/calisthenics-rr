@@ -129,6 +129,12 @@ describe('pure files', () => {
     ]);
   });
 
+  test('a pure file never imports the index of its own module', async () => {
+    assert.deepEqual(await boundaryErrors(importing('./index.js'), 'src/history/sample.js'), [
+      'boundaries/dependencies',
+    ]);
+  });
+
   test('a component may import React', async () => {
     assert.deepEqual(await tsBoundaryErrors(importing('react'), 'src/history/sample.tsx'), []);
   });
