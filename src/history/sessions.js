@@ -1,4 +1,4 @@
-import { LADDERS } from '../exercises/index.js';
+import { LADDERS } from '../exercises/index.ts';
 import { START_LEVELS } from '../programs/index.js';
 
 export const defaultState = () => {

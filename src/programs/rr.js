@@ -1,4 +1,4 @@
-import { EQ_BAR, EQ_DIP } from '../exercises/index.js';
+import { EQ_BAR, EQ_DIP } from '../exercises/index.ts';
 
 export const PAIRS = [
   ['pullup', 'squat'],

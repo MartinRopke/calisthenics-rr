@@ -1,4 +1,4 @@
-import { ladderOf } from '../exercises/index.js';
+import { ladderOf } from '../exercises/index.ts';
 
 const mastered = (level, sets) => {
   if (!sets || sets.length < 3) return false;

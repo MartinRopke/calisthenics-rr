@@ -1,4 +1,4 @@
-import { currentLevel } from '../exercises/index.js';
+import { currentLevel } from '../exercises/index.ts';
 
 const lastEntry = (state, slot, levelId) => {
   let best = null;

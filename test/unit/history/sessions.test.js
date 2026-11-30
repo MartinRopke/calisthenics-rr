@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { currentLevel } from '../../../src/exercises/index.js';
+import { currentLevel } from '../../../src/exercises/index.ts';
 import { prescribe } from '../../../src/progression/index.js';
 import { finishWorkout } from '../../../src/workout/index.js';
 import { applyFinish, defaultState } from '../../../src/history/index.js';

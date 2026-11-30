@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { VIDEOS } from '../../../src/exercises/index.js';
+import { VIDEOS } from '../../../src/exercises/index.ts';
 import { WARMUP, WARMUP_EXTRAS } from '../../../src/programs/index.js';
 
 describe('warm-up content', () => {

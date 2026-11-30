@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { LADDERS, ladderOf, currentLevel } from '../../../src/exercises/index.js';
+import { LADDERS, ladderOf, currentLevel } from '../../../src/exercises/index.ts';
 
 const PATH = LADDERS.pushup.defaultPath;
 const LEVELS = LADDERS.pushup.paths[PATH].levels;

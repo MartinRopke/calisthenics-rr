@@ -1,4 +1,4 @@
-import { SLOTS, ladderOf } from '../exercises/index.js';
+import { SLOTS, ladderOf } from '../exercises/index.ts';
 import { PAIRS, CORE, WARMUP, WARMUP_EXTRAS } from './rr.js';
 
 export const isActive = (state, slot) => {

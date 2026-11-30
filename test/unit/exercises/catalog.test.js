@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { LADDERS, VIDEOS, SLOTS, ytUrl } from '../../../src/exercises/index.js';
+import { LADDERS, VIDEOS, SLOTS, ytUrl } from '../../../src/exercises/index.ts';
 
 describe('content data', () => {
   it('gives every level cues and a valid range', () => {
