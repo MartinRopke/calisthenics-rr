@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import vitestConfig from '../../vitest.config.mjs';
+import vitestConfig, { projectsFor } from '../../vitest.config.mjs';
 import { e2eConfig } from '../../playwright.config.mjs';
 
-const project = (name) => vitestConfig.test.projects.find((p) => p.test.name === name).test;
+const project = (name, env = {}) => projectsFor(env).find((p) => p.test.name === name).test;
 
 test('a unit test fails after 200 ms', () => {
   assert.equal(project('unit').testTimeout, 200);
@@ -12,6 +12,12 @@ test('a unit test fails after 200 ms', () => {
 
 test('no Vitest test is retried', () => {
   assert.equal(vitestConfig.test.retry, 0);
+});
+
+test('on CI each per test budget is 5 times looser, for a slow and cold runner', () => {
+  assert.equal(project('unit', { CI: 'true' }).testTimeout, 1000);
+  assert.equal(project('scripts', { CI: 'true' }).testTimeout, 25_000);
+  assert.equal(project('server', { CI: 'true' }).testTimeout, 25_000);
 });
 
 test('script and server tests, which spawn processes, keep a looser per test budget', () => {
