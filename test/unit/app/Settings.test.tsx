@@ -22,7 +22,7 @@ const renderSettings = ({
 }: { data?: History; sync?: SyncStatus; sound?: string | null } = {}) => {
   const store = createAppStore({ ...initialState(data), sync });
   const toasts: string[] = [];
-  const startOverAsks: number[] = [];
+  const asked = { startOver: 0 };
   const shell: SettingsShell = {
     change: (change) => {
       store.dispatch({ type: 'historyChanged', data: change(store.getState().data) });
@@ -30,14 +30,16 @@ const renderSettings = ({
     },
     toast: (text) => toasts.push(text),
     testSound: () => sound,
-    askStartOver: () => startOverAsks.push(1),
+    askStartOver: () => {
+      asked.startOver += 1;
+    },
   };
   render(
     <AppStoreProvider store={store}>
       <Settings shell={shell} />
     </AppStoreProvider>
   );
-  return { store, toasts, startOverAsks, user: userEvent.setup() };
+  return { store, toasts, asked, user: userEvent.setup() };
 };
 
 describe('the Settings screen', () => {
@@ -139,8 +141,8 @@ describe('the Settings screen', () => {
   });
 
   it('asks before deleting everything', async () => {
-    const { user, startOverAsks } = renderSettings();
+    const { user, asked } = renderSettings();
     await user.click(screen.getByRole('button', { name: 'Delete everything' }));
-    expect(startOverAsks).toStrictEqual([1]);
+    expect(asked.startOver).toBe(1);
   });
 });

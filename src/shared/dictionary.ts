@@ -11,13 +11,13 @@ export const en = {
       'file-error': 'Could not save to the file. Your data stays in this browser.',
       local: 'No server file here: your data stays only in this browser.',
     },
-    bar: {
+    hasBar: {
       label: 'I have a pull-up bar',
       hint: 'Adds the pull-up and the full Pair 1 to your workout.',
       on: 'Pull-up added to your workout',
       off: 'Pull-up left out of your workout',
     },
-    dip: {
+    hasDip: {
       label: 'I have a safe dip setup',
       hint: 'Parallel bars, sturdy chairs or a counter corner. Adds the dip to your workout.',
       on: 'Dip added to your workout',
@@ -36,6 +36,8 @@ export const en = {
       increase: 'Increase rest for core',
     },
     seconds: (n: number) => `${String(n)} s`,
+    less: '−',
+    more: '+',
     sound: {
       label: 'Sound',
       hint: 'Beeps for the countdown and the end of each set',

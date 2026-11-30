@@ -37,8 +37,24 @@ const SettingRow = ({
   </div>
 );
 
+const Section = ({
+  title,
+  hint,
+  children,
+}: {
+  readonly title: string;
+  readonly hint: string;
+  readonly children: ReactNode;
+}) => (
+  <>
+    <h2 className="sec-title">{title}</h2>
+    <p className="muted small">{hint}</p>
+    {children}
+  </>
+);
+
 const EquipmentSwitch = ({ shell, kind }: Props & { readonly kind: 'hasBar' | 'hasDip' }) => {
-  const words = useText().settings[kind === 'hasBar' ? 'bar' : 'dip'];
+  const words = useText().settings[kind];
   const on = useAppState().data.settings[kind];
   const flip = () => {
     const after = shell.change((data) => toggleSetting(data, kind));
@@ -73,7 +89,7 @@ const RestStepper = ({ shell, kind }: Props & { readonly kind: 'restMain' | 'res
             step(-1);
           }}
         >
-          −
+          {text.less}
         </button>
         <span className="val num">{text.seconds(seconds)}</span>
         <button
@@ -82,7 +98,7 @@ const RestStepper = ({ shell, kind }: Props & { readonly kind: 'restMain' | 'res
             step(1);
           }}
         >
-          +
+          {text.more}
         </button>
       </div>
     </SettingRow>
@@ -108,9 +124,7 @@ const CorePaths = ({ shell }: Props) => {
   const words = useText().settings.core;
   const levels = useAppState().data.levels;
   return (
-    <>
-      <h2 className="sec-title">{words.title}</h2>
-      <p className="muted small">{words.hint}</p>
+    <Section title={words.title} hint={words.hint}>
       {CORE.map((slot) => (
         <div key={slot} className="set-row" style={{ display: 'block' }}>
           <b>{SLOTS[slot].label}</b>
@@ -129,7 +143,7 @@ const CorePaths = ({ shell }: Props) => {
           </div>
         </div>
       ))}
-    </>
+    </Section>
   );
 };
 
@@ -163,9 +177,7 @@ const Backup = ({ shell }: Props) => {
     }
   };
   return (
-    <>
-      <h2 className="sec-title">{words.title}</h2>
-      <p className="muted small">{words.hint}</p>
+    <Section title={words.title} hint={words.hint}>
       {/* WHY: the key fills the box again with the new backup each time the history changes, as
       the old screen did, and leaves what the person typed alone until then. */}
       <textarea
@@ -183,22 +195,20 @@ const Backup = ({ shell }: Props) => {
           {words.import}
         </button>
       </div>
-    </>
+    </Section>
   );
 };
 
 const StartOver = ({ shell }: Props) => {
   const words = useText().settings.startOver;
   return (
-    <>
-      <h2 className="sec-title">{words.title}</h2>
-      <p className="muted small">{words.hint}</p>
+    <Section title={words.title} hint={words.hint}>
       <div className="btn-row">
         <button className="btn small ghost" onClick={shell.askStartOver}>
           {words.button}
         </button>
       </div>
-    </>
+    </Section>
   );
 };
 

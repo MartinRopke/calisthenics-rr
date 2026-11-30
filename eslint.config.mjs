@@ -57,7 +57,7 @@ const TS_RULES = {
 
 const COMPONENTS = ['**/*.tsx'];
 
-// WHY: the React rules of ADR 0016. A missing effect dependency is a bug, so it is an error too.
+// WHY: the React rules of ADR 0021. A missing effect dependency is a bug, so it is an error too.
 const REACT_RULES = {
   ...reactHooks.configs.flat.recommended.rules,
   'react-hooks/exhaustive-deps': 'error',
