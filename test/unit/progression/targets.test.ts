@@ -1,23 +1,9 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { prescribe, setResult, targetsFor } from '../../../src/progression/index.ts';
-import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.ts';
-
-const mkW = (state, sets) => {
-  const logged = {};
-  Object.keys(sets).forEach((s) => {
-    const p = prescribe(state, s);
-    logged[s] = { levelId: p.level.id, sets: sets[s], targets: p.targets };
-  });
-  return { startedAt: 1, logged, warmDone: 4 };
-};
-// WHY: applies the result to `state` in place, as the shell does.
-const finish = (state, W, date, dur) => {
-  const r = finishWorkout(state, W, date, dur);
-  Object.assign(state, applyFinish(state, r));
-  return r;
-};
+import { defaultState } from '../../../src/history/index.ts';
+import type { State } from '../../../src/history/index.ts';
+import { finish, mkW } from '../finished-workouts.ts';
 
 describe('target progression', () => {
   it('starts every set at the minimum on the first time at a level', () => {
@@ -77,14 +63,16 @@ describe('target progression', () => {
   it('does not create an entry for an exercise with no sets', () => {
     const s = defaultState();
     const r = finish(s, mkW(s, { pushup: [], row: [5, 5, 5] }), '2026-11-16', 0);
-    assert.ok(!r.session.entries.pushup);
-    assert.ok(r.session.entries.row);
+    assert.ok(!r.session?.entries.pushup);
+    assert.ok(r.session?.entries.row);
   });
 });
 
+type Entry = Readonly<{ levelId: string; sets: number[]; targets?: number[] }>;
+
 describe('last workout at the level', () => {
-  const pushupLevel = (s) => prescribe(s, 'pushup').level.id;
-  const session = (date, entry) => ({
+  const pushupLevel = (s: State) => prescribe(s, 'pushup').level.id;
+  const session = (date: string, entry: Entry) => ({
     id: date + entry.sets.join(''),
     date,
     entries: { pushup: entry },
