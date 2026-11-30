@@ -1,6 +1,12 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { budgetFor, execStep, runChecks, selectSteps } from '../../scripts/lib/check-runner.ts';
+import {
+  budgetFor,
+  execStep,
+  maxLinesFor,
+  runChecks,
+  selectSteps,
+} from '../../scripts/lib/check-runner.ts';
 
 const fakeExec = (results) => async (step) => results[step.name];
 
@@ -102,4 +108,19 @@ test('the fast suite has a 15 s budget', () => {
 
 test('the full suite has no time budget', () => {
   assert.equal(budgetFor('full'), undefined);
+});
+
+test('on CI a failing step shows its whole output, so the log names the failure', async () => {
+  const log = Array.from({ length: 50 }, (_, i) => `error line ${i + 1}`).join('\n');
+  const exec = fakeExec({ unit: { code: 1, output: log } });
+  const result = await runChecks([{ name: 'unit' }], {
+    exec,
+    maxLines: maxLinesFor({ CI: 'true' }),
+  });
+  assert.ok(result.report.includes('  error line 50'));
+  assert.ok(!result.report.includes('more lines'));
+});
+
+test('outside CI a failing step shows its first 20 lines', () => {
+  assert.equal(maxLinesFor({}), 20);
 });

@@ -35,6 +35,11 @@ const firstLines = (output: string, maxLines: number): string[] => {
   return hidden > 0 ? [...shown, `  ... ${String(hidden)} more lines`] : shown;
 };
 
+// WHY: locally the first lines are enough, but a CI log is the only place to see a failure that
+// happens only on CI, so there the whole output is shown.
+export const maxLinesFor = (env: Readonly<Record<string, string | undefined>>): number =>
+  env.CI ? Number.POSITIVE_INFINITY : 20;
+
 const SUITES: Readonly<Record<string, (step: Step) => boolean>> = {
   fast: (step) => step.fast === true,
   full: () => true,
