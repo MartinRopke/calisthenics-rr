@@ -83,7 +83,7 @@ describe('module order', () => {
     const indexes = [
       'shared/index.js',
       'exercises/index.ts',
-      'progression/index.js',
+      'progression/index.ts',
       'programs/index.js',
       'workout/index.js',
       'history/index.js',

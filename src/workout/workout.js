@@ -1,7 +1,7 @@
 // WHY: a workout carries everything it needs, so it never reads the live state again (ADR 0012).
 // Times are absolute clock times in ms (restEnd, warmEnd, holdStart), so a locked screen loses nothing.
 import { isoDate } from '../shared/index.js';
-import { prescribe, setResult } from '../progression/index.js';
+import { prescribe, setResult } from '../progression/index.ts';
 import { SLOT_ORDER, isActive, restSeconds, buildSteps, warmupItems } from '../programs/index.js';
 import { finishWorkout } from './finish.js';
 

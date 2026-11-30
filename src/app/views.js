@@ -1,5 +1,5 @@
 import { SLOTS, LADDERS, ladderOf, currentLevel } from '../exercises/index.ts';
-import { prescribe } from '../progression/index.js';
+import { prescribe } from '../progression/index.ts';
 import {
   PAIRS,
   CORE,
