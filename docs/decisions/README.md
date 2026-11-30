@@ -20,3 +20,4 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0016 React, Vite and strict TypeScript](0016-react-vite-and-strict-typescript.md)
 - [0017 Lint, time budgets and mutation testing keep the tests honest](0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)
 - [0018 Modules named after the domain, each behind an index file](0018-modules-named-after-the-domain-each-behind-an-index-file.md)
+- [0019 One app store holds the shell state and the workout delegates to advance](0019-one-app-store-holds-the-shell-state-and-the-workout-delegates-to-advance.md)
