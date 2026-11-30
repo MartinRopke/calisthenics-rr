@@ -1,4 +1,4 @@
-import { afterAll, test } from 'vitest';
+import { afterAll, beforeAll, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,14 @@ afterAll(() => rmSync(project, { recursive: true, force: true }));
 copyFileSync(join(root, 'tsconfig.json'), join(project, 'tsconfig.json'));
 mkdirSync(join(project, 'src'));
 const eslint = new ESLint({ cwd: project, overrideConfigFile: join(root, 'eslint.config.mjs') });
+
+// WHY: the first lint loads the config and builds the TypeScript program, which takes seconds on
+// a cold CI runner. Paying it here keeps each test inside the per test time budget.
+beforeAll(async () => {
+  const warm = join(project, 'src', 'warm.ts');
+  writeFileSync(warm, 'export const warm = 1;\n');
+  await eslint.lintFiles([warm]);
+}, 30_000);
 
 let samples = 0;
 const rulesHit = async (code, extension = 'ts') => {

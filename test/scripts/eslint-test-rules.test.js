@@ -1,4 +1,4 @@
-import { afterAll, test } from 'vitest';
+import { afterAll, beforeAll, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,14 @@ const rulesHit = async (code, filePath) => {
   const [result] = await eslint.lintText(code, { filePath: join(root, filePath) });
   return result.messages.map((m) => m.ruleId ?? m.message);
 };
+
+// WHY: the first lint loads the config and its plugins, which takes seconds on a cold CI runner.
+// Paying it here keeps each test inside the per test time budget.
+beforeAll(async () => {
+  await eslint.lintText('export const warm = 1;\n', {
+    filePath: join(root, 'test/unit/warm.test.js'),
+  });
+}, 30_000);
 
 const UNIT = 'test/unit/sample.test.js';
 const E2E = 'test/e2e/sample.e2e.js';
