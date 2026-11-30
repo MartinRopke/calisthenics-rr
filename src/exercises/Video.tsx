@@ -1,69 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, use, useState } from 'react';
 import { useText } from '../shared/ui.ts';
 import { ytUrl } from './catalog.ts';
 import type { Level } from './catalog.ts';
 import { VIDEOS } from './videos.ts';
-import { YT_ORIGIN, isPlayerReady, videoCommand, videoWatchUrl, videoEmbedUrl } from './youtube.ts';
+import { videoWatchUrl, videoEmbedUrl } from './youtube.ts';
 
 type Clip = Readonly<{ id: string; t: string; c: string }>;
 const videos: Readonly<Record<string, Clip | undefined>> = VIDEOS;
 
-// WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
-// reports ready) it is told, for a while, to unload its captions module. It hands back a way to
-// stop telling it, for when the player goes away.
-const muteCaptions = (frame: HTMLIFrameElement): (() => void) => {
-  const send = () => {
-    const w = frame.contentWindow;
-    if (!w) return;
-    w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
-    w.postMessage(videoCommand('unloadModule', ['captions']), YT_ORIGIN);
-  };
-  const timers: ReturnType<typeof setTimeout>[] = [];
-  for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) timers.push(setTimeout(send, ms));
-  return () => {
-    timers.forEach(clearTimeout);
-  };
-};
+// WHY: the shell's hook that keeps the captions of a player off (ADR 0021: a timer or a browser
+// listener is a hook of the shell). It hands back what the player calls with its frame each time
+// the frame loads. Without the shell, as in a test of the box alone, it does nothing.
+export type CaptionsHook = () => (frame: HTMLIFrameElement) => void;
+const noCaptions: CaptionsHook = () => () => undefined;
+export const PlayerCaptions = createContext<CaptionsHook>(noCaptions);
 
 const Player = ({ clip }: { readonly clip: Clip }) => {
   const words = useText().video;
-  const frame = useRef<HTMLIFrameElement>(null);
-  const stops = useRef<(() => void)[]>([]);
+  const useCaptions = use(PlayerCaptions);
+  const loadedCaptions = useCaptions();
   const [loaded, setLoaded] = useState(false);
-  const mute = () => {
-    if (frame.current) stops.current.push(muteCaptions(frame.current));
-  };
-  // WHY: the player reports onReady once, and later messages are ignored.
-  useEffect(() => {
-    let ready = false;
-    const all = stops.current;
-    const onMessage = (e: MessageEvent) => {
-      const player = frame.current;
-      if (ready || !player || e.origin !== YT_ORIGIN || e.source !== player.contentWindow) return;
-      if (!isPlayerReady(e.data)) return;
-      ready = true;
-      all.push(muteCaptions(player));
-    };
-    window.addEventListener('message', onMessage);
-    return () => {
-      window.removeEventListener('message', onMessage);
-      all.forEach((stop) => {
-        stop();
-      });
-    };
-  }, []);
   return (
     <div className="vid-box">
       <div className="vid">
         <iframe
-          ref={frame}
           src={videoEmbedUrl(clip.id)}
           title={clip.t}
           loading="lazy"
           className={loaded ? 'ok' : undefined}
-          onLoad={() => {
+          onLoad={(e) => {
             setLoaded(true);
-            mute();
+            loadedCaptions(e.currentTarget);
           }}
           allow="encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen

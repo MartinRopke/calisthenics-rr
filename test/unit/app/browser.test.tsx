@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { YT_ORIGIN, videoCommand } from '../../../src/exercises/index.ts';
+import { PlayerCaptions, Video } from '../../../src/exercises/ui.ts';
 import {
   useBrowserEvents,
   usePageLock,
+  usePlayerCaptions,
   useWakeLock,
   useWorkoutTick,
 } from '../../../src/app/browser.ts';
@@ -172,5 +175,91 @@ describe('the browser events the app follows', () => {
     const calls = render(false);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(calls).toStrictEqual([]);
+  });
+});
+
+describe('the captions of a video player', () => {
+  const TITLE = 'Diamond Pushups Explained (Most People Do These Wrong)';
+  const UNLOAD = videoCommand('unloadModule', ['captions']);
+  const renderVideo = () =>
+    render(
+      <PlayerCaptions value={usePlayerCaptions}>
+        <Video videoKey="pushup.dia" query="Diamond push-up tutorial" />
+      </PlayerCaptions>
+    );
+  // WHY: jsdom loads no page in a frame, so the test fires the load itself and watches what the
+  // player window is told.
+  const player = () => {
+    const frame = screen.getByTitle<HTMLIFrameElement>(TITLE);
+    const win = frame.contentWindow;
+    if (!win) throw new Error('The player frame has no window');
+    return { frame, post: vi.spyOn(win, 'postMessage'), win };
+  };
+  const unloads = (post: ReturnType<typeof player>['post']) =>
+    post.mock.calls.filter(([msg]) => msg === UNLOAD).length;
+
+  it('tells the player to unload its captions once it loads', () => {
+    renderVideo();
+    const { frame, post } = player();
+    fireEvent.load(frame);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    expect(post).toHaveBeenCalledWith(UNLOAD, YT_ORIGIN);
+  });
+
+  it('tells the player again when it reports ready after the load', () => {
+    renderVideo();
+    const { frame, post, win } = player();
+    fireEvent.load(frame);
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: JSON.stringify({ event: 'onReady' }),
+          origin: YT_ORIGIN,
+          source: win,
+        })
+      );
+      vi.advanceTimersByTime(0);
+    });
+    expect(unloads(post)).toBe(2);
+  });
+
+  it('ignores a ready report from another origin', () => {
+    renderVideo();
+    const { frame, post, win } = player();
+    fireEvent.load(frame);
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: JSON.stringify({ event: 'onReady' }),
+          origin: 'https://example.com',
+          source: win,
+        })
+      );
+      vi.advanceTimersByTime(0);
+    });
+    expect(unloads(post)).toBe(1);
+  });
+
+  it('keeps telling the player for a while, since it may ignore the first tries', () => {
+    renderVideo();
+    const { frame, post } = player();
+    fireEvent.load(frame);
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(unloads(post)).toBe(14);
+  });
+
+  it('stops telling the player once the box is gone', () => {
+    const { unmount } = renderVideo();
+    const { frame, post } = player();
+    fireEvent.load(frame);
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(unloads(post)).toBe(0);
   });
 });

@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { YT_ORIGIN, isPlayerReady, videoCommand } from '../exercises/index.ts';
 import type { WakeLock } from './wake-lock.ts';
 
-// WHY: the hooks that tie the app to the browser: timers, the screen wake lock, the page scroll
-// and the document events. They live in the shell, so the screens stay free of them.
+// WHY: the hooks that tie the app to the browser: timers, the screen wake lock, the page scroll,
+// the document events and the messages of the video player. They live in the shell, so the screens stay free of them.
 
 const TICK_MS = 250;
 
@@ -70,4 +71,53 @@ export const useBrowserEvents = (events: BrowserEvents, sheetOpen: boolean): voi
       window.removeEventListener('storage', events.storageChanged);
     };
   }, [events, sheetOpen]);
+};
+
+// WHY: cc_load_policy=0 in the URL is only a default, so after the player loads (and again when it
+// reports ready) it is told, for a while, to unload its captions module. It hands back a way to
+// stop telling it, for when the player goes away.
+const muteCaptions = (frame: HTMLIFrameElement): (() => void) => {
+  const send = () => {
+    const w = frame.contentWindow;
+    if (!w) return;
+    w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
+    w.postMessage(videoCommand('unloadModule', ['captions']), YT_ORIGIN);
+  };
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  for (let ms = 0; ms <= 20000; ms += ms < 3000 ? 600 : 2000) timers.push(setTimeout(send, ms));
+  return () => {
+    timers.forEach(clearTimeout);
+  };
+};
+
+// WHY: the captions of a video player stay off. It returns what the player calls each time its
+// frame loads, and it listens for the one onReady the player reports once it was told on load that
+// the page listens. Everything stops with the player.
+export const usePlayerCaptions = (): ((frame: HTMLIFrameElement) => void) => {
+  const player = useRef<{ frame: HTMLIFrameElement | null; stops: (() => void)[] }>({
+    frame: null,
+    stops: [],
+  });
+  useEffect(() => {
+    let ready = false;
+    const current = player.current;
+    const onMessage = (e: MessageEvent) => {
+      const frame = current.frame;
+      if (ready || !frame || e.origin !== YT_ORIGIN || e.source !== frame.contentWindow) return;
+      if (!isPlayerReady(e.data)) return;
+      ready = true;
+      current.stops.push(muteCaptions(frame));
+    };
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      current.stops.forEach((stop) => {
+        stop();
+      });
+    };
+  }, []);
+  return useCallback((frame: HTMLIFrameElement) => {
+    player.current.frame = frame;
+    player.current.stops.push(muteCaptions(frame));
+  }, []);
 };

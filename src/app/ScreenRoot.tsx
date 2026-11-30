@@ -5,7 +5,14 @@ import { isOver, isTicking } from '../workout/index.ts';
 import { WorkoutScreen } from '../workout/ui.ts';
 import type { WorkoutShell } from '../workout/ui.ts';
 import { AppStoreProvider, useAppState } from './AppStore.tsx';
-import { useBrowserEvents, usePageLock, useWakeLock, useWorkoutTick } from './browser.ts';
+import { PlayerCaptions } from '../exercises/ui.ts';
+import {
+  useBrowserEvents,
+  usePageLock,
+  usePlayerCaptions,
+  useWakeLock,
+  useWorkoutTick,
+} from './browser.ts';
 import { ProgressScreen } from './ProgressScreen.tsx';
 import { Settings } from './Settings.tsx';
 import { Sheets } from './Sheets.tsx';
@@ -78,8 +85,8 @@ export interface Targets {
 }
 
 // WHY: the page with the open tab, and over it, through portals, the workout, the sheets and the
-// toast (ADR 0021). The browser hooks run the workout timer, keep the screen on and follow the
-// document events.
+// toast (ADR 0021). The browser hooks run the workout timer, keep the screen on, follow the
+// document events and keep the captions of the video players off.
 export const App = ({
   shells,
   wakeLock,
@@ -104,12 +111,12 @@ export const App = ({
   );
   useBrowserEvents(events, Boolean(sheet));
   return (
-    <>
+    <PlayerCaptions value={usePlayerCaptions}>
       <Screens shells={shells} />
       {createPortal(<WorkoutOverlay shell={shells.workout} />, targets.overlay)}
       {createPortal(<Sheets shell={shells.sheet} />, targets.sheet)}
       {createPortal(<Toast hide={shells.hideToast} />, targets.toast)}
-    </>
+    </PlayerCaptions>
   );
 };
 
