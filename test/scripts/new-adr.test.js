@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { nextNumber, planAdr, slugify } from '../../scripts/lib/new-adr.mjs';
+import { nextNumber, planAdr, slugify } from '../../scripts/lib/new-adr.ts';
 
 describe('nextNumber', () => {
   it('follows the highest numbered ADR file', () => {

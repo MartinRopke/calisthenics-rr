@@ -15,4 +15,4 @@ Everything in the repository is English: code, comments, identifiers, commit mes
 - One language to search and review.
 - Older Portuguese leftovers are translated when found.
 - Training content keeps the guide's English exercise names.
-- `scripts/checks/english.mjs` fails on accented letters and common Portuguese words, and `scripts/checks/dashes.mjs` on dashes used between sentences, in versioned files and commit messages.
+- `scripts/checks/english.ts` fails on accented letters and common Portuguese words, and `scripts/checks/dashes.ts` on dashes used between sentences, in versioned files and commit messages.

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ALLOWED_RUNTIME_PACKAGES,
   findUnallowedDependencies,
-} from '../../scripts/checks/lib/dependencies.mjs';
+} from '../../scripts/checks/lib/dependencies.ts';
 
 test('passes when there are no runtime dependencies', () => {
   assert.deepEqual(findUnallowedDependencies({ devDependencies: { eslint: '9.0.0' } }, []), []);
@@ -32,7 +32,7 @@ test('the allowlist holds React, React DOM and Zod, and nothing else', () => {
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
 test('the check script passes on this repository', () => {
-  const run = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'dependencies.mjs')], {
+  const run = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'dependencies.ts')], {
     cwd: root,
     encoding: 'utf8',
   });

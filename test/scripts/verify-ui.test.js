@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { parseArgs, shotPlan } from '../../scripts/lib/verify-ui.mjs';
+import { parseArgs, shotPlan } from '../../scripts/lib/verify-ui.ts';
 
 describe('parseArgs', () => {
   it('defaults to the home screen with no clicks', () => {

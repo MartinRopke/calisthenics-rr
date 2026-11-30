@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { filesToMutate } from '../../scripts/lib/mutation.mjs';
+import { filesToMutate } from '../../scripts/lib/mutation.ts';
 import { withTempDir } from './temp-repo.js';
 
 const MUTATE = ['src/**/*.ts', '!src/**/*.d.ts'];

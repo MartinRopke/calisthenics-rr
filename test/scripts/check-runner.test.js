@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { budgetFor, execStep, runChecks, selectSteps } from '../../scripts/lib/check-runner.mjs';
+import { budgetFor, execStep, runChecks, selectSteps } from '../../scripts/lib/check-runner.ts';
 
 const fakeExec = (results) => async (step) => results[step.name];
 

@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.ts\"",
             "timeout": 10
           }
         ]
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-edited.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-edited.ts\"",
             "timeout": 60
           }
         ]
@@ -53,7 +53,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/turn-start.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/turn-start.ts\"",
             "timeout": 20
           }
         ]
@@ -64,7 +64,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.ts\"",
             "timeout": 180
           }
         ]

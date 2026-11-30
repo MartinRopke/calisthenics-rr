@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import { RuleTester } from 'eslint';
-import { realTimers } from '../../scripts/eslint/real-timers.mjs';
+import { realTimers } from '../../scripts/eslint/real-timers.ts';
 
 RuleTester.describe = describe;
 RuleTester.it = it;

@@ -14,7 +14,7 @@ npm start          # builds into dist/, then serves it at http://localhost:8000
 npm run home       # same, reachable from the iPhone, Mac stays awake
 npm run dev        # Vite with hot reload at http://localhost:5173, /api proxied to the home server
 npm run build      # Vite build into dist/
-npm run typecheck  # TypeScript (tsc), no output files
+npm run typecheck  # TypeScript (tsc) on src/, server/, scripts/ and .claude/hooks/, no output files
 npm test           # unit, script and server tests (Vitest)
 npm run lint       # ESLint
 npm run format     # Prettier, rewrites files
@@ -70,12 +70,12 @@ Notes:
 | `src/domain/workout.js`                         | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012).                                                    |
 | `src/audio/sounds.js`                           | Sound module: `play(cue)`, `wake()`, `state()`. Keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates on go. |
 | `src/app.js`, `src/index.html`, `src/style.css` | Imperative shell: maps clicks to events, runs the timer loop, renders. Wires the layers together.                                                                |
-| `server.mjs`                                    | Serves the Vite build in `dist/` and `/api/state`. Zero dependencies.                                                                                            |
+| `server/main.ts`                                | Serves the Vite build in `dist/` and `/api/state`. Zero dependencies.                                                                                            |
 | `test/unit/`, `test/server/`, `test/e2e/`       | All tests: unit (mirrors `src/`), server and Playwright (`*.e2e.js`).                                                                                            |
 
 `src/` holds only what ships to the browser. Tests live in `test/`, and `test/unit/` mirrors the `src/` folders (`*.test.js`).
 
-Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.mjs`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
+Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.ts`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
 
 Dependency rule: dependencies point inward. `app.js` may use everything, `ui/` and `storage/` may use `domain/`, and `domain/` never touches the DOM or storage.
 
@@ -85,8 +85,8 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 - Modern JavaScript: `const` and `let`, arrow functions only, named exports only, native ES modules.
 - Comments explain why, never what: each one starts with `WHY:`. JSDoc, TODO and commented-out code are not allowed, and an `eslint-disable` needs `-- reason`. A local ESLint rule in `scripts/eslint/` checks this.
-- Vite bundles `src/index.html` and `src/app.js` into `dist/` (ADR 0016). TypeScript checks with every strict flag in `tsconfig.json` and `allowJs`, so modules convert one at a time. `.ts` and `.tsx` files get typescript-eslint `strictTypeChecked` and the bans in `eslint.config.mjs` (no `any`, no `as` except `as const`, no non-null assertion).
-- English only: code, comments, docs, commits and app text. `scripts/checks/english.mjs` and `scripts/checks/dashes.mjs` enforce it.
+- Vite bundles `src/index.html` and `src/app.js` into `dist/` (ADR 0016). TypeScript checks with every strict flag in `tsconfig.json` and `allowJs`, so modules convert one at a time. `server/`, `scripts/` and `.claude/hooks/` are TypeScript too, run by Node 24 with no build (it strips the types, and `erasableSyntaxOnly` keeps out syntax it cannot strip). Each of them has a `tsconfig.json` that extends `tsconfig.node.json`, which adds the Node types, and `npm run typecheck` runs `tsc` on the app and on each of them. `.ts` and `.tsx` files get typescript-eslint `strictTypeChecked` and the bans in `eslint.config.mjs` (no `any`, no `as` except `as const`, no non-null assertion).
+- English only: code, comments, docs, commits and app text. `scripts/checks/english.ts` and `scripts/checks/dashes.ts` enforce it.
 - Formatted by Prettier, checked by ESLint and TypeScript. All are devDependencies only.
 
 ### TDD

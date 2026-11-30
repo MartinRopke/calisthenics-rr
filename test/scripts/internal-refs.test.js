@@ -9,7 +9,7 @@ import {
   checkPullRequest,
   findInternalRefs,
   findInternalRefsInBranch,
-} from '../../scripts/checks/lib/internal-refs.mjs';
+} from '../../scripts/checks/lib/internal-refs.ts';
 
 const lines = (text) => [...new Set(findInternalRefs(text).map((f) => f.line))];
 
@@ -86,7 +86,7 @@ test('a clean pull request gives no output', () => {
   assert.deepEqual(output, []);
 });
 
-const script = fileURLToPath(new URL('../../scripts/checks/internal-refs.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../../scripts/checks/internal-refs.ts', import.meta.url));
 
 const runPullRequestCheck = (t, messages, env) => {
   const { dir, git, commitAll } = withTempRepo(t);

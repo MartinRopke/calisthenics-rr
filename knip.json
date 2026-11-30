@@ -3,14 +3,15 @@
   "entry": [
     "src/index.html",
     "test/**/*.{test,e2e}.{js,ts,tsx}",
-    "scripts/checks/*.mjs",
-    ".claude/hooks/*.mjs"
+    "scripts/checks/*.ts",
+    ".claude/hooks/*.ts"
   ],
   "project": [
     "src/**/*.{js,ts,tsx}",
-    "scripts/**/*.{mjs,ts}",
+    "scripts/**/*.ts",
     "test/**/*.{js,ts,tsx}",
-    ".claude/hooks/**/*.{mjs,ts}"
+    "server/**/*.ts",
+    ".claude/hooks/**/*.ts"
   ],
   "ignoreBinaries": ["caffeinate"]
 }

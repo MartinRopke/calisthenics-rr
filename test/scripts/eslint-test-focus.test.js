@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import { RuleTester } from 'eslint';
-import { testFocus } from '../../scripts/eslint/test-focus.mjs';
+import { testFocus } from '../../scripts/eslint/test-focus.ts';
 
 RuleTester.describe = describe;
 RuleTester.it = it;

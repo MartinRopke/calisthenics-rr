@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { findSynonyms, isScanned, parseAvoid, synonymFinder } from '../../scripts/lib/glossary.mjs';
+import { findSynonyms, isScanned, parseAvoid, synonymFinder } from '../../scripts/lib/glossary.ts';
 
 const GLOSSARY = `# Glossary
 
