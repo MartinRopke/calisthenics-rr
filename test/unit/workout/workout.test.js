@@ -10,7 +10,7 @@ import {
   finishWorkout,
   WORKOUT_VERSION,
   SIDE_SWITCH_SECS,
-} from '../../../src/workout/index.js';
+} from '../../../src/workout/index.ts';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 const sec = (n) => n * 1000;

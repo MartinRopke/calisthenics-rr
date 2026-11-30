@@ -1,7 +1,7 @@
 import { LADDERS } from './catalog.ts';
 import type { Ladder, Level, Levels, Slot } from './catalog.ts';
 
-type LevelChoice = Readonly<{ path: string; idx: number }>;
+export type LevelChoice = Readonly<{ path: string; idx: number }>;
 export type LevelsState<S extends Slot = Slot> = Readonly<{
   levels: Readonly<Record<S, LevelChoice>>;
 }>;

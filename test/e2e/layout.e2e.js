@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from '@playwright/test';
 import { prescribe } from '../../src/progression/index.ts';
-import { finishWorkout } from '../../src/workout/index.js';
+import { finishWorkout } from '../../src/workout/index.ts';
 import { applyFinish, defaultState } from '../../src/history/index.js';
 import { launchBrowser, openApp, settle, startServer } from './helpers.js';
 

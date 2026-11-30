@@ -6,7 +6,7 @@ const GAP = 0.04;
 
 type Tone = readonly [freq: number, at: number, dur: number, vol: number];
 type Cue = Readonly<{ len: number; onTime: boolean; tones: readonly Tone[]; vibrate?: number }>;
-type SoundName = 'tick' | 'go' | 'chime';
+export type SoundName = 'tick' | 'go' | 'chime';
 
 const CUES: Readonly<Record<SoundName, Cue>> = {
   tick: { len: 0.14, onTime: true, tones: [[660, 0, 0.12, 0.25]] },

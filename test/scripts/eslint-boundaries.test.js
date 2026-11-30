@@ -85,7 +85,7 @@ describe('module order', () => {
       'exercises/index.ts',
       'progression/index.ts',
       'programs/index.ts',
-      'workout/index.js',
+      'workout/index.ts',
       'history/index.js',
     ];
     for (const index of indexes) {

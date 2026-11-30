@@ -1,6 +1,6 @@
 import { afterEach, describe, it, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { WORKOUT_VERSION } from '../../../src/workout/index.js';
+import { WORKOUT_VERSION } from '../../../src/workout/index.ts';
 import {
   createHistoryStore,
   mergeBackup,
