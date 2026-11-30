@@ -17,7 +17,11 @@ export const VIDEOS = {
     t: 'Diamond Pushups Explained (Most People Do These Wrong)',
     c: 'Colossus Fitness',
   },
-  'pushup.ppu': { id: 'VJd_q5w-VeY', t: 'Pseudo Planche Push Ups Tutorial', c: 'Vitaly Pavlenko' },
+  'pushup.ppu': {
+    id: 'i-gSmqe9tNw',
+    t: 'Pseudo Planche Push Ups Tutorial for Beginners',
+    c: 'Minus The Gym',
+  },
   'row.vert': { id: 'FKKZRwBJDxE', t: 'Table Rows', c: 'Andrew Heming' },
   'row.inc': {
     id: '5W8F6MzZ8Rk',
