@@ -1,9 +1,12 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findUnallowedDependencies } from '../../scripts/checks/lib/dependencies.mjs';
+import {
+  ALLOWED_RUNTIME_PACKAGES,
+  findUnallowedDependencies,
+} from '../../scripts/checks/lib/dependencies.ts';
 
 test('passes when there are no runtime dependencies', () => {
   assert.deepEqual(findUnallowedDependencies({ devDependencies: { eslint: '9.0.0' } }, []), []);
@@ -19,10 +22,17 @@ test('ignores dev dependencies even when they are not on the allowlist', () => {
   assert.deepEqual(findUnallowedDependencies(pkg, []), []);
 });
 
+test('the allowlist holds React, React DOM and Zod, and nothing else', () => {
+  const pkg = {
+    dependencies: { react: '19.0.0', 'react-dom': '19.0.0', zod: '4.0.0', lodash: '4.0.0' },
+  };
+  assert.deepEqual(findUnallowedDependencies(pkg, ALLOWED_RUNTIME_PACKAGES), ['lodash']);
+});
+
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
 test('the check script passes on this repository', () => {
-  const run = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'dependencies.mjs')], {
+  const run = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'dependencies.ts')], {
     cwd: root,
     encoding: 'utf8',
   });

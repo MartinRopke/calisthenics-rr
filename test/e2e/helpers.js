@@ -1,11 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 
-export { startServer } from '../../scripts/lib/app-server.mjs';
+export { startServer } from '../../scripts/lib/app-server.ts';
 
-export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SHOTS = join(ROOT, 'shots');
 
 // WHY: these console errors are noise: blocked network calls in sandboxes and Chromium internals.
@@ -38,6 +38,35 @@ export const collectErrors = (page, errors, extraIgnore = []) => {
     }
   });
 };
+
+// WHY: waits for the screen to stop moving instead of for a fixed time. Two frames let a render that
+// is still on its way start its animations. The loading shimmer never ends and the video fallback
+// waits 8 s on purpose, so both are left out.
+export const settle = (page) =>
+  page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const moving = document
+      .getAnimations()
+      .filter(
+        (a) =>
+          a.effect?.getComputedTiming().endTime !== Infinity &&
+          a.animationName !== 'vid-fallback-show'
+      );
+    await Promise.all(moving.map((a) => a.finished.catch(() => {})));
+  });
+
+// WHY: the app renders once at start and again when /api/state answers, so a test that taps before
+// that answer could act on the empty first screen.
+const afterLoad = async (page, navigate) => {
+  const loaded = page.waitForResponse((r) => r.url().endsWith('/api/state'));
+  await navigate();
+  await loaded;
+  await settle(page);
+};
+
+export const openApp = (page, url) => afterLoad(page, () => page.goto(url));
+
+export const reloadApp = (page) => afterLoad(page, () => page.reload());
 
 export const shot = (page, name, options = {}) => {
   mkdirSync(SHOTS, { recursive: true });

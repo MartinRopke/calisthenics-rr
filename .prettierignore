@@ -7,3 +7,9 @@ data/
 .claude/worktrees/
 .claude/settings.local.json
 scripts/personal/
+dist/
+playwright-report/
+test-results/
+coverage/
+reports/
+.stryker-tmp/

@@ -1,6 +1,6 @@
 # 0001 Functional core and storage adapter
 
-Status: accepted
+Status: accepted, amended by [0018](0018-modules-named-after-the-domain-each-behind-an-index-file.md): the files named below now live in modules named after the domain, and the inward rule is the module order that ESLint enforces.
 
 ## Context
 

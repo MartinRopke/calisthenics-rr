@@ -1,8 +1,8 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { shouldCheck } from '../../.claude/hooks/lib/turn-state.mjs';
+import { shouldCheck } from '../../.claude/hooks/lib/turn-state.ts';
 import { runHook } from './hook-helpers.js';
 import { withTempDir, withTempRepo } from './temp-repo.js';
 
@@ -32,7 +32,7 @@ if (existsSync('fail')) { console.error('fake check failed: lint'); process.exit
 
 const addFakeCheck = (dir) => {
   mkdirSync(join(dir, 'scripts'));
-  writeFileSync(join(dir, 'scripts', 'check.mjs'), FAKE_CHECK);
+  writeFileSync(join(dir, 'scripts', 'check.ts'), FAKE_CHECK);
   writeFileSync(join(dir, '.gitignore'), '.state/\n');
   writeFileSync(join(dir, 'a.txt'), 'one\n');
 };
@@ -42,10 +42,10 @@ const hooksFor = (dir) => {
   const input = { session_id: 'abc/../123', cwd: dir };
   return {
     startTurn: () =>
-      runHook('turn-start.mjs', { ...input, hook_event_name: 'UserPromptSubmit' }, env),
+      runHook('turn-start.ts', { ...input, hook_event_name: 'UserPromptSubmit' }, env),
     stop: (active = false) =>
       runHook(
-        'check-on-stop.mjs',
+        'check-on-stop.ts',
         { ...input, hook_event_name: 'Stop', stop_hook_active: active },
         env
       ),

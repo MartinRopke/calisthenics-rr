@@ -1,6 +1,6 @@
 # 0009 End-to-end tests with Playwright for Node
 
-Status: accepted
+Status: superseded by [0016](0016-react-vite-and-strict-typescript.md)
 
 ## Context
 

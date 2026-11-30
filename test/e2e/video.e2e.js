@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { expect, test } from '@playwright/test';
 import { launchBrowser, newMobileContext, startServer } from './helpers.js';
 
-describe('video box', () => {
+test.describe('video box', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
@@ -22,33 +22,34 @@ describe('video box', () => {
     return { ctx, page };
   };
 
-  it('shows a link to YouTube when the player never loads', async () => {
+  test('shows a link to YouTube when the player never loads', async () => {
     const { ctx, page } = await openWorkout(() => {}); // WHY: the request hangs, so no load event fires.
     const link = page.locator('.vid-fallback').first();
-    assert.equal(await link.isVisible(), false); // WHY: the player gets a few seconds to load before the link is offered.
-    await page.waitForTimeout(8600);
-    assert.equal(await link.isVisible(), true);
-    assert.match(await link.getAttribute('href'), /^https:\/\/www\.youtube\.com\/watch\?v=/);
+    await expect(link).toBeHidden(); // WHY: the player gets a few seconds to load before the link is offered.
+    await expect(link).toBeVisible({ timeout: 10_000 });
+    await expect(link).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/watch\?v=/);
     await ctx.close();
   });
 
-  it('keeps the link hidden when the player loads', async () => {
+  test('keeps the link hidden when the player loads', async () => {
     const { ctx, page } = await openWorkout((route) =>
       route.fulfill({ contentType: 'text/html', body: '<html><body>player</body></html>' })
     );
-    await page.waitForTimeout(8600);
-    assert.equal(await page.locator('.vid-fallback').first().isVisible(), false);
+    await expect(page.locator('.vid iframe').first()).toHaveClass(/\bok\b/);
+    // WHY: once the player has loaded, the link is taken out of the layout, so its 8 s timer can
+    // never show it.
+    await expect(page.locator('.vid-fallback').first()).toHaveCSS('display', 'none');
     await ctx.close();
   });
 
-  it('asks YouTube for no captions', async () => {
+  test('asks YouTube for no captions', async () => {
     const { ctx, page } = await openWorkout((route) => route.fulfill({ body: '' }));
     const src = await page.locator('.vid iframe').first().getAttribute('src');
     assert.equal(new URL(src).searchParams.get('cc_load_policy'), '0');
     await ctx.close();
   });
 
-  it('tells the player to unload its captions, since the URL flag is only a default', async () => {
+  test('tells the player to unload its captions, since the URL flag is only a default', async () => {
     const player = `<html><body>player<script>
       window.__msgs = [];
       addEventListener('message', (e) => window.__msgs.push(String(e.data)));
@@ -56,14 +57,14 @@ describe('video box', () => {
     const { ctx, page } = await openWorkout((route) =>
       route.fulfill({ contentType: 'text/html', body: player })
     );
-    await page.waitForTimeout(2500);
-    const frame = page.frames().find((f) => f.url().includes('/embed/'));
-    assert.ok(frame, 'the player frame was not found');
-    const msgs = (await frame.evaluate(() => window.__msgs)).map((m) => JSON.parse(m));
-    assert.ok(
-      msgs.some((m) => m.func === 'unloadModule' && m.args[0] === 'captions'),
-      'the player never got the unload command: ' + JSON.stringify(msgs)
-    );
+    const unloaded = async () => {
+      const frame = page.frames().find((f) => f.url().includes('/embed/'));
+      const msgs = frame ? await frame.evaluate(() => window.__msgs ?? []) : [];
+      return msgs
+        .map((m) => JSON.parse(m))
+        .some((m) => m.func === 'unloadModule' && m.args[0] === 'captions');
+    };
+    await expect.poll(unloaded, { message: 'the player never got the unload command' }).toBe(true);
     await ctx.close();
   });
 });

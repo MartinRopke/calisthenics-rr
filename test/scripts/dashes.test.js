@@ -1,7 +1,7 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { findDashes } from '../../scripts/checks/lib/dashes.mjs';
-import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.mjs';
+import { findDashes } from '../../scripts/checks/lib/dashes.ts';
+import { COMMIT_MESSAGE } from '../../scripts/checks/lib/prose.ts';
 
 // WHY: the dash characters are escaped so this file passes the check it tests.
 const EM = '\u2014';
@@ -29,7 +29,7 @@ test('a spaced double hyphen fails in Markdown prose but not in code blocks or c
 
 test('a spaced double hyphen passes in code comments and config files', () => {
   const js = '// eslint-disable-next-line no-console -- WHY: a reason.';
-  assert.deepEqual(lines(js, 'scripts/check.mjs'), []);
+  assert.deepEqual(lines(js, 'scripts/check.ts'), []);
   assert.deepEqual(lines(js, 'src/app.js'), []);
   assert.deepEqual(lines('a -- b', '.gitignore'), []);
 });
@@ -42,6 +42,8 @@ test('a spaced double hyphen fails in app texts: strings in src scripts and HTML
     'const d = x -- y; // a -- b',
   ].join('\n');
   assert.deepEqual(lines(js, 'src/ui/views.js'), [1, 2, 3]);
+  assert.deepEqual(lines(js, 'src/workout/timer.ts'), [1, 2, 3]);
+  assert.deepEqual(lines(js, 'src/workout/WorkoutScreen.tsx'), [1, 2, 3]);
   assert.deepEqual(lines('<p>Rest -- then go</p>\n<!-- note -->', 'src/index.html'), [1]);
 });
 

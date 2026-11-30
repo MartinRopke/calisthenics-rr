@@ -17,3 +17,8 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0013 The server file is the source of truth for the history](0013-server-file-is-the-source-of-truth.md)
 - [0014 Deterministic first: where each rule lives](0014-deterministic-first.md)
 - [0015 Characterization e2e pins the flows before the rearchitecture](0015-characterization-e2e-pins-the-flows-before-the-rearchitecture.md)
+- [0016 React, Vite and strict TypeScript](0016-react-vite-and-strict-typescript.md)
+- [0017 Lint, time budgets and mutation testing keep the tests honest](0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)
+- [0018 Modules named after the domain, each behind an index file](0018-modules-named-after-the-domain-each-behind-an-index-file.md)
+- [0019 One app store holds the shell state and the workout delegates to advance](0019-one-app-store-holds-the-shell-state-and-the-workout-delegates-to-advance.md)
+- [0020 Zod checks the stored history, the backup and the draft](0020-zod-checks-the-stored-history-the-backup-and-the-draft.md)

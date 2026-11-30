@@ -12,7 +12,7 @@ export const envWithoutGit = (extra = {}) => ({
 
 export const withTempDir = (t, prefix = 'rr-test-') => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
 

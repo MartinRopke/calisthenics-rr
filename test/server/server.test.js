@@ -1,8 +1,8 @@
-import { describe, it, before, after } from 'node:test';
+import { afterAll, beforeAll, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,25 +37,47 @@ const get = (port, path, method = 'GET') =>
     req.end();
   });
 
+// WHY: a small stand-in for the Vite build, so the server tests need no build and do not
+// depend on the hashed file names Vite picks.
+const writeBuild = (dir) => {
+  mkdirSync(join(dir, 'assets'), { recursive: true });
+  writeFileSync(
+    join(dir, 'index.html'),
+    '<script type="module" crossorigin src="/assets/index-abc123.js"></script>'
+  );
+  writeFileSync(join(dir, 'assets', 'index-abc123.js'), 'console.log(1);');
+  writeFileSync(join(dir, 'assets', 'index-def456.css'), 'body{}');
+};
+
 describe('server', () => {
   let proc;
   let port;
   let dataDir;
+  let distDir;
 
-  before(async () => {
+  beforeAll(async () => {
     port = await freePort();
     dataDir = mkdtempSync(join(tmpdir(), 'rr-server-'));
-    proc = spawn('node', ['server.mjs'], {
+    distDir = mkdtempSync(join(tmpdir(), 'rr-dist-'));
+    writeBuild(distDir);
+    proc = spawn('node', ['server/main.ts'], {
       cwd: ROOT,
-      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dataDir },
+      env: {
+        ...process.env,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        DATA_DIR: dataDir,
+        DIST_DIR: distDir,
+      },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     await new Promise((resolve) => proc.stdout.once('data', resolve));
   });
 
-  after(() => {
+  afterAll(() => {
     proc.kill();
     rmSync(dataDir, { recursive: true, force: true });
+    rmSync(distDir, { recursive: true, force: true });
   });
 
   const HTML = 'text/html; charset=utf-8';
@@ -67,52 +89,49 @@ describe('server', () => {
       assert.equal(r.status, 200, p);
       assert.equal(r.headers['content-type'], HTML);
       assert.equal(r.headers['cache-control'], 'no-store');
-      assert.match(r.body, /<script type="module" src="app\.js">/);
+      assert.match(r.body, /src="\/assets\/index-abc123\.js"/);
     }
   });
 
-  it('serves the stylesheet and every module with the right type', async () => {
-    const css = await get(port, '/style.css');
+  it('serves the built script and stylesheet with the right type', async () => {
+    const css = await get(port, '/assets/index-def456.css');
     assert.equal(css.status, 200);
     assert.equal(css.headers['content-type'], 'text/css; charset=utf-8');
-    for (const p of [
-      '/app.js',
-      '/domain/data.js',
-      '/domain/videos.js',
-      '/domain/logic.js',
-      '/storage/storage.js',
-      '/ui/views.js',
-    ]) {
-      const r = await get(port, p);
-      assert.equal(r.status, 200, p);
-      assert.equal(r.headers['content-type'], JS, p);
+    const js = await get(port, '/assets/index-abc123.js');
+    assert.equal(js.status, 200);
+    assert.equal(js.headers['content-type'], JS);
+  });
+
+  it('serves only the build, not the source files', async () => {
+    for (const p of ['/app.js', '/style.css', '/domain/logic.js', '/ui/views.js']) {
+      assert.equal((await get(port, p)).status, 404, p);
     }
   });
 
   it('ignores the query string and answers HEAD without a body', async () => {
-    assert.equal((await get(port, '/app.js?v=1')).status, 200);
-    const head = await get(port, '/app.js', 'HEAD');
+    assert.equal((await get(port, '/assets/index-abc123.js?v=1')).status, 200);
+    const head = await get(port, '/assets/index-abc123.js', 'HEAD');
     assert.equal(head.status, 200);
     assert.equal(head.body, '');
   });
 
   it('rejects methods other than GET and HEAD for files', async () => {
-    assert.equal((await get(port, '/app.js', 'POST')).status, 404);
-    assert.equal((await get(port, '/app.js', 'DELETE')).status, 404);
+    assert.equal((await get(port, '/assets/index-abc123.js', 'POST')).status, 404);
+    assert.equal((await get(port, '/assets/index-abc123.js', 'DELETE')).status, 404);
   });
 
   it('returns 404 for traversal attempts', async () => {
     for (const p of [
       '/../package.json',
-      '/../server.mjs',
-      '/domain/../../package.json',
+      '/../server/main.ts',
+      '/assets/../../package.json',
       '/%2e%2e/package.json',
       '/%2E%2E/%2e%2e/package.json',
-      '/domain/%2e%2e/%2e%2e/package.json',
+      '/assets/%2e%2e/%2e%2e/package.json',
       '/..%2fpackage.json',
       '/..%5cpackage.json',
-      '/domain%5c..%5c..%5cpackage.json',
-      '/app.js%00.html',
+      '/assets%5c..%5c..%5cpackage.json',
+      '/assets/index-abc123.js%00.html',
       '/%00',
       '/%',
       '//etc/passwd',
@@ -129,7 +148,7 @@ describe('server', () => {
       '/test/server/server.test.js',
       '/test/e2e/helpers.js',
       '/package.json',
-      '/server.mjs',
+      '/server/main.ts',
       '/data/treino.json',
       '/src/app.js',
       '/node_modules/',
@@ -140,7 +159,7 @@ describe('server', () => {
   });
 
   it('does not list directories', async () => {
-    for (const p of ['/domain', '/domain/', '/ui/', '/storage/']) {
+    for (const p of ['/assets', '/assets/']) {
       assert.equal((await get(port, p)).status, 404, p);
     }
   });

@@ -10,14 +10,14 @@ Tests prove behavior; only a look proves layout. This skill takes the look and m
 
 ## Steps
 
-1. **Pick the screen.** Find the `data-act` buttons that reach the screen you changed (`src/ui/views.js` builds them). The home screen needs no clicks.
+1. **Pick the screen.** Find the `data-act` buttons that reach the screen you changed (`src/app/views.js` builds them). The home screen needs no clicks.
 2. **Shoot.** Run
 
    ```sh
    npm run verify-ui -- --name <screen> --click '<selector>' --click '<selector>'
    ```
 
-   `--name` (lower case letters, digits, hyphens) names the files, and each `--click` is a CSS selector clicked in order, for example `'[data-act=tab][data-tab=settings]'` or `'[data-act=start]'`. The script starts `server.mjs` on a free port with an empty temporary history, so `data/` is never touched. It prints four paths in `shots/` (390 px and 1280 px, light and dark) and, indented under a path, any page error. Each shot is one viewport, the part a user sees without scrolling. Done when four paths are printed.
+   `--name` (lower case letters, digits, hyphens) names the files, and each `--click` is a CSS selector clicked in order, for example `'[data-act=tab][data-tab=settings]'` or `'[data-act=start]'`. The script starts `server/main.ts` on a free port with an empty temporary history, so `data/` is never touched. It prints four paths in `shots/` (390 px and 1280 px, light and dark) and, indented under a path, any page error. Each shot is one viewport, the part a user sees without scrolling. Done when four paths are printed.
 
 3. **Look at every shot** with the Read tool. Check each against this list:
    - Nothing overflows sideways or clips at 390 px. Text wraps; no horizontal scroll.

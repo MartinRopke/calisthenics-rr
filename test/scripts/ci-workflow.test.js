@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -39,6 +39,12 @@ test('CI uploads the screenshots only when a step fails', () => {
   assert.match(upload, /path: shots\//);
 });
 
+test('CI uploads the Playwright report with its traces whenever the e2e ran', () => {
+  const upload = workflow.slice(workflow.indexOf('name: playwright-report'));
+  assert.match(upload, /path: playwright-report\//);
+  assert.match(workflow, /if: \$\{\{ !cancelled\(\) \}\}\n\s+with:\n\s+name: playwright-report/);
+});
+
 test('every action is pinned to a major version', () => {
   const uses = values(workflow, 'uses');
   assert.ok(uses.length >= 3);
@@ -54,7 +60,7 @@ test('Dependabot updates npm and GitHub Actions every week', () => {
 const prText = read('.github/workflows/pr-text.yml');
 
 test('the PR text workflow checks title, body, branch and commits for internal references', () => {
-  assert.deepEqual(values(prText, 'run'), ['node scripts/checks/internal-refs.mjs --pull-request']);
+  assert.deepEqual(values(prText, 'run'), ['node scripts/checks/internal-refs.ts --pull-request']);
   assert.match(prText, /types: \[opened, edited, reopened, synchronize\]/);
   assert.match(prText, /fetch-depth: 0/);
   for (const key of ['PR_TITLE', 'PR_BODY', 'PR_BRANCH', 'PR_RANGE']) {
@@ -69,4 +75,25 @@ test('the PR text workflow passes PR text through env, never into the shell line
 
 test('the PR text workflow skips Dependabot, whose bodies quote upstream changelogs', () => {
   assert.match(prText, /if: github\.actor != 'dependabot\[bot\]'/);
+});
+
+const mutation = read('.github/workflows/mutation.yml');
+
+test('the mutation workflow runs Stryker on pull requests and on pushes to main', () => {
+  assert.match(mutation, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m);
+  assert.match(mutation, /^permissions:\n {2}contents: read\n/m);
+  assert.match(mutation, /^jobs:\n {2}mutation:\n {4}name: mutation\n/m);
+  assert.deepEqual(values(mutation, 'run'), ['npm ci', 'npm run test:mutation -- $FULL']);
+});
+
+test('the mutation workflow keeps the incremental file in the cache, falling back to main', () => {
+  assert.deepEqual(values(mutation, 'path'), ['reports/stryker-incremental.json']);
+  assert.match(
+    mutation,
+    /restore-keys: \|\n\s+stryker-\$\{\{ github\.head_ref \|\| github\.ref_name \}\}-\n\s+stryker-main-\n/
+  );
+  assert.deepEqual(values(mutation, 'FULL'), [
+    "${{ github.event_name == 'push' && '--force' || '' }}",
+  ]);
+  for (const action of values(mutation, 'uses')) assert.match(action, /^actions\/[a-z-]+@v\d+$/);
 });

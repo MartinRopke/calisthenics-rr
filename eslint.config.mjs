@@ -1,7 +1,12 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
-import { local } from './scripts/eslint/plugin.mjs';
+import tseslint from 'typescript-eslint';
+import vitest from '@vitest/eslint-plugin';
+import playwright from 'eslint-plugin-playwright';
+import testingLibrary from 'eslint-plugin-testing-library';
+import boundaries from 'eslint-plugin-boundaries';
+import { local } from './scripts/eslint/plugin.ts';
 
 const NON_ARROW_FUNCTION =
   'FunctionExpression:not(Property[method=true] > FunctionExpression):not(MethodDefinition > FunctionExpression)';
@@ -27,6 +32,126 @@ const rules = {
   'local/comments': 'error',
 };
 
+const TS_FILES = ['**/*.ts', '**/*.tsx'];
+
+// WHY: the bans of ADR 0016, on top of strictTypeChecked.
+const TS_RULES = {
+  '@typescript-eslint/no-explicit-any': 'error',
+  '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+  '@typescript-eslint/no-non-null-assertion': 'error',
+  '@typescript-eslint/ban-ts-comment': [
+    'error',
+    {
+      'ts-ignore': true,
+      'ts-nocheck': true,
+      'ts-check': false,
+      'ts-expect-error': 'allow-with-description',
+    },
+  ],
+  '@typescript-eslint/no-floating-promises': 'error',
+  '@typescript-eslint/switch-exhaustiveness-check': 'error',
+  '@typescript-eslint/consistent-type-imports': 'error',
+};
+
+const UNIT_TESTS = ['test/{unit,scripts,server}/**/*.test.{js,ts,tsx}'];
+const E2E_TESTS = ['test/e2e/**/*.{js,ts}'];
+const COMPONENT_TESTS = ['test/**/*.test.tsx'];
+
+// WHY: tests that verify nothing or verify loosely (ADR 0017). The suite
+// asserts with node:assert as well as expect, so both count as an assertion.
+const UNIT_TEST_RULES = {
+  'vitest/expect-expect': [
+    'error',
+    { assertFunctionNames: ['expect', 'expect.*', 'assert', 'assert.*'] },
+  ],
+  'vitest/no-identical-title': 'error',
+  'vitest/no-conditional-expect': 'error',
+  'vitest/no-standalone-expect': 'error',
+  'vitest/valid-expect': 'error',
+  'vitest/prefer-strict-equal': 'error',
+  'vitest/prefer-strict-boolean-matchers': 'error',
+  'vitest/prefer-to-be': 'error',
+  'vitest/prefer-to-have-length': 'error',
+  'vitest/prefer-to-contain': 'error',
+  'vitest/prefer-comparison-matcher': 'error',
+  'vitest/prefer-equality-matcher': 'error',
+  'vitest/no-restricted-matchers': [
+    'error',
+    {
+      toMatchSnapshot: 'Assert the exact value instead of a recorded copy.',
+      toMatchInlineSnapshot: 'Assert the exact value instead of a recorded copy.',
+      toMatchFileSnapshot: 'Assert the exact value instead of a recorded copy.',
+      toThrowErrorMatchingSnapshot: 'Assert the exact error instead of a recorded copy.',
+      toThrowErrorMatchingInlineSnapshot: 'Assert the exact error instead of a recorded copy.',
+    },
+  ],
+  'local/mock-boundaries': 'error',
+  'local/real-timers': 'error',
+};
+
+const E2E_RULES = {
+  'playwright/no-wait-for-timeout': 'error',
+  'playwright/no-force-option': 'error',
+  'playwright/no-networkidle': 'error',
+  'playwright/missing-playwright-await': 'error',
+  'playwright/prefer-web-first-assertions': 'error',
+};
+
+const COMPONENT_TEST_RULES = {
+  'testing-library/no-container': 'error',
+  'testing-library/no-node-access': 'error',
+  'testing-library/no-test-id-queries': 'error',
+  'testing-library/prefer-screen-queries': 'error',
+};
+
+// WHY: the modules are named after the domain and a module imports only from those on its left,
+// through their index file (ADR 0018). `app` is the shell on the right of every module.
+const MODULES = [
+  'shared',
+  'exercises',
+  'progression',
+  'programs',
+  'workout',
+  'history',
+  'profiles',
+];
+const LAYERS = [...MODULES, 'app'];
+const INDEX = 'index.{js,ts}';
+
+const BOUNDARY_SETTINGS = {
+  'boundaries/elements': [...LAYERS.map((type) => ({ type, pattern: `src/${type}` }))],
+  'boundaries/files-single-match': true,
+  // WHY: the pure file rule (ADR 0018). Inside a module, every file but the index, the storage
+  // adapter and the .tsx components is pure logic or data. The first matching category wins.
+  'boundaries/files': [
+    { category: 'index', pattern: `src/*/${INDEX}` },
+    { category: 'storage', pattern: 'src/history/storage.{js,ts}' },
+    { category: 'pure', pattern: `src/{${MODULES.join(',')}}/**/*.{js,ts}` },
+  ],
+};
+
+const moduleIndexes = (types) => ({ element: { types, fileInternalPath: INDEX } });
+
+const BOUNDARY_POLICIES = [
+  { allow: { to: { module: { origin: ['external', 'core'] } } } },
+  ...LAYERS.map((type, i) => ({
+    from: { element: { type } },
+    allow: [{ to: { element: { type } } }, { to: moduleIndexes(LAYERS.slice(0, i)) }],
+  })),
+  {
+    from: { file: { categories: 'pure' } },
+    disallow: [
+      { to: { module: { source: ['react', 'react-dom'] } } },
+      { to: { file: { categories: 'storage' } } },
+      // WHY: the index of history/ re-exports the storage adapter, so a pure file reaches its own
+      // module's files directly.
+      { dependency: { relationship: { to: 'internal' } }, to: { file: { categories: 'index' } } },
+    ],
+    message:
+      'A pure file never imports React, the storage adapter or the index of its own module (ADR 0018).',
+  },
+];
+
 export default [
   {
     ignores: [
@@ -37,6 +162,12 @@ export default [
       'shots/',
       'data/',
       'docs/',
+      'dist/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      'reports/',
+      '.stryker-tmp/',
     ],
   },
   js.configs.recommended,
@@ -47,18 +178,47 @@ export default [
     rules,
   },
   {
-    files: ['src/**/*.js'],
+    files: ['src/**/*.{js,ts,tsx}'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['src/**/*.{js,ts,tsx}'],
+    plugins: { boundaries },
+    settings: BOUNDARY_SETTINGS,
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          checkAllOrigins: true,
+          checkInternals: true,
+          checkUnknownLocals: true,
+          policies: BOUNDARY_POLICIES,
+        },
+      ],
+    },
+  },
+  ...tseslint.configs.strictTypeChecked.map((config) => ({ ...config, files: TS_FILES })),
+  {
+    files: TS_FILES,
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: TS_RULES,
   },
   {
     files: [
       'test/unit/**/*.js',
       'test/server/*.js',
       'test/scripts/*.js',
-      'scripts/**/*.mjs',
-      '.claude/hooks/**/*.mjs',
-      'server.mjs',
+      'scripts/**/*.ts',
+      '.claude/hooks/**/*.ts',
+      'server/**/*.ts',
       'eslint.config.mjs',
+      'vite.config.mjs',
+      'vitest.config.mjs',
+      'playwright.config.mjs',
+      'stryker.config.mjs',
     ],
     languageOptions: { globals: globals.node },
   },
@@ -68,17 +228,30 @@ export default [
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ['test/**/*.js'],
+    files: ['test/**/*.{js,ts,tsx}'],
     rules: { 'local/test-focus': 'error' },
   },
+  { files: UNIT_TESTS, plugins: { vitest }, rules: UNIT_TEST_RULES },
+  { files: E2E_TESTS, plugins: { playwright }, rules: E2E_RULES },
   {
-    // WHY: pure data files are exempt from the size warning (rearchitecture spec, Code conventions).
-    files: ['src/domain/data.js', 'src/domain/videos.js'],
+    files: COMPONENT_TESTS,
+    plugins: { 'testing-library': testingLibrary },
+    rules: COMPONENT_TEST_RULES,
+  },
+  {
+    // WHY: pure data files are exempt from the size warning: their length is content, not logic.
+    files: ['src/exercises/catalog.ts', 'src/exercises/videos.ts'],
     rules: { 'max-lines': 'off' },
   },
   {
-    // WHY: ESLint loads its config through the default export.
-    files: ['eslint.config.mjs'],
+    // WHY: ESLint, Vite, Vitest, Playwright and Stryker load their config through the default export.
+    files: [
+      'eslint.config.mjs',
+      'vite.config.mjs',
+      'vitest.config.mjs',
+      'playwright.config.mjs',
+      'stryker.config.mjs',
+    ],
     rules: { 'no-restricted-syntax': 'off' },
   },
   prettier,

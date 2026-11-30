@@ -3,7 +3,7 @@
 // attribute, so they must pass unchanged against the new UI. Workout timers run on Playwright's fake
 // clock, so no test waits for a rest, a hold or a toast in real time.
 import assert from 'node:assert/strict';
-import { afterEach, before, after, beforeEach, describe } from 'node:test';
+import { test } from '@playwright/test';
 import {
   collectErrors,
   launchBrowser,
@@ -24,15 +24,15 @@ const WIDTHS = [
 // WHY: each test gets its own server (an empty history) and browser context, at both widths.
 export const characterize = (title, defineTests) => {
   for (const width of WIDTHS) {
-    describe(`${title} at ${width.name}`, () => {
+    test.describe(`${title} at ${width.name}`, () => {
       let browser, server, ctx, page, errors;
-      before(async () => {
+      test.beforeAll(async () => {
         browser = await launchBrowser();
       });
-      after(async () => {
+      test.afterAll(async () => {
         await browser?.close();
       });
-      beforeEach(async () => {
+      test.beforeEach(async () => {
         server = await startServer();
         ctx = await width.context(browser);
         await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -56,7 +56,7 @@ export const characterize = (title, defineTests) => {
         // WHY: from here on time moves only when a test calls tick(), so timer readings are exact.
         await page.clock.pauseAt(MONDAY.getTime() + 10_000);
       });
-      afterEach(async () => {
+      test.afterEach(async () => {
         await ctx?.close();
         await server?.stop();
         assert.deepEqual(errors, []);

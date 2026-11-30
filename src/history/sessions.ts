@@ -1,0 +1,115 @@
+import { LADDERS } from '../exercises/index.ts';
+import type { LevelChoice, Slot } from '../exercises/index.ts';
+
+// WHY: the shell and the tests change the stored level in place, so this is the writable LevelChoice.
+type StoredLevel = { -readonly [K in keyof LevelChoice]: LevelChoice[K] };
+import { START_LEVELS } from '../programs/index.ts';
+import type { FinishResult } from '../workout/index.ts';
+import type { StoredSession } from './schemas.ts';
+
+export type Settings = {
+  hasBar: boolean;
+  hasDip: boolean;
+  restMain: number;
+  restCore: number;
+  warmAlt?: Record<string, string>;
+};
+// WHY: stored parts the app cannot read, kept exactly as stored so the next save writes them back:
+// whole sessions, and entries by the id of the session that holds them.
+export type Unreadable = {
+  sessions: unknown[];
+  entries: Record<string, Record<string, unknown>>;
+};
+export type State = {
+  v: number;
+  settings: Settings;
+  levels: Record<Slot, StoredLevel>;
+  sessions: StoredSession[];
+  unreadable?: Unreadable;
+  schemaVersion?: number;
+};
+type StoredEntry = NonNullable<StoredSession['entries']>[string];
+type Point = Readonly<{
+  date: string;
+  total: number;
+  sets: StoredEntry['sets'];
+  name: StoredEntry['name'];
+  kind: StoredEntry['kind'];
+  promoted: boolean;
+  promotedTo: string;
+}>;
+
+const level = (slot: Slot): StoredLevel => ({
+  path: LADDERS[slot].defaultPath,
+  idx: START_LEVELS[slot],
+});
+
+export const defaultState = (): State => {
+  return {
+    v: 1,
+    settings: { hasBar: false, hasDip: false, restMain: 90, restCore: 60 },
+    levels: {
+      pushup: level('pushup'),
+      row: level('row'),
+      squat: level('squat'),
+      pullup: level('pullup'),
+      dip: level('dip'),
+      hinge: level('hinge'),
+      core_ae: level('core_ae'),
+      core_ar: level('core_ar'),
+      core_ex: level('core_ex'),
+    },
+    sessions: [],
+  };
+};
+
+export const sortSessions = <T extends Readonly<{ date: string; id: string }>>(
+  sessions: T[]
+): T[] => {
+  return sessions.sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1
+  );
+};
+
+// WHY: only the promoted exercises take the result's level, so a level changed after the workout
+// started is kept.
+export const applyFinish = <S extends Readonly<Pick<State, 'levels' | 'sessions'>>>(
+  state: S,
+  result: Pick<FinishResult, 'session' | 'promotions' | 'levels'>
+): S => {
+  const sessions: StoredSession[] = result.session
+    ? state.sessions.concat([result.session])
+    : state.sessions.slice();
+  const levels = { ...state.levels };
+  for (const p of result.promotions) levels[p.slot] = result.levels[p.slot];
+  return { ...state, levels, sessions: sortSessions(sessions) };
+};
+
+export const seriesFor = (state: Readonly<Pick<State, 'sessions'>>, slot: Slot): Point[] => {
+  const out: Point[] = [];
+  state.sessions.forEach((s) => {
+    const e = s.entries?.[slot];
+    if (!e?.sets?.length) return;
+    let tot = 0;
+    e.sets.forEach((x) => {
+      tot += x ?? 0;
+    });
+    out.push({
+      date: s.date,
+      total: tot,
+      sets: e.sets,
+      name: e.name,
+      kind: e.kind,
+      promoted: !!e.promotedTo,
+      promotedTo: e.promotedTo || '',
+    });
+  });
+  return out;
+};
+
+export const sessionSummaryText = (
+  entry: Readonly<{ kind?: string; sets: readonly (number | null)[] }>
+): string => {
+  const unit = entry.kind === 'hold' ? ' s' : '';
+  return entry.sets.join(' · ') + unit;
+};

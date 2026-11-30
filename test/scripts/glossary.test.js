@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { findSynonyms, isScanned, parseAvoid, synonymFinder } from '../../scripts/lib/glossary.mjs';
+import { findSynonyms, isScanned, parseAvoid, synonymFinder } from '../../scripts/lib/glossary.ts';
 
 const GLOSSARY = `# Glossary
 
@@ -55,12 +55,19 @@ test('matches a phrase across any spacing, hyphen or underscore', () => {
 test('scans code and docs but not the glossary, its own test or .scratch', () => {
   const paths = [
     'src/app.js',
+    'src/workout/timer.ts',
+    'src/workout/WorkoutScreen.tsx',
     'README.md',
     'GLOSSARY.md',
     'test/scripts/glossary.test.js',
     '.scratch/rearchitecture/spec.md',
   ];
-  assert.deepEqual(paths.filter(isScanned), ['src/app.js', 'README.md']);
+  assert.deepEqual(paths.filter(isScanned), [
+    'src/app.js',
+    'src/workout/timer.ts',
+    'src/workout/WorkoutScreen.tsx',
+    'README.md',
+  ]);
 });
 
 test('as a text check, gives each synonym as a finding and skips the files it does not scan', () => {

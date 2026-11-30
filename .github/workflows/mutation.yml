@@ -1,0 +1,41 @@
+name: Mutation
+
+# WHY: Stryker is too slow for check:fast, so it runs here: on every pull request, and on main to
+# refresh the results the next pull requests start from.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mutation:
+    name: mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # WHY: a pull request restores the incremental file of its own last run, or else main's, so
+      # Stryker tests only the mutants its changes touch.
+      - uses: actions/cache@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            stryker-${{ github.head_ref || github.ref_name }}-
+            stryker-main-
+      # WHY: main runs every mutant again (--force), so the results pull requests reuse stay whole.
+      - run: npm run test:mutation -- $FULL
+        env:
+          FULL: ${{ github.event_name == 'push' && '--force' || '' }}

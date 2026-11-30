@@ -1,19 +1,28 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
-import { collectErrors, launchBrowser, newMobileContext, shot, startServer } from './helpers.js';
+import { expect, test } from '@playwright/test';
+import {
+  collectErrors,
+  launchBrowser,
+  newMobileContext,
+  openApp,
+  reloadApp,
+  settle,
+  shot,
+  startServer,
+} from './helpers.js';
 
-describe('full workout', () => {
+test.describe('full workout', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
 
-  it('runs a whole workout and keeps the history on the server', async () => {
+  test('runs a whole workout and keeps the history on the server', async () => {
     const errors = [];
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();
@@ -21,12 +30,11 @@ describe('full workout', () => {
     const text = (sel) => page.locator(sel).innerText();
     const count = (sel) => page.locator(sel).count();
 
-    await page.goto(server.url);
-    await page.waitForTimeout(600);
+    await openApp(page, server.url);
     await shot(page, '01-today', { fullPage: true });
 
     await page.click('[data-act=open-ex][data-slot=pushup]');
-    await page.waitForTimeout(200);
+    await settle(page);
     await shot(page, '02-sheet');
     await page.click('.sheet [data-act=sheet-close] >> nth=-1');
 
@@ -35,22 +43,21 @@ describe('full workout', () => {
     await page.click('[data-act=tab][data-tab=today]');
 
     await page.click('[data-act=start]');
-    await page.waitForTimeout(200);
+    await settle(page);
     await shot(page, '04-warmup');
     assert.equal(await count('.vid-box iframe'), 1);
     await shot(page, '04-warmup');
     for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]');
     assert.ok((await text('.w-name')).includes('Deadbugs'));
-    await page.waitForTimeout(1200); // WHY: moving onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in.
-    assert.ok(['3', '2', '1'].includes(await text('#warmTime')));
-    await page.waitForTimeout(3300);
-    assert.ok(['30 s', '29 s', '28 s'].includes(await text('#warmTime')));
+    // WHY: moving onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in.
+    await expect(page.locator('#warmTime')).toHaveText(/^[321]$/);
+    await expect(page.locator('#warmTime')).toHaveText(/^(30|29|28) s$/);
     await shot(page, '04b-warmup-timer');
     await page.click('[data-act=w-warm-back]');
     assert.ok((await text('.w-name')).includes('GMB'));
     await page.click('[data-act=w-warm-skip]');
     await page.click('[data-act=w-warm-next]');
-    await page.waitForTimeout(200);
+    await settle(page);
     await shot(page, '05-set');
 
     let steps = 0;
@@ -68,21 +75,23 @@ describe('full workout', () => {
           shotRest = true;
           const src = await page.locator('.vid-keep iframe').getAttribute('src');
           assert.ok(src.includes('youtube-nocookie.com/embed/'), src);
-          await page.waitForTimeout(1300);
-          assert.equal(await count('.vid-keep iframe'), 1);
+          // WHY: the video must survive the rest timer redrawing the screen.
+          const shown = await text('#restTime');
+          await expect(page.locator('#restTime')).not.toHaveText(shown);
+          await expect(page.locator('.vid-keep iframe')).toHaveCount(1);
           await shot(page, '06b-rest-video');
         }
         await page.click('[data-act=w-rest-skip]');
       }
-      await page.waitForTimeout(30);
       if (steps > 60) break;
     }
-    await page.waitForTimeout(200);
+    await expect(page.locator('.overlay')).toContainText('Workout complete');
+    await settle(page);
     await shot(page, '07-summary', { fullPage: true });
     console.log('sets logged:', steps);
     console.log('summary:', (await text('.w-body')).replace(/\n/g, ' | ').slice(0, 400));
     await page.click('[data-act=w-close]');
-    await page.waitForTimeout(200);
+    await settle(page);
     await shot(page, '08-today-after', { fullPage: true });
     await page.click('[data-act=tab][data-tab=progress]');
     await shot(page, '09-progress', { fullPage: true });
@@ -96,8 +105,7 @@ describe('full workout', () => {
     for (const e of repEntries) assert.deepEqual(e.sets, e.targets);
     // WHY: a reload must read the data back from the server file.
     await page.evaluate(() => localStorage.removeItem('treinoRR.v1'));
-    await page.reload();
-    await page.waitForTimeout(600);
+    await reloadApp(page);
     await page.click('[data-act=tab][data-tab=progress]');
     console.log(
       'after reload (server only):',

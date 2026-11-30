@@ -1,9 +1,9 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { copyFileSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { planFormat } from '../../.claude/hooks/lib/format-edited.mjs';
+import { planFormat } from '../../.claude/hooks/lib/format-edited.ts';
 import { runHook } from './hook-helpers.js';
 import { withTempDir } from './temp-repo.js';
 
@@ -14,7 +14,12 @@ test('formats and lints JavaScript files inside the project', () => {
     file: 'src/app.js',
     eslint: true,
   });
-  assert.equal(planFormat(`${project}/scripts/check.mjs`, project).eslint, true);
+  assert.equal(planFormat(`${project}/scripts/check.ts`, project).eslint, true);
+});
+
+test('formats and lints TypeScript files too', () => {
+  assert.equal(planFormat(`${project}/src/workout/timer.ts`, project).eslint, true);
+  assert.equal(planFormat(`${project}/src/workout/WorkoutScreen.tsx`, project).eslint, true);
 });
 
 test('only formats other files', () => {
@@ -45,7 +50,7 @@ const editInTempDir = (t, source) => {
   const file = join(dir, 'edited.js');
   writeFileSync(file, source);
   const result = runHook(
-    'format-edited.mjs',
+    'format-edited.ts',
     { hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: file } },
     { CLAUDE_PROJECT_DIR: dir }
   );

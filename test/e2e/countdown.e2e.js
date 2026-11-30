@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
-import { launchBrowser, newMobileContext, startServer } from './helpers.js';
+import { test } from '@playwright/test';
+import { launchBrowser, newMobileContext, openApp, settle, startServer } from './helpers.js';
 
-describe('countdown beeps', () => {
+test.describe('countdown beeps', () => {
   let server, browser;
-  before(async () => {
+  test.beforeAll(async () => {
     server = await startServer();
     browser = await launchBrowser();
   });
-  after(async () => {
+  test.afterAll(async () => {
     await browser?.close();
     await server?.stop();
   });
 
-  it('plays every countdown beep on time after three quick taps on Done', async () => {
+  test('plays every countdown beep on time after three quick taps on Done', async () => {
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();
     await page.addInitScript(() => {
@@ -35,13 +35,13 @@ describe('countdown beeps', () => {
         }
       };
     });
-    await page.goto(server.url);
-    await page.waitForTimeout(700);
+    await openApp(page, server.url);
     await page.click('[data-act=start]');
-    await page.waitForTimeout(300);
+    await settle(page);
     const t0 = await page.evaluate(() => performance.now());
     for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]'); // WHY: the fourth item is timed, so it starts the 3, 2, 1.
-    await page.waitForTimeout(3600);
+    // WHY: the "go" beep (1175 Hz) ends the 3, 2, 1, so every countdown beep has been asked for.
+    await page.waitForFunction(() => window.__beeps.some((b) => b.freq === 1175));
     const beeps = await page.evaluate(() => window.__beeps);
     const late = beeps.filter((b) => b.asked - t0 > 900 && b.wait > 0.06);
     assert.deepEqual(late, [], 'countdown beeps played late: ' + JSON.stringify(late));

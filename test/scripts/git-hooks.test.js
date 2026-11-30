@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { envWithoutGit, withTempDir, withTempRepo } from './temp-repo.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const installer = join(root, 'scripts', 'install-hooks.mjs');
+const installer = join(root, 'scripts', 'install-hooks.ts');
 
 test('the installer points git at the versioned hooks folder', (t) => {
   const repo = withTempRepo(t, 'rr-hooks-');
