@@ -158,6 +158,18 @@ test.describe('settings, draft and backup', () => {
     await ctx.close();
   });
 
+  test('keeps the keyboard on the rest stepper after each press', async () => {
+    const { ctx, pg } = await newPage();
+    await pg.click('[data-act=tab][data-tab=settings]');
+    const plus = pg.locator('[data-act=rest-main][data-d="1"]');
+    await plus.focus();
+    await pg.keyboard.press('Enter');
+    await pg.keyboard.press('Enter');
+    await expect(pg.locator('#rm')).toHaveText('120 s');
+    await expect(plus).toBeFocused();
+    await ctx.close();
+  });
+
   test('no console or page errors', () => {
     assert.deepEqual(errors, []);
   });

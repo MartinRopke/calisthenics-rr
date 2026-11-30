@@ -88,6 +88,14 @@ const shownDay = () => {
   const { data, dayIdx } = appState();
   return dayIdx > todayProjection(data, isoDate()).proj.length ? 0 : dayIdx;
 };
+// WHY: a rest time stepper is pressed several times in a row, so the redraw after each press keeps
+// the keyboard focus on it.
+const STEPPERS = ['rest-main', 'rest-core'];
+const focusedStepper = () => {
+  const el = document.activeElement;
+  if (!el || !el.dataset || !STEPPERS.includes(el.dataset.act)) return '';
+  return '[data-act="' + el.dataset.act + '"][data-d="' + el.dataset.d + '"]';
+};
 let lastTab = '';
 const render = () => {
   const { data, tab, progTab, workout } = appState();
@@ -101,9 +109,11 @@ const render = () => {
     });
   } else if (tab === 'progress') v = viewProgress(data, { today: isoDate(), progTab: progTab });
   else v = viewSettings(data, { sync: historyStore.status() });
+  const stepper = focusedStepper();
   $('#app').innerHTML =
     '<div class="' + (tab !== lastTab ? 'view-enter' : '') + '">' + v + '</div>' + tabbar(tab);
   lastTab = tab;
+  if (stepper) $('#app ' + stepper).focus({ preventScroll: true });
 };
 
 // WHY: the box shows the thumbnail and loads the player only on tap, which saves data and keeps the

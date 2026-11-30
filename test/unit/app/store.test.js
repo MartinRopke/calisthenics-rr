@@ -40,6 +40,29 @@ describe('the app store', () => {
     assert.equal(calls, 0);
   });
 
+  it('keeps the same state when the picked tab is already open', () => {
+    const s = fresh();
+    assert.equal(next(s, { type: 'tab', tab: 'today' }), s);
+  });
+
+  it('keeps the same state when no sheet is open to close', () => {
+    const s = fresh();
+    assert.equal(next(s, { type: 'sheet', sheet: null }), s);
+  });
+
+  it.each([
+    ['Progress view', { type: 'progTab', progTab: 'overview' }],
+    ['day', { type: 'pickDay', dayIdx: 0 }],
+  ])('keeps the same state when the same %s is picked', (_name, action) => {
+    const s = fresh();
+    assert.equal(next(s, action), s);
+  });
+
+  it('keeps the same state when the history did not change', () => {
+    const s = fresh();
+    assert.equal(next(s, { type: 'historyChanged', data: s.data }), s);
+  });
+
   it('stops calling a listener once it unsubscribes', () => {
     const store = createAppStore(rules, fresh());
     let calls = 0;

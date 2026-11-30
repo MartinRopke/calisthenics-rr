@@ -143,18 +143,25 @@ const workoutStep = (
   return { state, sounds: r.sounds, finished: f ?? null };
 };
 
+// WHY: an action that changes nothing keeps the same state object, so no listener is called and
+// useSyncExternalStore sees no change.
+// WHY: an action that changes nothing keeps the same state object, so no listener runs and
+// useSyncExternalStore sees no change.
+const set = <K extends keyof AppState>(s: AppState, key: K, value: AppState[K]): AppState =>
+  Object.is(s[key], value) ? s : { ...s, [key]: value };
+
 const reduceState = (s: AppState, action: Exclude<Action, { type: 'workoutEvent' }>): AppState => {
   switch (action.type) {
     case 'historyChanged':
-      return { ...s, data: action.data };
+      return set(s, 'data', action.data);
     case 'tab':
-      return { ...s, tab: action.tab };
+      return set(s, 'tab', action.tab);
     case 'progTab':
-      return { ...s, progTab: action.progTab };
+      return set(s, 'progTab', action.progTab);
     case 'pickDay':
-      return { ...s, dayIdx: action.dayIdx };
+      return set(s, 'dayIdx', action.dayIdx);
     case 'sheet':
-      return { ...s, sheet: action.sheet };
+      return set(s, 'sheet', action.sheet);
     case 'workoutStarted':
       return { ...s, workout: action.workout, summary: null, workoutView: s.workoutView + 1 };
     case 'workoutClosed':
