@@ -73,10 +73,8 @@ const Confirm = ({
 }) => (
   <Sheet label={title} onClose={onClose}>
     <h2>{title}</h2>
-    <p className="muted" style={{ marginTop: 8 }}>
-      {text}
-    </p>
-    <div style={{ marginTop: 18, display: 'grid', gap: 10 }}>{children}</div>
+    <p className="muted confirm-text">{text}</p>
+    <div className="confirm-choices">{children}</div>
   </Sheet>
 );
 

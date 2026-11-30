@@ -126,9 +126,9 @@ const CorePaths = ({ shell }: Props) => {
   return (
     <Section title={words.title} hint={words.hint}>
       {CORE.map((slot) => (
-        <div key={slot} className="set-row" style={{ display: 'block' }}>
+        <div key={slot} className="set-row set-paths">
           <b>{SLOTS[slot].label}</b>
-          <div className="pathsel" style={{ marginTop: 8 }}>
+          <div className="pathsel">
             {Object.entries(LADDERS[slot].paths).map(([path, { label }]) => (
               <button
                 key={path}
