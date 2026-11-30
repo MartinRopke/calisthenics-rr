@@ -2,7 +2,7 @@
 
 Words used the same way in the code, the docs and conversations. A word on an `_Avoid_:` line is a synonym that caused confusion. `scripts/checks/glossary.ts` (in `npm run check:fast`) rejects it, as a whole word in any case, in every versioned file except this one and `.scratch/`.
 
-- **Workout**: the one in progress, from Start until it finishes. Built by `start` in `src/domain/workout.js` and changed only by `advance`.
+- **Workout**: the one in progress, from Start until it finishes. Built by `start` in `src/workout/workout.js` and changed only by `advance`.
 
   _Avoid_: training session, workout session, current session, active session, session in progress
 
@@ -10,7 +10,7 @@ Words used the same way in the code, the docs and conversations. A word on an `_
 
   _Avoid_: past workout, saved workout, logged workout, workout log, history entry
 
-- **Level**: one exercise variation on a ladder (`LADDERS` in `src/domain/data.js`), from easiest to hardest. Each exercise is at one level at a time (`state.levels`).
+- **Level**: one exercise variation on a ladder (`LADDERS` in `src/exercises/catalog.js`), from easiest to hardest. Each exercise is at one level at a time (`state.levels`).
 
   _Avoid_: rung, tier, ladder step, progression step
 

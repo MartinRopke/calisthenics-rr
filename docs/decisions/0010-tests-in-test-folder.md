@@ -1,6 +1,6 @@
 # 0010 Tests in a top-level test/ folder
 
-Status: accepted
+Status: accepted, amended by [0018](0018-modules-named-after-the-domain-each-behind-an-index-file.md): `test/unit/` now mirrors the modules (`exercises/`, `progression/`, `programs/`, `workout/`, `history/`, `shared/`, `app/`).
 
 ## Context
 

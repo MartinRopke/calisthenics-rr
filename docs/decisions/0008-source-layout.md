@@ -1,6 +1,6 @@
 # 0008 Source layout under src/
 
-Status: accepted
+Status: superseded by [0018](0018-modules-named-after-the-domain-each-behind-an-index-file.md)
 
 ## Context
 

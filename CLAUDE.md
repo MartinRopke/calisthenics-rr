@@ -13,8 +13,8 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Where things are
 
-- `src/` is what Vite bundles for the browser (ADR 0016): `domain/` (data and pure rules), `storage/`, `ui/`, `audio/`, and `app.js` as the imperative shell. README "Architecture and conventions" has the layer table and the dependency rule.
-- `app.js` maps clicks (`data-act`, the `H` object) to events for `src/domain/workout.js` and plays the sounds it returns. Workout rules live in `src/domain/`.
+- `src/` is what Vite bundles for the browser (ADR 0016). It has one module per domain concept, in this order: `shared/`, `exercises/`, `progression/`, `programs/`, `workout/`, `history/`, then `app/`, the imperative shell (ADR 0018). A module imports only the modules on its left, through their `index.js`. README "Architecture and conventions" has the module table.
+- `src/app/app.js` maps clicks (`data-act`, the `H` object) to events for `src/workout/workout.js` and plays the sounds it returns. Rules live in the modules, never in `app/`.
 - `server/main.ts` serves the build in `dist/` and `/api/state`.
 - `server/`, `scripts/` and `.claude/hooks/` are TypeScript that Node 24 runs as written, with no build: imports name the `.ts` file. Each folder's `tsconfig.json` extends `tsconfig.node.json` (Node types), and `npm run typecheck` checks all of them.
 - `test/` holds every test. `scripts/checks/` holds the custom checks, `.claude/hooks/` the Claude Code hooks, `.claude/skills/` the project skills (`new-adr`, `verify-ui`).

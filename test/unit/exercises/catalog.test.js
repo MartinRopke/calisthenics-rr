@@ -1,7 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { LADDERS, VIDEOS, SLOTS } from '../../../src/exercises/index.js';
-import { WARMUP, WARMUP_EXTRAS } from '../../../src/programs/index.js';
 
 describe('content data', () => {
   it('gives every level cues and a valid range', () => {
@@ -15,7 +14,7 @@ describe('content data', () => {
     );
   });
 
-  it('gives every level and warm-up item a valid video', () => {
+  it('gives every level a valid video', () => {
     const V = VIDEOS;
     Object.keys(LADDERS).forEach((s) =>
       Object.values(LADDERS[s].paths).forEach((p) =>
@@ -23,12 +22,6 @@ describe('content data', () => {
           assert.ok(V[l.id], 'missing video: ' + l.id);
         })
       )
-    );
-    WARMUP.concat(WARMUP_EXTRAS.filter((x) => x.q)).forEach((w) =>
-      assert.ok(V['w.' + w.id], 'missing video: w.' + w.id)
-    );
-    WARMUP.forEach((w) =>
-      (w.alts || []).forEach((x) => assert.ok(V['w.' + x.id], 'missing video: w.' + x.id))
     );
     Object.keys(LADDERS).forEach((s) =>
       Object.values(LADDERS[s].paths).forEach((p) =>

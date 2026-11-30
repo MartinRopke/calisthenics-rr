@@ -1,9 +1,9 @@
 ---
 paths:
-  - 'src/domain/data.js'
-  - 'src/domain/videos.js'
-  - 'src/ui/**'
-  - 'src/app.js'
+  - 'src/exercises/catalog.js'
+  - 'src/exercises/videos.js'
+  - 'src/programs/rr.js'
+  - 'src/app/**'
   - 'src/index.html'
   - 'src/style.css'
 ---
@@ -12,7 +12,7 @@ paths:
 
 ## Videos
 
-- The key in `src/domain/videos.js` is the level id, or `w.<id>` for a warmup item.
+- The key in `src/exercises/videos.js` is the level id, or `w.<id>` for a warmup item.
 - To replace a video, find the new one on YouTube and confirm it allows embedding: `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=ID&format=json` answers 200. Then fill in `id`, `t` (title) and `c` (channel).
 
 ## Wiki texts
@@ -23,9 +23,9 @@ paths:
 
 - Short sentences. Buttons use imperative verbs ("Set done", "Skip").
 - Exercise names follow the guide (Pull-up, Hinge, Copenhagen plank).
-- An exercise that needs equipment shows "Needs: ..." with the dumbbell icon (`ICON_EQUIP` in `src/app.js`, Lucide, ISC license) and the options from the level's `equip` field in `src/domain/data.js`. A level without equipment leaves `equip` empty and shows nothing.
+- An exercise that needs equipment shows "Needs: ..." with the dumbbell icon (`ICON_EQUIP` in `src/app/views.js`, Lucide, ISC license) and the options from the level's `equip` field in `src/exercises/catalog.js`. A level without equipment leaves `equip` empty and shows nothing.
 
 ## Screens
 
-- `src/ui/views.js` builds HTML strings as pure functions. Event wiring and the DOM live in `src/app.js`.
+- `src/app/views.js` builds HTML strings as pure functions. Event wiring and the DOM live in `src/app/app.js`.
 - Every screen works at any window size on the Mac and at 390 px wide, with touch targets of at least 44 px. `src/style.css` carries the light and dark theme.

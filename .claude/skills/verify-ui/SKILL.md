@@ -10,7 +10,7 @@ Tests prove behavior; only a look proves layout. This skill takes the look and m
 
 ## Steps
 
-1. **Pick the screen.** Find the `data-act` buttons that reach the screen you changed (`src/ui/views.js` builds them). The home screen needs no clicks.
+1. **Pick the screen.** Find the `data-act` buttons that reach the screen you changed (`src/app/views.js` builds them). The home screen needs no clicks.
 2. **Shoot.** Run
 
    ```sh

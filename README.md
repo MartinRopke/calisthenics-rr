@@ -59,25 +59,30 @@ Notes:
 
 ## Architecture and conventions
 
-### Layers
+### Modules
 
-| Path                                            | Role                                                                                                                                                             |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/domain/data.js`, `src/domain/videos.js`    | Plain data: exercises, ladders, warmup, videos.                                                                                                                  |
-| `src/domain/logic.js`                           | Functional core. Pure functions, every progression rule. Reads `data.js` directly. No DOM, no storage.                                                           |
-| `src/storage/storage.js`                        | History store: the server file wins over the browser copy (ADR 0013), queued saves, sync status, draft.                                                          |
-| `src/ui/views.js`                               | Builds HTML strings as pure functions.                                                                                                                           |
-| `src/domain/workout.js`                         | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012).                                                    |
-| `src/audio/sounds.js`                           | Sound module: `play(cue)`, `wake()`, `state()`. Keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates on go. |
-| `src/app.js`, `src/index.html`, `src/style.css` | Imperative shell: maps clicks to events, runs the timer loop, renders. Wires the layers together.                                                                |
-| `server/main.ts`                                | Serves the Vite build in `dist/` and `/api/state`. Zero dependencies.                                                                                            |
-| `test/unit/`, `test/server/`, `test/e2e/`       | All tests: unit (mirrors `src/`), server and Playwright (`*.e2e.js`).                                                                                            |
+`src/` has one module per domain concept (ADR 0018). The table lists them in order: a module imports only the ones above it, and only through their `index.js`.
+
+| Module             | Role                                                                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/`      | Generic helpers: dates (`isoDate`, week starts) and sounds (`createSounds`: keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates).       |
+| `src/exercises/`   | The exercise catalog and ladders (`catalog.js`), the videos, and the level of an exercise (`ladderOf`, `currentLevel`).                                                                       |
+| `src/progression/` | The target rule (ADR 0011): `targetsFor`, `setResult` and `prescribe`.                                                                                                                        |
+| `src/programs/`    | The RR program (`rr.js`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                   |
+| `src/workout/`     | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012), and `finishWorkout`.                                                            |
+| `src/history/`     | Sessions and stats (`applyFinish`, `seriesFor`, `weeklyCounts`, `weekStreak`, `projectWorkouts`) and the history store (`storage.js`): the server file wins over the browser copy (ADR 0013). |
+| `src/app/`         | Imperative shell: `app.js` maps clicks to events, runs the timer loop and renders, and `views.js` builds HTML strings as pure functions. With `src/index.html` and `src/style.css`.           |
+
+| Path                                      | Role                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| `server/main.ts`                          | Serves the Vite build in `dist/` and `/api/state`. Zero dependencies.      |
+| `test/unit/`, `test/server/`, `test/e2e/` | All tests: unit (mirrors the modules), server and Playwright (`*.e2e.js`). |
 
 `src/` holds only what ships to the browser. Tests live in `test/`, and `test/unit/` mirrors the `src/` folders (`*.test.js`).
 
 Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.ts`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
 
-Dependency rule: dependencies point inward. `app.js` may use everything, `ui/` and `storage/` may use `domain/`, and `domain/` never touches the DOM or storage.
+Dependency rule: a module imports only the modules on its left, through their index file, and inside a module every file but the index and `history/storage.js` is pure: no React, no storage adapter. `eslint-plugin-boundaries` enforces both (ADR 0018). `profiles/` will sit between `history/` and `app/`.
 
 Domain terms (workout, session, level, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
 
@@ -85,13 +90,13 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 - Modern JavaScript: `const` and `let`, arrow functions only, named exports only, native ES modules.
 - Comments explain why, never what: each one starts with `WHY:`. JSDoc, TODO and commented-out code are not allowed, and an `eslint-disable` needs `-- reason`. A local ESLint rule in `scripts/eslint/` checks this.
-- Vite bundles `src/index.html` and `src/app.js` into `dist/` (ADR 0016). TypeScript checks with every strict flag in `tsconfig.json` and `allowJs`, so modules convert one at a time. `server/`, `scripts/` and `.claude/hooks/` are TypeScript too, run by Node 24 with no build (it strips the types, and `erasableSyntaxOnly` keeps out syntax it cannot strip). Each of them has a `tsconfig.json` that extends `tsconfig.node.json`, which adds the Node types, and `npm run typecheck` runs `tsc` on the app and on each of them. `.ts` and `.tsx` files get typescript-eslint `strictTypeChecked` and the bans in `eslint.config.mjs` (no `any`, no `as` except `as const`, no non-null assertion).
+- Vite bundles `src/index.html` and `src/app/app.js` into `dist/` (ADR 0016). TypeScript checks with every strict flag in `tsconfig.json` and `allowJs`, so modules convert one at a time. `server/`, `scripts/` and `.claude/hooks/` are TypeScript too, run by Node 24 with no build (it strips the types, and `erasableSyntaxOnly` keeps out syntax it cannot strip). Each of them has a `tsconfig.json` that extends `tsconfig.node.json`, which adds the Node types, and `npm run typecheck` runs `tsc` on the app and on each of them. `.ts` and `.tsx` files get typescript-eslint `strictTypeChecked` and the bans in `eslint.config.mjs` (no `any`, no `as` except `as const`, no non-null assertion).
 - English only: code, comments, docs, commits and app text. `scripts/checks/english.ts` and `scripts/checks/dashes.ts` enforce it.
 - Formatted by Prettier, checked by ESLint and TypeScript. All are devDependencies only.
 
 ### TDD
 
-New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/domain/logic.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
+New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/progression/targets.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
 
 ### Decisions
 
@@ -114,6 +119,7 @@ Each structural decision has an ADR in [docs/decisions](docs/decisions/README.md
 - [0015 Characterization e2e pins the flows before the rearchitecture](docs/decisions/0015-characterization-e2e-pins-the-flows-before-the-rearchitecture.md)
 - [0016 React, Vite and strict TypeScript](docs/decisions/0016-react-vite-and-strict-typescript.md)
 - [0017 Lint, time budgets and mutation testing keep the tests honest](docs/decisions/0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)
+- [0018 Modules named after the domain, each behind an index file](docs/decisions/0018-modules-named-after-the-domain-each-behind-an-index-file.md)
 
 ## Future ideas
 

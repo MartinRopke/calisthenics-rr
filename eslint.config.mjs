@@ -5,6 +5,7 @@ import tseslint from 'typescript-eslint';
 import vitest from '@vitest/eslint-plugin';
 import playwright from 'eslint-plugin-playwright';
 import testingLibrary from 'eslint-plugin-testing-library';
+import boundaries from 'eslint-plugin-boundaries';
 import { local } from './scripts/eslint/plugin.ts';
 
 const NON_ARROW_FUNCTION =
@@ -103,6 +104,50 @@ const COMPONENT_TEST_RULES = {
   'testing-library/prefer-screen-queries': 'error',
 };
 
+// WHY: the modules are named after the domain and a module imports only from those on its left,
+// through their index file (ADR 0018). `app` is the shell on the right of every module.
+const MODULES = [
+  'shared',
+  'exercises',
+  'progression',
+  'programs',
+  'workout',
+  'history',
+  'profiles',
+];
+const LAYERS = [...MODULES, 'app'];
+const INDEX = 'index.{js,ts}';
+
+const BOUNDARY_SETTINGS = {
+  'boundaries/elements': [...LAYERS.map((type) => ({ type, pattern: `src/${type}` }))],
+  'boundaries/files-single-match': true,
+  // WHY: the pure file rule (ADR 0018). Inside a module, every file but the index, the storage
+  // adapter and the .tsx components is pure logic or data. The first matching category wins.
+  'boundaries/files': [
+    { category: 'index', pattern: `src/*/${INDEX}` },
+    { category: 'storage', pattern: 'src/history/storage.{js,ts}' },
+    { category: 'pure', pattern: `src/{${MODULES.join(',')}}/**/*.{js,ts}` },
+  ],
+};
+
+const moduleIndexes = (types) => ({ element: { types, fileInternalPath: INDEX } });
+
+const BOUNDARY_POLICIES = [
+  { allow: { to: { module: { origin: ['external', 'core'] } } } },
+  ...LAYERS.map((type, i) => ({
+    from: { element: { type } },
+    allow: [{ to: { element: { type } } }, { to: moduleIndexes(LAYERS.slice(0, i)) }],
+  })),
+  {
+    from: { file: { categories: 'pure' } },
+    disallow: [
+      { to: { module: { source: ['react', 'react-dom'] } } },
+      { to: { file: { categories: 'storage' } } },
+    ],
+    message: 'A pure file never imports React or the storage adapter (ADR 0018).',
+  },
+];
+
 export default [
   {
     ignores: [
@@ -131,6 +176,23 @@ export default [
   {
     files: ['src/**/*.{js,ts,tsx}'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['src/**/*.{js,ts,tsx}'],
+    plugins: { boundaries },
+    settings: BOUNDARY_SETTINGS,
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          checkAllOrigins: true,
+          checkInternals: true,
+          checkUnknownLocals: true,
+          policies: BOUNDARY_POLICIES,
+        },
+      ],
+    },
   },
   ...tseslint.configs.strictTypeChecked.map((config) => ({ ...config, files: TS_FILES })),
   {
@@ -173,7 +235,7 @@ export default [
     rules: COMPONENT_TEST_RULES,
   },
   {
-    // WHY: pure data files are exempt from the size warning (rearchitecture spec, Code conventions).
+    // WHY: pure data files are exempt from the size warning: their length is content, not logic.
     files: ['src/exercises/catalog.js', 'src/exercises/videos.js'],
     rules: { 'max-lines': 'off' },
   },
