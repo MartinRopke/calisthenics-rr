@@ -25,6 +25,14 @@ describe('workout structure', () => {
     assert.equal(st[st.length - 1].slot, 'core_ex');
   });
 
+  it('names the group of each step after its pair or the core', () => {
+    const s = defaultState();
+    s.settings.hasBar = true;
+    s.settings.hasDip = true;
+    const groups = [...new Set(buildSteps(s).map((x) => x.group))];
+    assert.deepEqual(groups, ['p1', 'p2', 'p3', 'core']);
+  });
+
   it('rests 90 s after strength and 60 s after core', () => {
     const s = defaultState();
     assert.equal(restSeconds(s, 'row'), 90);
@@ -47,6 +55,7 @@ describe('warm-up', () => {
     const items = warmupItems(s);
     assert.equal(items[0].name, 'Wall slides');
     assert.equal(items[0].base, 'shoulder');
+    assert.equal(items[0].fromGuide, false);
     assert.equal(items.length, 4);
     s.settings.warmAlt = {};
     assert.equal(warmupItems(s)[0].id, 'shoulder');
@@ -75,5 +84,25 @@ describe('warm-up', () => {
     assert.equal(items.length, 8);
     assert.ok(names.includes('Split squat') && names.includes('Banded nordic curl negative'));
     assert.ok(items.every((x) => x.how && x.how.length && x.n && x.unit));
+  });
+
+  it('keeps the name of an extra that is not a previous level', () => {
+    const s = defaultState();
+    s.settings.hasBar = true;
+    s.settings.hasDip = true;
+    s.levels.pullup.idx = 2;
+    s.levels.dip.idx = 1;
+    const names = warmupItems(s).map((x) => x.name);
+    assert.deepEqual(names.slice(4), ['Arch hangs', 'Support hold']);
+  });
+
+  it('describes a previous level extra as the level before today', () => {
+    const s = defaultState();
+    s.levels.squat.idx = 3;
+    const extra = warmupItems(s).at(-1);
+    assert.deepEqual(extra.how, [
+      "This is the level before today's",
+      'Do it with clean technique, without rushing',
+    ]);
   });
 });
