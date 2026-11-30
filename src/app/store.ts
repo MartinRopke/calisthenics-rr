@@ -41,7 +41,7 @@ export interface AppState {
   readonly workout: Workout | null;
   readonly summary: Summary | null;
   // WHY: the time of the last workout event, which the timers on the workout screen count from.
-  readonly clock: number;
+  readonly lastEventAt: number;
   // WHY: counts the workout changes that move its screen, so a timer tick that moves nothing is not
   // saved as a draft again.
   readonly workoutView: number;
@@ -94,7 +94,7 @@ export const initialState = (data: History): AppState => ({
   sheet: null,
   workout: null,
   summary: null,
-  clock: 0,
+  lastEventAt: 0,
   workoutView: 0,
   toast: null,
 });
@@ -125,7 +125,7 @@ const workoutStep = (
   const next: AppState = {
     ...state,
     workout: advanced.workout,
-    clock: now,
+    lastEventAt: now,
     workoutView: redraw ? state.workoutView + 1 : state.workoutView,
     ...(finished && {
       data: rules.applyFinish(state.data, finished),
@@ -172,7 +172,7 @@ const reduceState = (
         ...state,
         workout: action.workout,
         summary: null,
-        clock: action.now,
+        lastEventAt: action.now,
         workoutView: state.workoutView + 1,
       };
     case 'workoutClosed':

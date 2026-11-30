@@ -52,9 +52,9 @@ const Screens = ({ shells }: { readonly shells: Shells }) => {
 // WHY: the workout belongs to workout/, which cannot read the app store, so this hands it the
 // workout, its summary and the time of its last event.
 const WorkoutOverlay = ({ shell }: { readonly shell: WorkoutShell }) => {
-  const { workout, summary, clock } = useAppState();
+  const { workout, summary, lastEventAt } = useAppState();
   return workout ? (
-    <WorkoutScreen workout={workout} summary={summary} now={clock} shell={shell} />
+    <WorkoutScreen workout={workout} summary={summary} now={lastEventAt} shell={shell} />
   ) : null;
 };
 

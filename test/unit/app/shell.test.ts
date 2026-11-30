@@ -81,7 +81,7 @@ describe('the workout in progress', () => {
     begun(s);
     s.clock.now = T0 + 1_000;
     s.shell.tick();
-    assert.equal(state(s).clock, T0 + 1_000);
+    assert.equal(state(s).lastEventAt, T0 + 1_000);
   });
 
   it('does not keep the draft again on a tick that moves nothing', () => {
@@ -117,13 +117,13 @@ describe('the workout in progress', () => {
     s.shell.workout.send({ type: 'pause' });
     s.clock.now = T0 + 5_000;
     s.shell.tick();
-    assert.equal(state(s).clock, T0);
+    assert.equal(state(s).lastEventAt, T0);
   });
 
   it('does nothing on a tick with no workout', () => {
     const s = setup();
     s.shell.tick();
-    assert.equal(state(s).clock, 0);
+    assert.equal(state(s).lastEventAt, 0);
   });
 
   it('opens how to do the exercise over the workout', () => {

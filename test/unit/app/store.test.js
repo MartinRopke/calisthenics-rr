@@ -161,11 +161,11 @@ describe('the workout in progress', () => {
   });
 
   it('keeps the time the workout started as the time it shows', () => {
-    assert.equal(withWorkout().clock, T0);
+    assert.equal(withWorkout().lastEventAt, T0);
   });
 
   it('keeps the time of the last workout event as the time it shows', () => {
-    assert.equal(next(withWorkout(), tick(T0 + 5_000)).clock, T0 + 5_000);
+    assert.equal(next(withWorkout(), tick(T0 + 5_000)).lastEventAt, T0 + 5_000);
   });
 
   it('clears the summary of the last workout on a new start', () => {
