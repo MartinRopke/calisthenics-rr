@@ -14,11 +14,18 @@ export type Settings = {
   restCore: number;
   warmAlt?: Record<string, string>;
 };
+// WHY: stored parts the app cannot read, kept exactly as stored so the next save writes them back:
+// whole sessions, and entries by the id of the session that holds them.
+export type Unreadable = {
+  sessions: unknown[];
+  entries: Record<string, Record<string, unknown>>;
+};
 export type State = {
   v: number;
   settings: Settings;
   levels: Record<Slot, StoredLevel>;
   sessions: StoredSession[];
+  unreadable?: Unreadable;
   schemaVersion?: number;
 };
 type StoredEntry = NonNullable<StoredSession['entries']>[string];

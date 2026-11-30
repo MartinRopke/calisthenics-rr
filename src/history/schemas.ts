@@ -6,49 +6,70 @@ import type { Workout } from '../workout/index.ts';
 
 const kind = z.enum(['reps', 'hold']);
 
-const StoredEntrySchema = z.looseObject({
+const isPlainObject = (x: unknown): x is Readonly<Record<string, unknown>> =>
+  x !== null && typeof x === 'object' && !Array.isArray(x);
+
+// WHY: older history saved some numbers as text ("8"). Reading them as numbers keeps their value.
+const numeric = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v),
+  z.number()
+);
+
+// WHY: in settings and levels the smallest part is one field, so a field that fails leaves the
+// current value and the good fields beside it still count.
+const fieldByField = <S extends z.ZodObject>(schema: S) =>
+  z.preprocess((raw) => {
+    if (!isPlainObject(raw)) return raw;
+    const shape: Readonly<Record<string, z.core.$ZodType>> = schema.shape;
+    return Object.fromEntries(
+      Object.entries(raw).filter(([k, v]) => {
+        const field = shape[k];
+        return !field || z.safeParse(field, v).success;
+      })
+    );
+  }, schema);
+
+export const StoredEntrySchema = z.looseObject({
   levelId: z.string().exactOptional(),
   name: z.string().exactOptional(),
   kind: kind.exactOptional(),
   perSide: z.boolean().exactOptional(),
-  sets: z.array(z.number().nullable()).exactOptional(),
-  targets: z.array(z.number()).exactOptional(),
+  sets: z.array(numeric.nullable()).exactOptional(),
+  targets: z.array(numeric).exactOptional(),
   promotedTo: z.string().exactOptional(),
 });
 
-type StoredEntry = z.infer<typeof StoredEntrySchema>;
-
-// WHY: a broken entry drops only itself, so the rest of the workout stays in the history.
-const validEntries = (raw: Readonly<Record<string, unknown>>): Record<string, StoredEntry> => {
-  const out: Record<string, StoredEntry> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    const entry = StoredEntrySchema.safeParse(v);
-    if (entry.success) out[k] = entry.data;
-  }
-  return out;
-};
+// WHY: an id saved as a number is the same id, so it reads as text.
+const sessionId = z.preprocess(
+  (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : v),
+  z.string().min(1)
+);
 
 export const StoredSessionSchema = z.looseObject({
-  id: z.string().min(1),
+  id: sessionId,
   date: z.string(),
-  durationSec: z.number().exactOptional(),
-  warmup: z.number().exactOptional(),
-  entries: z.record(z.string(), z.unknown()).transform(validEntries).exactOptional(),
+  durationSec: numeric.exactOptional(),
+  warmup: numeric.exactOptional(),
+  entries: z.record(z.string(), StoredEntrySchema).exactOptional(),
 });
 export type StoredSession = z.infer<typeof StoredSessionSchema>;
 
-export const SettingsPatchSchema = z.looseObject({
-  hasBar: z.boolean().exactOptional(),
-  hasDip: z.boolean().exactOptional(),
-  restMain: z.number().exactOptional(),
-  restCore: z.number().exactOptional(),
-  warmAlt: z.record(z.string(), z.string()).exactOptional(),
-});
+export const SettingsPatchSchema = fieldByField(
+  z.looseObject({
+    hasBar: z.boolean().exactOptional(),
+    hasDip: z.boolean().exactOptional(),
+    restMain: numeric.exactOptional(),
+    restCore: numeric.exactOptional(),
+    warmAlt: z.record(z.string(), z.string()).exactOptional(),
+  })
+);
 
-export const LevelPatchSchema = z.looseObject({
-  path: z.string().exactOptional(),
-  idx: z.number().exactOptional(),
-});
+export const LevelPatchSchema = fieldByField(
+  z.looseObject({
+    path: z.string().exactOptional(),
+    idx: numeric.exactOptional(),
+  })
+);
 
 export const BackupSchema = z.looseObject({
   settings: z.unknown().optional(),

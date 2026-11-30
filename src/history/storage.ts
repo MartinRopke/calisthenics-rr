@@ -9,11 +9,12 @@ import {
   DraftSchema,
   LevelPatchSchema,
   SettingsPatchSchema,
+  StoredEntrySchema,
   StoredSessionSchema,
 } from './schemas.ts';
 import type { StoredSession } from './schemas.ts';
 import { sortSessions } from './sessions.ts';
-import type { State } from './sessions.ts';
+import type { State, Unreadable } from './sessions.ts';
 
 export const SCHEMA_VERSION = 1;
 export const LS_KEY = 'treinoRR.v1';
@@ -45,9 +46,16 @@ export const migrate = (obj: unknown): Stored | null => {
     : { ...obj, schemaVersion: SCHEMA_VERSION };
 };
 
-// WHY: `sessions` stays an array because server/main.ts checks it.
+// WHY: `sessions` stays an array because server/main.ts checks it. The unreadable parts go back where
+// they were stored, so a load followed by a save loses nothing.
 export const serializeState = (state: Readonly<State>): string => {
-  return JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION });
+  const { unreadable, ...rest } = state;
+  const sessions: unknown[] = rest.sessions.map((x) => {
+    const bad = unreadable?.entries[x.id];
+    return bad ? { ...x, entries: { ...bad, ...x.entries } } : x;
+  });
+  sessions.push(...(unreadable?.sessions ?? []));
+  return JSON.stringify({ ...rest, sessions, schemaVersion: SCHEMA_VERSION });
 };
 
 export const parseState = (raw: string | null): Stored | null => {
@@ -77,8 +85,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
   });
 };
 
-// WHY: a stored part that fails its schema is dropped and the current value stays, the way a session
-// without an id was always dropped.
+// WHY: a stored part that fails its schema is dropped and the current value stays, one field at a
+// time, the way a session without an id was always dropped.
 const knownLevels = (levels: State['levels'], from: unknown): State['levels'] => {
   const out = { ...levels };
   if (!isPlainObject(from)) return out;
@@ -89,27 +97,56 @@ const knownLevels = (levels: State['levels'], from: unknown): State['levels'] =>
   return out;
 };
 const knownSettings = (settings: State['settings'], from: unknown): State['settings'] => {
-  const patch = SettingsPatchSchema.safeParse(from ?? {});
+  const patch = SettingsPatchSchema.safeParse(from);
   return patch.success ? { ...settings, ...patch.data } : { ...settings };
 };
-const validSessions = (from: unknown): StoredSession[] => {
-  if (!Array.isArray(from)) return [];
-  const out: StoredSession[] = [];
-  for (const x of from) {
-    const s = StoredSessionSchema.safeParse(x);
-    if (s.success) out.push(s.data);
+
+type Read = { sessions: StoredSession[]; unreadable: Unreadable };
+
+// WHY: only a session without an id is dropped, as it always was. A session or entry the app cannot
+// read is kept as stored in `unreadable`, and an unreadable entry leaves the rest of its session shown.
+const readSession = (x: unknown, into: Read) => {
+  if (!isPlainObject(x) || !x.id) return;
+  const good: Record<string, unknown> = {};
+  const bad: Record<string, unknown> = {};
+  if (isPlainObject(x.entries))
+    for (const [k, v] of Object.entries(x.entries)) {
+      if (StoredEntrySchema.safeParse(v).success) good[k] = v;
+      else bad[k] = v;
+    }
+  const s = StoredSessionSchema.safeParse(isPlainObject(x.entries) ? { ...x, entries: good } : x);
+  if (!s.success) {
+    into.unreadable.sessions.push(x);
+    return;
   }
-  return out;
+  into.sessions.push(s.data);
+  if (Object.keys(bad).length > 0)
+    into.unreadable.entries[s.data.id] = { ...into.unreadable.entries[s.data.id], ...bad };
 };
+const readSessions = (from: unknown): Read => {
+  const into: Read = { sessions: [], unreadable: { sessions: [], entries: {} } };
+  if (Array.isArray(from)) for (const x of from) readSession(x, into);
+  return into;
+};
+const withUnreadable = (state: State, unreadable: Unreadable): State => {
+  const empty = unreadable.sessions.length === 0 && Object.keys(unreadable.entries).length === 0;
+  if (empty) return state;
+  return { ...state, unreadable };
+};
+const idOf = (x: unknown): unknown => (isPlainObject(x) ? x.id : undefined);
 
 const withDefaults = (loaded: Stored | null, defaults: Readonly<State>): State => {
   const base = loaded ?? {};
-  return {
-    ...defaults,
-    settings: knownSettings(defaults.settings, base.settings),
-    levels: knownLevels(defaults.levels, base.levels),
-    sessions: validSessions(base.sessions),
-  };
+  const read = readSessions(base.sessions);
+  return withUnreadable(
+    {
+      ...defaults,
+      settings: knownSettings(defaults.settings, base.settings),
+      levels: knownLevels(defaults.levels, base.levels),
+      sessions: read.sessions,
+    },
+    read.unreadable
+  );
 };
 
 // WHY: throws on a backup without levels or sessions, so the caller can tell the person it is invalid.
@@ -117,14 +154,30 @@ export const mergeBackup = (state: Readonly<State>, raw: unknown): State => {
   const backup = BackupSchema.parse(raw);
   const settings = knownSettings(state.settings, backup.settings);
   const levels = knownLevels(state.levels, backup.levels);
-  const seen = new Set(state.sessions.map((x) => x.id));
+  const seen = new Set<unknown>(state.sessions.map((x) => x.id));
+  for (const x of state.unreadable?.sessions ?? []) seen.add(idOf(x));
+  const read = readSessions(backup.sessions);
   const sessions = state.sessions.slice();
-  for (const x of validSessions(backup.sessions))
+  const unreadable: Unreadable = {
+    sessions: [...(state.unreadable?.sessions ?? [])],
+    entries: { ...state.unreadable?.entries },
+  };
+  for (const x of read.sessions)
     if (!seen.has(x.id)) {
       sessions.push(x);
       seen.add(x.id);
+      const bad = read.unreadable.entries[x.id];
+      if (bad) unreadable.entries[x.id] = bad;
     }
-  return { ...state, settings, levels, sessions: sortSessions(sessions) };
+  for (const x of read.unreadable.sessions)
+    if (!seen.has(idOf(x))) {
+      unreadable.sessions.push(x);
+      seen.add(idOf(x));
+    }
+  return withUnreadable(
+    { ...state, settings, levels, sessions: sortSessions(sessions) },
+    unreadable
+  );
 };
 
 const parseDraft = (raw: string | null, now: number): Workout | null => {
