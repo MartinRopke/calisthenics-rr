@@ -10,14 +10,9 @@ const fresh = () => initialState(defaultState());
 const next = (s, action) => reduce(s, action, rules).state;
 const withWorkout = (s = fresh()) =>
   next(s, { type: 'workoutStarted', workout: start(s.data, T0) });
-const event = (type, extra = {}) => ({
-  type: 'workoutEvent',
-  event: { type, ...extra },
-  now: T0,
-  quiet: false,
-});
+const event = (type) => ({ type: 'workoutEvent', event: { type }, now: T0, quiet: false });
 const tick = (now) => ({ type: 'workoutEvent', event: { type: 'tick' }, now, quiet: true });
-const sessionsOf = (...ids) => ({ ...defaultState(), sessions: ids.map((id) => ({ id })) });
+const loggedOneSet = () => next(next(withWorkout(), event('begin')), event('hit'));
 
 describe('the app store', () => {
   it('starts on the Today tab with no workout and no sheet', () => {
@@ -27,14 +22,6 @@ describe('the app store', () => {
 
   it('opens Progress on the overview', () => {
     assert.equal(fresh().progTab, 'overview');
-  });
-
-  it('returns no sounds for an action outside the workout', () => {
-    const store = createAppStore(rules, fresh());
-    assert.deepEqual(store.dispatch({ type: 'tab', tab: 'progress' }), {
-      sounds: [],
-      finished: null,
-    });
   });
 
   it('hands the new state to every listener after a change', () => {
@@ -49,11 +36,7 @@ describe('the app store', () => {
     const store = createAppStore(rules, fresh());
     let calls = 0;
     store.subscribe(() => calls++);
-    store.dispatch({
-      type: 'setPath',
-      slot: 'squat',
-      path: store.getState().data.levels.squat.path,
-    });
+    store.dispatch({ type: 'workoutEvent', event: { type: 'begin' }, now: T0, quiet: false });
     assert.equal(calls, 0);
   });
 
@@ -70,9 +53,17 @@ describe('the app store', () => {
     const store = createAppStore(rules, withWorkout());
     assert.deepEqual(store.dispatch(event('warmNext')).sounds, ['chime']);
   });
+
+  it('returns no sounds for an action outside the workout', () => {
+    const store = createAppStore(rules, fresh());
+    assert.deepEqual(store.dispatch({ type: 'tab', tab: 'progress' }), {
+      sounds: [],
+      finished: null,
+    });
+  });
 });
 
-describe('navigation and the sheet', () => {
+describe('navigation, the sheet and the history', () => {
   it('switches the Progress view', () => {
     assert.equal(next(fresh(), { type: 'progTab', progTab: 'history' }).progTab, 'history');
   });
@@ -81,10 +72,14 @@ describe('navigation and the sheet', () => {
     assert.equal(next(fresh(), { type: 'pickDay', dayIdx: 2 }).dayIdx, 2);
   });
 
-  it('opens and closes a sheet', () => {
+  it('opens a sheet', () => {
     const sheet = { kind: 'warm', id: 'arm-circles' };
-    const open = next(fresh(), { type: 'sheet', sheet });
-    assert.deepEqual([open.sheet, next(open, { type: 'sheet', sheet: null }).sheet], [sheet, null]);
+    assert.deepEqual(next(fresh(), { type: 'sheet', sheet }).sheet, sheet);
+  });
+
+  it('closes the sheet', () => {
+    const open = next(fresh(), { type: 'sheet', sheet: { kind: 'warm', id: 'arm-circles' } });
+    assert.equal(next(open, { type: 'sheet', sheet: null }).sheet, null);
   });
 
   it('leaves the previous state untouched', () => {
@@ -92,107 +87,25 @@ describe('navigation and the sheet', () => {
     next(s, { type: 'tab', tab: 'settings' });
     assert.equal(s.tab, 'today');
   });
-});
 
-describe('changes to the history', () => {
-  it('replaces the history with loaded data', () => {
-    const data = sessionsOf('a');
-    assert.equal(next(fresh(), { type: 'data', data }).data, data);
-  });
-
-  it('moves an exercise to another level and keeps its path', () => {
-    const s = next(fresh(), { type: 'setLevel', slot: 'squat', idx: 4 });
-    assert.deepEqual(s.data.levels.squat, { ...fresh().data.levels.squat, idx: 4 });
-  });
-
-  it('ignores a level change for an unknown exercise', () => {
-    const s = fresh();
-    assert.equal(next(s, { type: 'setLevel', slot: 'nope', idx: 1 }), s);
-  });
-
-  it('starts a new path at its first level', () => {
-    const s = next(fresh(), { type: 'setPath', slot: 'antiExt', path: 'rings' });
-    assert.deepEqual(s.data.levels.antiExt, { path: 'rings', idx: 0 });
-  });
-
-  it('turns the dip on and off', () => {
-    const on = next(fresh(), { type: 'toggle', key: 'hasDip' });
-    assert.deepEqual(
-      [on.data.settings.hasDip, next(on, { type: 'toggle', key: 'hasDip' }).data.settings.hasDip],
-      [true, false]
-    );
-  });
-
-  it('changes a rest time in steps of 15 seconds', () => {
-    const s = next(fresh(), { type: 'adjustRest', key: 'restMain', d: -1 });
-    assert.equal(s.data.settings.restMain, 75);
-  });
-
-  it('keeps a rest time at 30 seconds or more', () => {
-    const s = next(fresh(), { type: 'adjustRest', key: 'restCore', d: -3 });
-    assert.equal(s.data.settings.restCore, 30);
-  });
-
-  it('keeps a rest time at 300 seconds or less', () => {
-    const s = next(fresh(), { type: 'adjustRest', key: 'restMain', d: 20 });
-    assert.equal(s.data.settings.restMain, 300);
-  });
-
-  it('records a warm-up swap', () => {
-    const s = next(fresh(), { type: 'warmSwap', base: 'band', alt: 'towel' });
-    assert.deepEqual(s.data.settings.warmAlt, { band: 'towel' });
-  });
-
-  it('drops a warm-up swap when the original is picked again', () => {
-    const swapped = next(fresh(), { type: 'warmSwap', base: 'band', alt: 'towel' });
-    const s = next(swapped, { type: 'warmSwap', base: 'band', alt: '' });
-    assert.deepEqual(s.data.settings.warmAlt, {});
-  });
-
-  it('keeps the swaps of other warm-up items', () => {
-    const one = next(fresh(), { type: 'warmSwap', base: 'band', alt: 'towel' });
-    const s = next(one, { type: 'warmSwap', base: 'other', alt: 'wall' });
-    assert.deepEqual(s.data.settings.warmAlt, { band: 'towel', other: 'wall' });
-  });
-
-  it('deletes one workout from the history', () => {
-    const s = next(fresh(), { type: 'data', data: sessionsOf('a', 'b') });
-    assert.deepEqual(next(s, { type: 'deleteSession', id: 'a' }).data.sessions, [{ id: 'b' }]);
-  });
-
-  it('starts over with fresh data but keeps the equipment switches', () => {
-    let s = next(fresh(), { type: 'toggle', key: 'hasBar' });
-    s = next(s, { type: 'adjustRest', key: 'restMain', d: 2 });
-    s = next(s, { type: 'reset', fresh: defaultState() });
-    assert.deepEqual(s.data.settings, { ...defaultState().settings, hasBar: true });
+  it('takes the changed history', () => {
+    const data = { ...defaultState(), sessions: [{ id: 'a' }] };
+    assert.equal(next(fresh(), { type: 'historyChanged', data }).data, data);
   });
 });
 
 describe('the workout in progress', () => {
-  it('starts a workout and clears the last summary', () => {
-    const s = withWorkout();
-    assert.deepEqual([s.workout.phase, s.summary], ['warmup', null]);
+  it('starts a workout', () => {
+    assert.equal(withWorkout().workout.phase, 'warmup');
+  });
+
+  it('clears the summary of the last workout on a new start', () => {
+    const done = next(loggedOneSet(), event('finish'));
+    assert.equal(withWorkout(done).summary, null);
   });
 
   it('moves the workout with advance', () => {
-    const s = next(withWorkout(), event('begin'));
-    assert.equal(s.workout.phase, 'set');
-  });
-
-  it('redraws the workout on a tap', () => {
-    const s = withWorkout();
-    assert.equal(next(s, event('warmTimer')).workoutView, s.workoutView + 1);
-  });
-
-  it('does not redraw on a tick that moves nothing', () => {
-    const s = next(withWorkout(), event('begin'));
-    assert.equal(next(s, tick(T0 + 1000)).workoutView, s.workoutView);
-  });
-
-  it('redraws on a tick that ends the rest', () => {
-    let s = next(withWorkout(), event('begin'));
-    s = next(s, event('hit'));
-    assert.equal(next(s, tick(T0 + 10 * 60 * 1000)).workoutView, s.workoutView + 1);
+    assert.equal(next(withWorkout(), event('begin')).workout.phase, 'set');
   });
 
   it('ignores a workout event when no workout is open', () => {
@@ -201,16 +114,11 @@ describe('the workout in progress', () => {
   });
 
   it('saves a finished workout into the history', () => {
-    let s = next(withWorkout(), event('begin'));
-    s = next(s, event('hit'));
-    s = next(s, event('finish'));
-    assert.equal(s.data.sessions.length, 1);
+    assert.equal(next(loggedOneSet(), event('finish')).data.sessions.length, 1);
   });
 
   it('keeps the summary of a finished workout', () => {
-    let s = next(withWorkout(), event('begin'));
-    s = next(s, event('hit'));
-    const step = reduce(s, event('finish'), rules);
+    const step = reduce(loggedOneSet(), event('finish'), rules);
     assert.deepEqual(step.state.summary, {
       entries: step.finished.session.entries,
       promotions: [],
@@ -219,29 +127,51 @@ describe('the workout in progress', () => {
   });
 
   it('keeps an empty summary when a workout ends with no sets', () => {
-    const s = next(withWorkout(), event('finish'));
-    assert.deepEqual(s.summary.entries, {});
-  });
-
-  it('redraws when the workout finishes', () => {
-    const s = withWorkout();
-    assert.equal(next(s, { ...event('finish'), quiet: true }).workoutView, s.workoutView + 1);
+    assert.deepEqual(next(withWorkout(), event('finish')).summary.entries, {});
   });
 
   it('closes the workout', () => {
     const s = next(next(withWorkout(), event('finish')), { type: 'workoutClosed' });
-    assert.deepEqual([s.workout, s.summary], [null, null]);
+    assert.equal(s.workout, null);
+  });
+
+  it('drops the summary when the workout closes', () => {
+    const s = next(next(loggedOneSet(), event('finish')), { type: 'workoutClosed' });
+    assert.equal(s.summary, null);
   });
 });
 
 describe('when the workout screen redraws', () => {
+  const redraws = (s, action, r = rules) => reduce(s, action, r).state.workoutView - s.workoutView;
   const base = { phase: 'set', i: 1, side: 0, warmI: 4, warmEnd: 0, holdStart: 0, pausedAt: 0 };
   // WHY: a stand-in advance that turns the workout into the given one, to isolate each field.
   const into = (after) => ({ advance: () => ({ workout: after, sounds: [] }), applyFinish });
-  const quietStep = (after) => {
-    const s = { ...fresh(), workout: base };
-    return reduce(s, tick(T0), into(after)).state.workoutView - s.workoutView;
-  };
+  const quietStep = (after, from = base) =>
+    redraws({ ...fresh(), workout: from }, tick(T0), into(after));
+
+  it('redraws when a workout starts', () => {
+    assert.equal(redraws(fresh(), { type: 'workoutStarted', workout: base }), 1);
+  });
+
+  it('redraws when the workout closes', () => {
+    assert.equal(redraws(withWorkout(), { type: 'workoutClosed' }), 1);
+  });
+
+  it('redraws on a tap', () => {
+    assert.equal(redraws(withWorkout(), event('warmTimer')), 1);
+  });
+
+  it('redraws when the workout finishes', () => {
+    assert.equal(redraws(withWorkout(), { ...event('finish'), quiet: true }), 1);
+  });
+
+  it('does not redraw on a tick that moves nothing', () => {
+    assert.equal(redraws(next(withWorkout(), event('begin')), tick(T0 + 1000)), 0);
+  });
+
+  it('redraws on a tick that ends the rest', () => {
+    assert.equal(redraws(loggedOneSet(), tick(T0 + 10 * 60 * 1000)), 1);
+  });
 
   it('redraws on a tick that moves to the other side', () => {
     assert.equal(quietStep({ ...base, side: 1 }), 1);
@@ -264,14 +194,6 @@ describe('when the workout screen redraws', () => {
   });
 
   it('does not redraw when only a running timer moves its end', () => {
-    const s = { ...fresh(), workout: { ...base, warmEnd: T0 } };
-    const after = reduce(s, tick(T0), into({ ...base, warmEnd: T0 + 20000 })).state;
-    assert.equal(after.workoutView, s.workoutView);
-  });
-
-  it('counts a started and a closed workout as redraws', () => {
-    const started = withWorkout();
-    const closed = next(started, { type: 'workoutClosed' });
-    assert.deepEqual([started.workoutView, closed.workoutView], [1, 2]);
+    assert.equal(quietStep({ ...base, warmEnd: T0 + 20000 }, { ...base, warmEnd: T0 }), 0);
   });
 });

@@ -1,27 +1,10 @@
-export type Tab = 'today' | 'progress' | 'settings';
-export type ProgTab = 'overview' | 'history';
+type Tab = 'today' | 'progress' | 'settings';
+type ProgTab = 'overview' | 'history';
 
-export interface Settings {
-  readonly hasBar: boolean;
-  readonly hasDip: boolean;
-  readonly restMain: number;
-  readonly restCore: number;
-  readonly warmAlt?: Readonly<Record<string, string>>;
-}
-export interface LevelChoice {
-  readonly path: string;
-  readonly idx: number;
-}
-export interface Session {
-  readonly id: string;
-}
-export interface History {
-  readonly settings: Settings;
-  readonly levels: Readonly<Record<string, LevelChoice>>;
-  readonly sessions: readonly Session[];
-}
+// WHY: the store only carries the history. Every change to it is a rule of history/.
+export type History = Readonly<Record<string, unknown>>;
 
-export interface Workout {
+interface Workout {
   readonly phase: string;
   readonly i: number;
   readonly side?: number;
@@ -30,27 +13,25 @@ export interface Workout {
   readonly holdStart?: number;
   readonly pausedAt?: number;
 }
-export interface WorkoutEvent {
+interface WorkoutEvent {
   readonly type: string;
 }
-export interface Finished {
-  readonly session?: { readonly entries: Readonly<Record<string, unknown>> } | null;
-  readonly promotions: readonly unknown[];
-  readonly durationSec: number;
-}
-export interface Summary {
+interface Summary {
   readonly entries: Readonly<Record<string, unknown>>;
   readonly promotions: readonly unknown[];
   readonly durationSec: number;
 }
+interface Finished extends Omit<Summary, 'entries'> {
+  readonly session?: Pick<Summary, 'entries'> | null;
+}
 
-export interface ConfirmButton {
+interface ConfirmButton {
   readonly label: string;
   readonly act: string;
   readonly cls?: string;
   readonly id?: string;
 }
-export type Sheet =
+type Sheet =
   | {
       readonly kind: 'exercise';
       readonly slot: string;
@@ -78,22 +59,12 @@ export interface AppState {
   readonly workoutView: number;
 }
 
-export type SettingSwitch = 'hasBar' | 'hasDip';
-export type RestSetting = 'restMain' | 'restCore';
-
 export type Action =
-  | { readonly type: 'data'; readonly data: History }
-  | { readonly type: 'reset'; readonly fresh: History }
+  | { readonly type: 'historyChanged'; readonly data: History }
   | { readonly type: 'tab'; readonly tab: Tab }
   | { readonly type: 'progTab'; readonly progTab: ProgTab }
   | { readonly type: 'pickDay'; readonly dayIdx: number }
   | { readonly type: 'sheet'; readonly sheet: Sheet | null }
-  | { readonly type: 'setLevel'; readonly slot: string; readonly idx: number }
-  | { readonly type: 'setPath'; readonly slot: string; readonly path: string }
-  | { readonly type: 'toggle'; readonly key: SettingSwitch }
-  | { readonly type: 'adjustRest'; readonly key: RestSetting; readonly d: number }
-  | { readonly type: 'warmSwap'; readonly base: string; readonly alt: string }
-  | { readonly type: 'deleteSession'; readonly id: string }
   | { readonly type: 'workoutStarted'; readonly workout: Workout }
   | {
       readonly type: 'workoutEvent';
@@ -103,7 +74,7 @@ export type Action =
     }
   | { readonly type: 'workoutClosed' };
 
-export interface Advanced {
+interface Advanced {
   readonly workout: Workout;
   readonly sounds: readonly string[];
   readonly finished?: Finished | undefined;
@@ -114,17 +85,13 @@ export interface Rules {
   readonly applyFinish: (data: History, finished: Finished) => History;
 }
 
-export interface Outcome {
+interface Outcome {
   readonly sounds: readonly string[];
   readonly finished: Finished | null;
 }
 export interface Step extends Outcome {
   readonly state: AppState;
 }
-
-const REST_MIN = 30;
-const REST_MAX = 300;
-const REST_STEP = 15;
 
 export const initialState = (data: History): AppState => ({
   data,
@@ -147,23 +114,6 @@ const screenKey = (w: Workout): string =>
     Boolean(w.holdStart),
     Boolean(w.pausedAt),
   ]);
-
-const withSettings = (s: AppState, settings: Settings): AppState => ({
-  ...s,
-  data: { ...s.data, settings },
-});
-
-const withLevel = (s: AppState, slot: string, level: LevelChoice): AppState => ({
-  ...s,
-  data: { ...s.data, levels: { ...s.data.levels, [slot]: level } },
-});
-
-const swapWarm = (settings: Settings, base: string, alt: string): Settings => {
-  const rest = Object.fromEntries(
-    Object.entries(settings.warmAlt ?? {}).filter(([k]) => k !== base)
-  );
-  return { ...settings, warmAlt: alt ? { ...rest, [base]: alt } : rest };
-};
 
 const workoutStep = (
   s: AppState,
@@ -195,20 +145,8 @@ const workoutStep = (
 
 const reduceState = (s: AppState, action: Exclude<Action, { type: 'workoutEvent' }>): AppState => {
   switch (action.type) {
-    case 'data':
+    case 'historyChanged':
       return { ...s, data: action.data };
-    case 'reset':
-      return {
-        ...s,
-        data: {
-          ...action.fresh,
-          settings: {
-            ...action.fresh.settings,
-            hasBar: s.data.settings.hasBar,
-            hasDip: s.data.settings.hasDip,
-          },
-        },
-      };
     case 'tab':
       return { ...s, tab: action.tab };
     case 'progTab':
@@ -217,34 +155,6 @@ const reduceState = (s: AppState, action: Exclude<Action, { type: 'workoutEvent'
       return { ...s, dayIdx: action.dayIdx };
     case 'sheet':
       return { ...s, sheet: action.sheet };
-    case 'setLevel': {
-      const cur = s.data.levels[action.slot];
-      return cur ? withLevel(s, action.slot, { ...cur, idx: action.idx }) : s;
-    }
-    case 'setPath': {
-      const cur = s.data.levels[action.slot];
-      if (cur?.path === action.path) return s;
-      return withLevel(s, action.slot, { path: action.path, idx: 0 });
-    }
-    case 'toggle':
-      return withSettings(s, {
-        ...s.data.settings,
-        [action.key]: !s.data.settings[action.key],
-      });
-    case 'adjustRest': {
-      const next = s.data.settings[action.key] + REST_STEP * action.d;
-      return withSettings(s, {
-        ...s.data.settings,
-        [action.key]: Math.max(REST_MIN, Math.min(REST_MAX, next)),
-      });
-    }
-    case 'warmSwap':
-      return withSettings(s, swapWarm(s.data.settings, action.base, action.alt));
-    case 'deleteSession':
-      return {
-        ...s,
-        data: { ...s.data, sessions: s.data.sessions.filter((x) => x.id !== action.id) },
-      };
     case 'workoutStarted':
       return { ...s, workout: action.workout, summary: null, workoutView: s.workoutView + 1 };
     case 'workoutClosed':
@@ -259,7 +169,7 @@ export const reduce = (s: AppState, action: Action, rules: Rules): Step =>
     ? workoutStep(s, rules, action.event, action.now, action.quiet)
     : { state: reduceState(s, action), sounds: [], finished: null };
 
-export type Listener = (state: AppState, prev: AppState) => void;
+type Listener = (state: AppState, prev: AppState) => void;
 
 export interface AppStore {
   readonly getState: () => AppState;

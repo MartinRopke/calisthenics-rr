@@ -2,6 +2,15 @@ export { defaultState, applyFinish, seriesFor, sessionSummaryText } from './sess
 export { weeklyCounts, weekStreak } from './weeks.js';
 export { projectWorkouts } from './projection.js';
 export {
+  pickLevel,
+  pickPath,
+  toggleSetting,
+  adjustRest,
+  swapWarmup,
+  deleteSession,
+  startOver,
+} from './changes.js';
+export {
   SCHEMA_VERSION,
   LS_KEY,
   DRAFT_KEY,

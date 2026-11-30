@@ -10,6 +10,13 @@ import {
   sessionSummaryText,
   createHistoryStore,
   mergeBackup,
+  pickLevel,
+  pickPath,
+  toggleSetting,
+  adjustRest,
+  swapWarmup,
+  deleteSession,
+  startOver,
 } from '../history/index.js';
 import {
   ICON_EQUIP,
@@ -31,7 +38,13 @@ import { createWakeLock } from './wake-lock.ts';
 
 const historyStore = createHistoryStore();
 const app = createAppStore({ advance, applyFinish }, initialState(defaultState()));
-const get = app.getState;
+const appState = app.getState;
+// WHY: every change to the history is a rule of history/, applied here and saved.
+const changeHistory = (change, ...args) => {
+  const before = appState().data;
+  app.dispatch({ type: 'historyChanged', data: change(before, ...args) });
+  if (appState().data !== before) save();
+};
 const sounds = createSounds({
   AudioContextClass: window.AudioContext || window.webkitAudioContext,
   vibrate: navigator.vibrate ? (ms) => navigator.vibrate(ms) : null,
@@ -45,14 +58,14 @@ const $ = (s) => {
 };
 
 const save = () => {
-  historyStore.save(get().data);
+  historyStore.save(appState().data);
 };
 historyStore.onStatus(() => {
-  if (get().tab === 'settings') render();
+  if (appState().tab === 'settings') render();
 });
 
 const saveDraft = () => {
-  historyStore.saveDraft(get().workout);
+  historyStore.saveDraft(appState().workout);
 };
 const clearDraft = () => {
   historyStore.clearDraft();
@@ -72,12 +85,12 @@ const toast = (msg) => {
 
 // WHY: a picked day past the end of the week's plan shows today again.
 const shownDay = () => {
-  const { data, dayIdx } = get();
+  const { data, dayIdx } = appState();
   return dayIdx > todayProjection(data, isoDate()).proj.length ? 0 : dayIdx;
 };
 let lastTab = '';
 const render = () => {
-  const { data, tab, progTab, workout } = get();
+  const { data, tab, progTab, workout } = appState();
   let v;
   if (tab === 'today') {
     v = viewToday(data, {
@@ -241,7 +254,7 @@ const closeSheet = () => {
   app.dispatch({ type: 'sheet', sheet: null });
 };
 const levelLocked = (sheetCtx) => {
-  const W = get().workout;
+  const W = appState().workout;
   return !!(
     W &&
     sheetCtx.ctx === 'workout' &&
@@ -250,17 +263,17 @@ const levelLocked = (sheetCtx) => {
   );
 };
 const renderSheet = () => {
-  const sh = get().sheet;
-  if (!sh) {
+  const sheet = appState().sheet;
+  if (!sheet) {
     $('#sheet').innerHTML = '';
-    lockPage(!!get().workout);
-  } else if (sh.kind === 'warm') renderWarm(sh.id);
-  else if (sh.kind === 'confirm') renderConfirm(sh);
-  else renderExercise(sh);
+    lockPage(!!appState().workout);
+  } else if (sheet.kind === 'warm') renderWarm(sheet.id);
+  else if (sheet.kind === 'confirm') renderConfirm(sheet);
+  else renderExercise(sheet);
 };
 const renderExercise = (sheetCtx) => {
   lockPage(true);
-  const state = get().data;
+  const state = appState().data;
   const slot = sheetCtx.slot,
     S = SLOTS[slot],
     lad = ladderOf(state, slot);
@@ -389,7 +402,7 @@ const renderExercise = (sheetCtx) => {
 
 // WHY: a future day picked on Today shows the warm-up of that day.
 const warmFor = (id) => {
-  const { data } = get(),
+  const { data } = appState(),
     d = shownDay(),
     preview = d > 0 ? todayProjection(data, isoDate()).proj[d - 1].warm : null;
   return (preview || warmupItems(data)).filter((x) => {
@@ -456,7 +469,7 @@ const prepAudio = () => {
 };
 // WHY: a quiet event (the timer tick) saves the draft only when the screen moved or a sound played.
 const send = (event, quiet = false) => {
-  const before = get().workoutView,
+  const before = appState().workoutView,
     r = app.dispatch({ type: 'workoutEvent', event, now: Date.now(), quiet });
   playSounds(r.sounds);
   if (r.finished) {
@@ -465,10 +478,10 @@ const send = (event, quiet = false) => {
     stopTick();
     return;
   }
-  if (get().workoutView !== before || r.sounds.length) saveDraft();
+  if (appState().workoutView !== before || r.sounds.length) saveDraft();
 };
 const startWorkout = () => {
-  app.dispatch({ type: 'workoutStarted', workout: start(get().data, Date.now()) });
+  app.dispatch({ type: 'workoutStarted', workout: start(appState().data, Date.now()) });
   prepAudio();
   startTick();
   saveDraft();
@@ -518,17 +531,18 @@ const lockAdj = (act, on) => {
 const pauseBtn = () => {
   return (
     '<button class="btn ghost" data-act="w-pause">' +
-    (get().workout.pausedAt ? 'Resume' : 'Pause') +
+    (appState().workout.pausedAt ? 'Resume' : 'Pause') +
     '</button>'
   );
 };
 const tick = () => {
-  const w = get().workout;
-  if (!w || w.phase === 'summary' || w.pausedAt) return;
+  const ticking = appState().workout;
+  if (!ticking || ticking.phase === 'summary' || ticking.pausedAt) return;
   // WHY: the browser may suspend the audio mid-workout, so it is woken every second and no beep is lost.
   if (sounds.state() && sounds.state() !== 'running') sounds.wake();
   send({ type: 'tick' }, true);
-  const W = get().workout;
+  // WHY: the tick may have finished the workout.
+  const W = appState().workout;
   if (!W || W.phase === 'summary') return;
   const ro = readout(W, Date.now());
   if (ro.phase === 'rest') {
@@ -550,7 +564,7 @@ const groupLabel = (step) => {
 };
 let lastKey = '';
 const renderWorkout = () => {
-  const { workout: W, summary } = get();
+  const { workout: W, summary } = appState();
   const ov = $('#overlay');
   if (!W) {
     ov.innerHTML = '';
@@ -877,9 +891,8 @@ const H = {
     );
   },
   'warm-swap': (el) => {
-    app.dispatch({ type: 'warmSwap', base: el.dataset.base, alt: el.dataset.alt });
-    save();
-    if (get().workout) send({ type: 'warmSwap', warmup: warmupItems(get().data) });
+    changeHistory(swapWarmup, el.dataset.base, el.dataset.alt);
+    if (appState().workout) send({ type: 'warmSwap', warmup: warmupItems(appState().data) });
   },
   'sheet-close': () => {
     closeSheet();
@@ -887,9 +900,8 @@ const H = {
   'pick-level': (el) => {
     const slot = el.dataset.slot,
       i = +el.dataset.i;
-    app.dispatch({ type: 'setLevel', slot, idx: i });
-    save();
-    const { workout, sheet, data } = get();
+    changeHistory(pickLevel, slot, i);
+    const { workout, sheet, data } = appState();
     if (workout && sheet && sheet.ctx === 'workout') {
       const p = prescribe(data, slot);
       send({
@@ -901,33 +913,27 @@ const H = {
     }
   },
   'set-path': (el) => {
-    const before = get().data;
-    app.dispatch({ type: 'setPath', slot: el.dataset.slot, path: el.dataset.path });
-    if (get().data !== before) save();
+    changeHistory(pickPath, el.dataset.slot, el.dataset.path);
   },
   'toggle-dip': () => {
-    app.dispatch({ type: 'toggle', key: 'hasDip' });
-    save();
+    changeHistory(toggleSetting, 'hasDip');
     toast(
-      get().data.settings.hasDip ? 'Dip added to your workout' : 'Dip left out of your workout'
+      appState().data.settings.hasDip ? 'Dip added to your workout' : 'Dip left out of your workout'
     );
   },
   'toggle-bar': () => {
-    app.dispatch({ type: 'toggle', key: 'hasBar' });
-    save();
+    changeHistory(toggleSetting, 'hasBar');
     toast(
-      get().data.settings.hasBar
+      appState().data.settings.hasBar
         ? 'Pull-up added to your workout'
         : 'Pull-up left out of your workout'
     );
   },
   'rest-main': (el) => {
-    app.dispatch({ type: 'adjustRest', key: 'restMain', d: +el.dataset.d });
-    save();
+    changeHistory(adjustRest, 'restMain', +el.dataset.d);
   },
   'rest-core': (el) => {
-    app.dispatch({ type: 'adjustRest', key: 'restCore', d: +el.dataset.d });
-    save();
+    changeHistory(adjustRest, 'restCore', +el.dataset.d);
   },
   'copy-bk': () => {
     const ta = $('#bk');
@@ -955,16 +961,15 @@ const H = {
     try {
       const o = JSON.parse($('#bk').value);
       if (!o || !o.sessions || !o.levels) throw new Error('invalid format');
-      const before = get().data.sessions.length;
-      app.dispatch({ type: 'data', data: mergeBackup(get().data, o) });
-      save();
-      toast(countText(get().data.sessions.length - before, 'workout') + ' imported');
+      const before = appState().data.sessions.length;
+      changeHistory(mergeBackup, o);
+      toast(countText(appState().data.sessions.length - before, 'workout') + ' imported');
     } catch {
       toast('Invalid backup. Paste the full text.');
     }
   },
   'sess-del-ask': (el) => {
-    const s = get().data.sessions.filter((x) => {
+    const s = appState().data.sessions.filter((x) => {
       return x.id === el.dataset.id;
     })[0];
     const promoted =
@@ -984,8 +989,7 @@ const H = {
     );
   },
   'sess-del-do': (el) => {
-    app.dispatch({ type: 'deleteSession', id: el.dataset.id });
-    save();
+    changeHistory(deleteSession, el.dataset.id);
     closeSheet();
     toast('Workout deleted');
   },
@@ -1000,8 +1004,7 @@ const H = {
     );
   },
   'reset-do': () => {
-    app.dispatch({ type: 'reset', fresh: defaultState() });
-    save();
+    changeHistory(startOver);
     closeSheet();
     toast('Everything deleted');
   },
@@ -1015,7 +1018,7 @@ const H = {
     box.querySelector('.chart-cap').textContent = el.getAttribute('data-cap');
   },
   'w-exit': () => {
-    const W = get().workout;
+    const W = appState().workout;
     const any = Object.keys(W.logged).some((k) => {
       return W.logged[k].sets.length;
     });
@@ -1098,14 +1101,14 @@ const H = {
     send({ type: 'restSkip' });
   },
   'w-info': () => {
-    const W = get().workout;
+    const W = appState().workout;
     openSheet(W.steps[W.i].slot, 'workout');
   },
   'w-skip': () => {
-    const W = get().workout,
+    const W = appState().workout,
       slot = W.steps[W.i].slot;
     send({ type: 'skip' });
-    if (get().workout.phase !== 'summary') toast(SLOTS[slot].label + ' skipped today');
+    if (appState().workout.phase !== 'summary') toast(SLOTS[slot].label + ' skipped today');
   },
   'w-close': () => {
     closeWorkout();
@@ -1118,7 +1121,7 @@ document.addEventListener('click', (e) => {
   if (f) f(el, e);
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && get().sheet) closeSheet();
+  if (e.key === 'Escape' && appState().sheet) closeSheet();
   if (
     (e.key === 'Enter' || e.key === ' ') &&
     e.target &&
@@ -1132,10 +1135,10 @@ document.addEventListener('keydown', (e) => {
 // WHY: iOS only lets a tap bring the sound back after the screen locked, so every tap during a workout
 // checks it.
 document.addEventListener('pointerdown', () => {
-  if (get().workout) sounds.wake();
+  if (appState().workout) sounds.wake();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && get().workout) {
+  if (!document.hidden && appState().workout) {
     prepAudio();
     tick();
   }
@@ -1143,5 +1146,5 @@ document.addEventListener('visibilitychange', () => {
 
 (async () => {
   render();
-  app.dispatch({ type: 'data', data: await historyStore.load(defaultState()) });
+  app.dispatch({ type: 'historyChanged', data: await historyStore.load(defaultState()) });
 })();
