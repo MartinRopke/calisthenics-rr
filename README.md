@@ -61,7 +61,7 @@ Notes:
 
 ### Modules
 
-`src/` has one module per domain concept (ADR 0018). The table lists them in order: a module imports only the ones above it, and only through their index file (`index.ts`).
+`src/` has one module per domain concept (ADR 0018). The table lists them in order from left to right, top to bottom here: a module imports only the ones on its left, and only through their index file (`index.ts`).
 
 | Module             | Role                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -96,7 +96,7 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 ### TDD
 
-New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/progression/targets.test.js`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
+New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/progression/targets.test.ts`). The UI is covered only by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
 
 ### Decisions
 
