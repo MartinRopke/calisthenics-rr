@@ -161,16 +161,17 @@ test.describe('layout on a desktop window', () => {
     for (let i = 0; i < 3; i++)
       await page.getByRole('button', { name: 'Done', exact: true }).click();
     await settle(page);
-    const off = await page.evaluate(() =>
-      [...document.querySelectorAll('.w-hero.timer button')].map((b) => {
-        const r = document.createRange();
-        r.selectNodeContents(b);
-        const t = r.getBoundingClientRect();
-        const box = b.getBoundingClientRect();
-        return Math.abs(t.left + t.width / 2 - (box.left + box.width / 2));
-      })
-    );
-    assert.equal(off.length, 2);
+    const off = [];
+    for (const name of ['Minus 20 seconds', 'Plus 20 seconds'])
+      off.push(
+        await page.getByRole('button', { name, exact: true }).evaluate((b) => {
+          const r = document.createRange();
+          r.selectNodeContents(b);
+          const t = r.getBoundingClientRect();
+          const box = b.getBoundingClientRect();
+          return Math.abs(t.left + t.width / 2 - (box.left + box.width / 2));
+        })
+      );
     for (const o of off) assert.ok(o <= 2, `label is ${o}px off center`);
     await ctx.close();
   });
