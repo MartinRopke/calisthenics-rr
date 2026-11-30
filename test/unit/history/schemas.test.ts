@@ -34,9 +34,10 @@ describe('bad data at the boundaries', () => {
     assert.deepEqual(ids(await loadFile(file)), ['s1']);
   });
 
-  it('drops a stored session whose entry has sets that are not numbers', async () => {
-    const bad = { ...sess('s2'), entries: { squat: { levelId: 'x', sets: ['5'] } } };
-    assert.deepEqual(ids(await loadFile(rawWith(sess('s1'), bad))), ['s1']);
+  it('keeps a stored session and drops only its entry whose sets are not numbers', async () => {
+    const entries = { squat: { levelId: 'x', sets: ['5'] }, row: { levelId: 'y', sets: [5] } };
+    const got = await loadFile(rawWith({ ...sess('s1'), entries }));
+    assert.deepEqual(got.sessions[0]?.entries, { row: { levelId: 'y', sets: [5] } });
   });
 
   it('keeps a stored session with an empty set saved as null', async () => {

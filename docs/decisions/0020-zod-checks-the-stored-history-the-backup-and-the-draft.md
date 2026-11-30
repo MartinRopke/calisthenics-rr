@@ -9,7 +9,7 @@ With `workout/` and `history/` in TypeScript, the types describe the history and
 ## Decision
 
 - `src/history/schemas.ts` holds the Zod schemas (Zod is on the runtime allowlist, ADR 0016). The server keeps checking the request body by hand, with no dependencies.
-- The history is checked part by part, and a part that fails is dropped the way a session without an id always was: a session needs a text id and a date, and its entries need the types the app writes; settings or a level of the wrong type leave the default in place; a state that is not an object is ignored, so the store falls back to the other copy.
+- The history is checked part by part, and a part that fails is dropped the way a session without an id always was: a session needs a text id and a date, and an entry without the types the app writes is dropped on its own, so the rest of that workout stays; settings or a level of the wrong type leave the default in place; a state that is not an object is ignored, so the store falls back to the other copy.
 - Every object schema keeps the keys it does not name, so loading and saving again loses nothing.
 - A stored level merges over the default level of its exercise, so a level saved without a path takes the default path.
 - A set left empty by a level change during the workout is saved as `null`. The types say so (`number | null`), and the rules read it as 0, as JavaScript did, so such a session is kept.

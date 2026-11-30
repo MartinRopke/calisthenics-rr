@@ -16,12 +16,24 @@ const StoredEntrySchema = z.looseObject({
   promotedTo: z.string().exactOptional(),
 });
 
+type StoredEntry = z.infer<typeof StoredEntrySchema>;
+
+// WHY: a broken entry drops only itself, so the rest of the workout stays in the history.
+const validEntries = (raw: Readonly<Record<string, unknown>>): Record<string, StoredEntry> => {
+  const out: Record<string, StoredEntry> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const entry = StoredEntrySchema.safeParse(v);
+    if (entry.success) out[k] = entry.data;
+  }
+  return out;
+};
+
 export const StoredSessionSchema = z.looseObject({
   id: z.string().min(1),
   date: z.string(),
   durationSec: z.number().exactOptional(),
   warmup: z.number().exactOptional(),
-  entries: z.record(z.string(), StoredEntrySchema).exactOptional(),
+  entries: z.record(z.string(), z.unknown()).transform(validEntries).exactOptional(),
 });
 export type StoredSession = z.infer<typeof StoredSessionSchema>;
 
