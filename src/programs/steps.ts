@@ -31,7 +31,7 @@ export const isActive = (state: Pick<ProgramState, 'settings'>, slot: Slot): boo
   return true;
 };
 
-export const buildSteps = (state: Pick<ProgramState, 'settings'>): Step[] => {
+export const buildSteps = (state: Pick<ProgramState, 'settings'>): readonly Step[] => {
   const steps: Step[] = [];
   const group = (groupSlots: readonly Slot[], kind: string) => {
     const act = groupSlots.filter((s) => {
@@ -53,7 +53,7 @@ export const restSeconds = (state: Pick<ProgramState, 'settings'>, slot: Slot): 
   return slots[slot].core ? state.settings.restCore : state.settings.restMain;
 };
 
-export const warmupItems = (state: ProgramState): WarmupStep[] => {
+export const warmupItems = (state: ProgramState): readonly WarmupStep[] => {
   const alt = state.settings.warmAlt ?? {};
   const items: WarmupStep[] = warmup.map((w) => {
     const a = (w.alts ?? []).find((x) => {

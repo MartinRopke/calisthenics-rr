@@ -20,7 +20,7 @@ export type ProgressState<S extends Slot = Slot> = LevelsState<S> &
 export type Prescription = Readonly<{
   slot: Slot;
   level: Level;
-  targets: number[];
+  targets: readonly number[];
   first: boolean;
   last: LastEntry | null;
 }>;
@@ -46,7 +46,10 @@ const clamp = (x: number, lo: number, hi: number): number => {
 
 // WHY: what was done above or below a target never changes it (ADR 0011). Old entries saved without
 // targets fall back to what was done.
-export const targetsFor = (level: TargetRange, last: Pick<LastEntry, 'entry'> | null): number[] => {
+export const targetsFor = (
+  level: TargetRange,
+  last: Pick<LastEntry, 'entry'> | null
+): readonly number[] => {
   const n = 3,
     out: number[] = [];
   let i;

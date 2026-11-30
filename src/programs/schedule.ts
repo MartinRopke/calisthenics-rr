@@ -20,7 +20,7 @@ export const weekCalendar = (
   nWeeks: number,
   todayStr: string,
   goal: number
-): CalendarWeek[] => {
+): readonly CalendarWeek[] => {
   const trained = new Set(sessions.map((s) => s.date));
   const thisWeek: string = weekStartISO(todayStr);
   const starts: string[] = weekStarts(nWeeks, todayStr);

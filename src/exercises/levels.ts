@@ -12,6 +12,8 @@ export const ladderOf = <S extends Slot>(state: LevelsState<S>, slot: S): Levels
   const L = state.levels[slot];
   const ladder = ladders[slot];
   const path = ladder.paths[L.path] ?? ladder.paths[ladder.defaultPath];
+  // WHY: the catalog test keeps every default path among the paths, so this only fires on a broken
+  // catalog, and it says which ladder broke.
   if (!path) throw new Error('The ' + slot + ' ladder has no ' + ladder.defaultPath + ' path');
   return path.levels;
 };
