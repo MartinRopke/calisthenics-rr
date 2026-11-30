@@ -22,3 +22,5 @@ export const currentLevel = <S extends Slot>(state: LevelsState<S>, slot: S): Le
   const idx = Math.max(0, Math.min(lad.length - 1, state.levels[slot].idx));
   return lad[idx] ?? lad[0];
 };
+
+export const isSlot = (key: string): key is Slot => Object.hasOwn(ladders, key);

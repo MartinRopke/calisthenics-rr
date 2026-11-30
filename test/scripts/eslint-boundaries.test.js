@@ -56,7 +56,7 @@ describe('module order', () => {
       ['boundaries/dependencies']
     );
     assert.deepEqual(
-      await boundaryErrors(importing('../history/index.js'), 'src/workout/sample.js'),
+      await boundaryErrors(importing('../history/index.ts'), 'src/workout/sample.js'),
       ['boundaries/dependencies']
     );
   });
@@ -70,7 +70,7 @@ describe('module order', () => {
 
   test('profiles sits between history and the app', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../history/index.js'), 'src/profiles/sample.js'),
+      await boundaryErrors(importing('../history/index.ts'), 'src/profiles/sample.js'),
       []
     );
     assert.deepEqual(
@@ -86,7 +86,7 @@ describe('module order', () => {
       'progression/index.ts',
       'programs/index.ts',
       'workout/index.ts',
-      'history/index.js',
+      'history/index.ts',
     ];
     for (const index of indexes) {
       assert.deepEqual(await boundaryErrors(importing(`../${index}`), 'src/app/sample.js'), []);

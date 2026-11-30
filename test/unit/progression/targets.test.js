@@ -2,7 +2,7 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { prescribe, setResult, targetsFor } from '../../../src/progression/index.ts';
 import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.js';
+import { applyFinish, defaultState } from '../../../src/history/index.ts';
 
 const mkW = (state, sets) => {
   const logged = {};

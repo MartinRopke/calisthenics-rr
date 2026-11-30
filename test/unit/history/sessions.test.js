@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { currentLevel } from '../../../src/exercises/index.ts';
 import { prescribe } from '../../../src/progression/index.ts';
 import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.js';
+import { applyFinish, defaultState } from '../../../src/history/index.ts';
 
 const mkW = (state, sets) => {
   const logged = {};
@@ -38,7 +38,10 @@ describe('applying a finished workout', () => {
     );
     assert.equal(s3.levels.pushup.idx, s.levels.pushup.idx + 1);
     assert.equal(s.sessions.length, 0);
-    assert.deepEqual(applyFinish(s, { session: null, levels: s.levels }).sessions, []);
+    assert.deepEqual(
+      applyFinish(s, { session: null, levels: s.levels, promotions: [] }).sessions,
+      []
+    );
   });
 });
 

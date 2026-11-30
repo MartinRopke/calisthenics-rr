@@ -1,13 +1,12 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { advance, start } from '../../../src/workout/index.js';
-import { applyFinish, defaultState } from '../../../src/history/index.js';
+import { start } from '../../../src/workout/index.ts';
+import { applyFinish, defaultState } from '../../../src/history/index.ts';
 import { createAppStore, initialState, reduce } from '../../../src/app/store.ts';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
-const rules = { advance, applyFinish };
 const fresh = () => initialState(defaultState());
-const next = (s, action) => reduce(s, action, rules).state;
+const next = (s, action) => reduce(s, action).state;
 const withWorkout = (s = fresh()) =>
   next(s, { type: 'workoutStarted', workout: start(s.data, T0) });
 const event = (type) => ({ type: 'workoutEvent', event: { type }, now: T0, quiet: false });
@@ -16,7 +15,7 @@ const loggedOneSet = () => next(next(withWorkout(), event('begin')), event('hit'
 
 describe('the app store', () => {
   it('starts on the Today tab with no workout and no sheet', () => {
-    const s = createAppStore(rules, fresh()).getState();
+    const s = createAppStore(fresh()).getState();
     assert.deepEqual([s.tab, s.workout, s.sheet], ['today', null, null]);
   });
 
@@ -25,7 +24,7 @@ describe('the app store', () => {
   });
 
   it('hands the new state to every listener after a change', () => {
-    const store = createAppStore(rules, fresh());
+    const store = createAppStore(fresh());
     const seen = [];
     store.subscribe((s, prev) => seen.push([prev.tab, s.tab]));
     store.dispatch({ type: 'tab', tab: 'progress' });
@@ -33,7 +32,7 @@ describe('the app store', () => {
   });
 
   it('stays quiet when an action changes nothing', () => {
-    const store = createAppStore(rules, fresh());
+    const store = createAppStore(fresh());
     let calls = 0;
     store.subscribe(() => calls++);
     store.dispatch({ type: 'workoutEvent', event: { type: 'begin' }, now: T0, quiet: false });
@@ -64,7 +63,7 @@ describe('the app store', () => {
   });
 
   it('stops calling a listener once it unsubscribes', () => {
-    const store = createAppStore(rules, fresh());
+    const store = createAppStore(fresh());
     let calls = 0;
     const off = store.subscribe(() => calls++);
     off();
@@ -73,12 +72,12 @@ describe('the app store', () => {
   });
 
   it('returns the sounds of a workout event to the caller', () => {
-    const store = createAppStore(rules, withWorkout());
+    const store = createAppStore(withWorkout());
     assert.deepEqual(store.dispatch(event('warmNext')).sounds, ['chime']);
   });
 
   it('returns no sounds for an action outside the workout', () => {
-    const store = createAppStore(rules, fresh());
+    const store = createAppStore(fresh());
     assert.deepEqual(store.dispatch({ type: 'tab', tab: 'progress' }), {
       sounds: [],
       finished: null,
@@ -133,7 +132,7 @@ describe('the workout in progress', () => {
 
   it('ignores a workout event when no workout is open', () => {
     const s = fresh();
-    assert.deepEqual(reduce(s, event('begin'), rules), { state: s, sounds: [], finished: null });
+    assert.deepEqual(reduce(s, event('begin')), { state: s, sounds: [], finished: null });
   });
 
   it('saves a finished workout into the history', () => {
@@ -141,7 +140,7 @@ describe('the workout in progress', () => {
   });
 
   it('keeps the summary of a finished workout', () => {
-    const step = reduce(loggedOneSet(), event('finish'), rules);
+    const step = reduce(loggedOneSet(), event('finish'));
     assert.deepEqual(step.state.summary, {
       entries: step.finished.session.entries,
       promotions: [],
@@ -165,7 +164,7 @@ describe('the workout in progress', () => {
 });
 
 describe('when the workout screen redraws', () => {
-  const redraws = (s, action, r = rules) => reduce(s, action, r).state.workoutView - s.workoutView;
+  const redraws = (s, action, r) => reduce(s, action, r).state.workoutView - s.workoutView;
   const base = { phase: 'set', i: 1, side: 0, warmI: 4, warmEnd: 0, holdStart: 0, pausedAt: 0 };
   // WHY: a stand-in advance that turns the workout into the given one, to isolate each field.
   const into = (after) => ({ advance: () => ({ workout: after, sounds: [] }), applyFinish });

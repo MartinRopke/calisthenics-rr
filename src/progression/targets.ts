@@ -2,9 +2,11 @@ import { currentLevel } from '../exercises/index.ts';
 import type { Level, LevelsState, Slot } from '../exercises/index.ts';
 
 export type TargetRange = Readonly<Pick<Level, 'lo' | 'hi' | 'step'>>;
+// WHY: a set left empty by a level change during the workout is stored as null.
+type StoredSets = readonly (number | null)[];
 type StoredEntry = Readonly<{
   levelId?: string;
-  sets?: readonly number[];
+  sets?: StoredSets;
   targets?: readonly number[];
 }>;
 type StoredSession = Readonly<{
@@ -13,7 +15,7 @@ type StoredSession = Readonly<{
 }>;
 export type LastEntry = Readonly<{
   date: string;
-  entry: StoredEntry & Readonly<{ sets: readonly number[] }>;
+  entry: StoredEntry & Readonly<{ sets: StoredSets }>;
 }>;
 export type ProgressState<S extends Slot = Slot> = LevelsState<S> &
   Readonly<{ sessions: readonly StoredSession[] }>;
@@ -61,7 +63,7 @@ export const targetsFor = (
   let clean = e.sets.length >= n;
   for (const [k, done] of e.sets.slice(0, n).entries()) {
     const target = e.targets?.[k];
-    if (target !== undefined && done < target) clean = false;
+    if (target !== undefined && (done ?? 0) < target) clean = false;
   }
   for (i = 0; i < n; i++) {
     const base = e.targets?.[i] ?? e.sets[i] ?? level.lo;

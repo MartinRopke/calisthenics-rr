@@ -1,7 +1,7 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { buildSteps, isActive, restSeconds, warmupItems } from '../../../src/programs/index.ts';
-import { defaultState } from '../../../src/history/index.js';
+import { defaultState } from '../../../src/history/index.ts';
 
 describe('workout structure', () => {
   it('skips the pull-up without a bar and alternates the three sets', () => {

@@ -1,28 +1,18 @@
+import { advance } from '../workout/index.ts';
+import type { Advanced, Finished, Session, Workout, WorkoutEvent } from '../workout/index.ts';
+import { applyFinish } from '../history/index.ts';
+import type { State } from '../history/index.ts';
+
 type Tab = 'today' | 'progress' | 'settings';
 type ProgTab = 'overview' | 'history';
 
 // WHY: the store only carries the history. Every change to it is a rule of history/.
-export type History = Readonly<Record<string, unknown>>;
+export type History = Readonly<State>;
 
-interface Workout {
-  readonly phase: string;
-  readonly i: number;
-  readonly side?: number;
-  readonly warmI: number;
-  readonly warmEnd?: number;
-  readonly holdStart?: number;
-  readonly pausedAt?: number;
-}
-interface WorkoutEvent {
-  readonly type: string;
-}
 interface Summary {
-  readonly entries: Readonly<Record<string, unknown>>;
-  readonly promotions: readonly unknown[];
+  readonly entries: Session['entries'];
+  readonly promotions: Finished['promotions'];
   readonly durationSec: number;
-}
-interface Finished extends Omit<Summary, 'entries'> {
-  readonly session?: Pick<Summary, 'entries'> | null;
 }
 
 interface ConfirmButton {
@@ -74,16 +64,13 @@ export type Action =
     }
   | { readonly type: 'workoutClosed' };
 
-interface Advanced {
-  readonly workout: Workout;
-  readonly sounds: readonly string[];
-  readonly finished?: Finished | undefined;
-}
-// WHY: the workout and history modules are still plain JavaScript, so their rules come in typed here.
+// WHY: the rules come from the workout and history modules. Tests may pass stand-ins to isolate
+// how the store reacts to one change of the workout.
 export interface Rules {
   readonly advance: (workout: Workout, event: WorkoutEvent, now: number) => Advanced;
   readonly applyFinish: (data: History, finished: Finished) => History;
 }
+const RULES: Rules = { advance, applyFinish };
 
 interface Outcome {
   readonly sounds: readonly string[];
@@ -171,7 +158,7 @@ const reduceState = (s: AppState, action: Exclude<Action, { type: 'workoutEvent'
 
 // WHY: pure. A workout event delegates to the workout module's advance and hands back its sounds
 // and the finished workout, which the shell plays and saves.
-export const reduce = (s: AppState, action: Action, rules: Rules): Step =>
+export const reduce = (s: AppState, action: Action, rules: Rules = RULES): Step =>
   action.type === 'workoutEvent'
     ? workoutStep(s, rules, action.event, action.now, action.quiet)
     : { state: reduceState(s, action), sounds: [], finished: null };
@@ -184,7 +171,7 @@ export interface AppStore {
   readonly dispatch: (action: Action) => Outcome;
 }
 
-export const createAppStore = (rules: Rules, initial: AppState): AppStore => {
+export const createAppStore = (initial: AppState, rules: Rules = RULES): AppStore => {
   let state = initial;
   const listeners = new Set<Listener>();
   return {

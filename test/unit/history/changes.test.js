@@ -9,7 +9,7 @@ import {
   startOver,
   swapWarmup,
   toggleSetting,
-} from '../../../src/history/index.js';
+} from '../../../src/history/index.ts';
 
 const fresh = () => defaultState();
 const withSessions = (...ids) => ({ ...fresh(), sessions: ids.map((id) => ({ id })) });
@@ -26,8 +26,8 @@ describe('changes to the history', () => {
   });
 
   it('starts a new path at its first level', () => {
-    assert.deepEqual(pickPath(fresh(), 'antiExt', 'rings').levels.antiExt, {
-      path: 'rings',
+    assert.deepEqual(pickPath(fresh(), 'core_ae', 'hlr').levels.core_ae, {
+      path: 'hlr',
       idx: 0,
     });
   });

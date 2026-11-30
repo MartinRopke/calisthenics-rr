@@ -45,7 +45,7 @@ Each script reads the hook input as JSON on stdin. To block or to send feedback 
 CLAUDE.md loads in every session, so it keeps only what every task needs: what the project is, the commands, where things are, this guide, the product rules and the known pending items. A convention that only some files need goes to `.claude/rules/`, which holds one file per area:
 
 - `domain.md` for the domain modules in `src/` and their unit tests.
-- `server.md` for `server/main.ts`, `src/history/storage.js` and their tests.
+- `server.md` for `server/main.ts`, `src/history/storage.ts`, `src/history/schemas.ts` and their tests.
 - `tests.md` for everything under `test/`.
 - `content.md` for videos, wiki texts, visible text and screens.
 

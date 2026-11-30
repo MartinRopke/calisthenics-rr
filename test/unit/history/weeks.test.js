@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { weekStreak, weeklyCounts } from '../../../src/history/index.js';
+import { weekStreak, weeklyCounts } from '../../../src/history/index.ts';
 
 describe('weekly count', () => {
   it('starts the weekly count on Monday', () => {

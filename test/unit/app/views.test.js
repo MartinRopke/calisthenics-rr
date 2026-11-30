@@ -4,7 +4,7 @@ import { LADDERS, SLOTS, currentLevel, ladderOf } from '../../../src/exercises/i
 import { prescribe } from '../../../src/progression/index.ts';
 import { SLOT_ORDER, isActive, warmupItems } from '../../../src/programs/index.ts';
 import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.js';
+import { applyFinish, defaultState } from '../../../src/history/index.ts';
 import * as V from '../../../src/app/views.js';
 
 const NOW = new Date('2026-03-04T10:00:00'); // WHY: a Wednesday.

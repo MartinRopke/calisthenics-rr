@@ -2,10 +2,9 @@ import { createSounds, isoDate } from '../shared/index.ts';
 import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, WARMUP, warmupItems } from '../programs/index.ts';
-import { start, advance, readout } from '../workout/index.ts';
+import { start, readout } from '../workout/index.ts';
 import {
   defaultState,
-  applyFinish,
   seriesFor,
   sessionSummaryText,
   createHistoryStore,
@@ -17,7 +16,7 @@ import {
   swapWarmup,
   deleteSession,
   startOver,
-} from '../history/index.js';
+} from '../history/index.ts';
 import {
   ICON_EQUIP,
   amountText,
@@ -37,7 +36,7 @@ import { createAppStore, initialState } from './store.ts';
 import { createWakeLock } from './wake-lock.ts';
 
 const historyStore = createHistoryStore();
-const app = createAppStore({ advance, applyFinish }, initialState(defaultState()));
+const app = createAppStore(initialState(defaultState()));
 const appState = app.getState;
 // WHY: every change to the history is a rule of history/, applied here and saved.
 const changeHistory = (change, ...args) => {

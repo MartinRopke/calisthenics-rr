@@ -2,12 +2,12 @@ import { ladderOf } from '../exercises/index.ts';
 import type { Level, LevelChoice, LevelsState, Slot } from '../exercises/index.ts';
 import { SLOT_ORDER } from '../programs/index.ts';
 
-export type Entry = {
+type Entry = {
   levelId: string;
   name: string;
   kind: Level['kind'];
   perSide: boolean;
-  sets: number[];
+  sets: (number | null)[];
   targets: number[];
   promotedTo?: string;
 };
@@ -18,7 +18,7 @@ export type Session = {
   entries: Partial<Record<Slot, Entry>>;
   warmup: number;
 };
-export type Promotion = Readonly<{ slot: Slot; from: string; to: string }>;
+type Promotion = Readonly<{ slot: Slot; from: string; to: string }>;
 export type FinishResult = Readonly<{
   session: Session | null;
   levels: Record<Slot, LevelChoice>;
@@ -26,7 +26,7 @@ export type FinishResult = Readonly<{
 }>;
 type LoggedSets = Readonly<{
   levelId: string;
-  sets: readonly number[];
+  sets: readonly (number | null)[];
   targets: readonly number[];
 }>;
 export type FinishInput = Readonly<{
@@ -35,9 +35,9 @@ export type FinishInput = Readonly<{
   warmDone?: number;
 }>;
 
-const mastered = (level: Level, sets: readonly number[]): boolean => {
+const mastered = (level: Level, sets: readonly (number | null)[]): boolean => {
   if (sets.length < 3) return false;
-  for (const done of sets) if (done < level.hi) return false;
+  for (const done of sets) if ((done ?? 0) < level.hi) return false;
   return true;
 };
 

@@ -61,17 +61,17 @@ Notes:
 
 ### Modules
 
-`src/` has one module per domain concept (ADR 0018). The table lists them in order: a module imports only the ones above it, and only through their `index.js`.
+`src/` has one module per domain concept (ADR 0018). The table lists them in order: a module imports only the ones above it, and only through their index file (`index.ts`).
 
-| Module             | Role                                                                                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/shared/`      | Generic helpers: dates (`isoDate`, week starts) and sounds (`createSounds`: keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates).                                                                            |
-| `src/exercises/`   | The exercise catalog and ladders (`catalog.ts`), the videos, and the level of an exercise (`ladderOf`, `currentLevel`).                                                                                                                                            |
-| `src/progression/` | The target rule (ADR 0011): `targetsFor`, `setResult` and `prescribe`.                                                                                                                                                                                             |
-| `src/programs/`    | The RR program (`rr.ts`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                                                                                        |
-| `src/workout/`     | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012), and `finishWorkout`.                                                                                                                                 |
-| `src/history/`     | Sessions and stats (`applyFinish`, `seriesFor`, `weeklyCounts`, `weekStreak`, `projectWorkouts`), the changes the shell makes to the history (`changes.js`, ADR 0019) and the history store (`storage.js`): the server file wins over the browser copy (ADR 0013). |
-| `src/app/`         | Imperative shell: `store.ts` holds the shell state (ADR 0019), `app.js` maps clicks to store actions, runs the timer loop and renders on `subscribe`, and `views.js` builds HTML strings as pure functions. With `src/index.html` and `src/style.css`.             |
+| Module             | Role                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/shared/`      | Generic helpers: dates (`isoDate`, week starts) and sounds (`createSounds`: keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates).                                                                                                                                                                      |
+| `src/exercises/`   | The exercise catalog and ladders (`catalog.ts`), the videos, and the level of an exercise (`ladderOf`, `currentLevel`).                                                                                                                                                                                                                                      |
+| `src/progression/` | The target rule (ADR 0011): `targetsFor`, `setResult` and `prescribe`.                                                                                                                                                                                                                                                                                       |
+| `src/programs/`    | The RR program (`rr.ts`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                                                                                                                                                                                  |
+| `src/workout/`     | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012), and `finishWorkout`.                                                                                                                                                                                                                           |
+| `src/history/`     | Sessions and stats (`applyFinish`, `seriesFor`, `weeklyCounts`, `weekStreak`, `projectWorkouts`), the changes the shell makes to the history (`changes.ts`, ADR 0019), the Zod schemas of the stored history, the backup and the draft (`schemas.ts`, ADR 0020) and the history store (`storage.ts`): the server file wins over the browser copy (ADR 0013). |
+| `src/app/`         | Imperative shell: `store.ts` holds the shell state (ADR 0019), `app.js` maps clicks to store actions, runs the timer loop and renders on `subscribe`, and `views.js` builds HTML strings as pure functions. With `src/index.html` and `src/style.css`.                                                                                                       |
 
 | Path                                      | Role                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------- |
@@ -82,7 +82,7 @@ Notes:
 
 Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.ts`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
 
-Dependency rule: a module imports only the modules on its left, through their index file, and inside a module every file but the index and `history/storage.js` is pure: no React, no storage adapter, and not the index of its own module. `eslint-plugin-boundaries` enforces both (ADR 0018). `profiles/` will sit between `history/` and `app/`.
+Dependency rule: a module imports only the modules on its left, through their index file, and inside a module every file but the index and `history/storage.ts` is pure: no React, no storage adapter, and not the index of its own module. `eslint-plugin-boundaries` enforces both (ADR 0018). `profiles/` will sit between `history/` and `app/`.
 
 Domain terms (workout, session, level, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
 
@@ -121,6 +121,7 @@ Each structural decision has an ADR in [docs/decisions](docs/decisions/README.md
 - [0017 Lint, time budgets and mutation testing keep the tests honest](docs/decisions/0017-lint-time-budgets-and-mutation-testing-keep-the-tests-honest.md)
 - [0018 Modules named after the domain, each behind an index file](docs/decisions/0018-modules-named-after-the-domain-each-behind-an-index-file.md)
 - [0019 One app store holds the shell state and the workout delegates to advance](docs/decisions/0019-one-app-store-holds-the-shell-state-and-the-workout-delegates-to-advance.md)
+- [0020 Zod checks the stored history, the backup and the draft](docs/decisions/0020-zod-checks-the-stored-history-the-backup-and-the-draft.md)
 
 ## Future ideas
 

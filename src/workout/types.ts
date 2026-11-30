@@ -8,7 +8,8 @@ export type Phase = 'warmup' | 'set' | 'rest' | 'summary';
 export type Logged = {
   levelId: string;
   level: Level;
-  sets: number[];
+  // WHY: a set left empty by a level change during the workout becomes null in the copy.
+  sets: (number | null)[];
   targets: readonly number[];
   rest: number;
 };

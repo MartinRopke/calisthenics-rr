@@ -15,7 +15,7 @@ import {
   seriesFor,
   projectWorkouts,
   sessionSummaryText,
-} from '../history/index.js';
+} from '../history/index.ts';
 
 // WHY: Lucide "dumbbell" icon (ISC license), inlined to avoid external dependencies.
 export const ICON_EQUIP =

@@ -1,32 +1,59 @@
 import { parseISO, utcIso } from '../shared/index.ts';
+import type { Level, Slot } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, isActive, warmupItems } from '../programs/index.ts';
+import type { WarmupStep } from '../programs/index.ts';
 import { finishWorkout } from '../workout/index.ts';
-import { applyFinish } from './sessions.js';
+import { applyFinish } from './sessions.ts';
+import type { State } from './sessions.ts';
+
+type Shown = { levelId: string; name: string; targets: number[] };
+type ProjectedItem = {
+  slot: Slot;
+  name: string;
+  kind: Level['kind'];
+  targets: number[];
+  levelId: string;
+  levelIdx: number;
+  prev?: Readonly<{ name: string; targets: number[] }> | null;
+  change?: 'level' | 'targets' | null;
+  promotedTo?: string;
+};
+type ProjectedWorkout = Readonly<{
+  date: string;
+  items: ProjectedItem[];
+  warm: readonly WarmupStep[];
+}>;
+type Logged = { levelId: string; sets: number[]; targets: number[] };
+
+const dow = (d: string): number => {
+  return (parseISO(d).getUTCDay() + 6) % 7;
+};
+const nextDay = (d: string): string => {
+  const p = parseISO(d);
+  p.setUTCDate(p.getUTCDate() + 1);
+  return utcIso(p);
+};
 
 // WHY: projecting a workout finishes it and applies it to a copy of the state, so it needs both the
 // workout and the history modules and lives here, not in programs/. Today, when it is a workout day
 // not done yet, is simulated first but left out of the list, because it already shows in "Today's
 // workout".
-export const projectWorkouts = (state, todayStr, count) => {
-  const st = JSON.parse(JSON.stringify(state)),
-    out = [];
+export const projectWorkouts = (
+  state: Readonly<State>,
+  todayStr: string,
+  count: number
+): ProjectedWorkout[] => {
+  let st: State = structuredClone(state);
+  const out: ProjectedWorkout[] = [];
   let day = todayStr,
     guard = 0,
     k = 0;
   const doneToday = st.sessions.some((x) => {
     return x.date === todayStr;
   });
-  const dow = (d) => {
-    return (parseISO(d).getUTCDay() + 6) % 7;
-  };
-  const nextDay = (d) => {
-    const p = parseISO(d);
-    p.setUTCDate(p.getUTCDate() + 1);
-    return utcIso(p);
-  };
   const todayPlanned = !doneToday && dow(todayStr) % 2 === 0 && dow(todayStr) <= 4;
-  let before = {};
+  let before: Partial<Record<Slot, Shown>> = {};
   SLOT_ORDER.filter((sl) => {
     return isActive(st, sl);
   }).forEach((sl) => {
@@ -37,8 +64,8 @@ export const projectWorkouts = (state, todayStr, count) => {
     const isFirst = day === todayStr;
     if (!isFirst || todayPlanned) {
       if (dow(day) % 2 === 0 && dow(day) <= 4) {
-        const items = [],
-          logged = {},
+        const items: ProjectedItem[] = [],
+          logged: Partial<Record<Slot, Logged>> = {},
           warm = warmupItems(st);
         SLOT_ORDER.filter((sl) => {
           return isActive(st, sl);
@@ -54,7 +81,7 @@ export const projectWorkouts = (state, todayStr, count) => {
             levelIdx: st.levels[sl].idx,
           });
         });
-        const now = {};
+        const now: Partial<Record<Slot, Shown>> = {};
         items.forEach((it) => {
           const pv = before[it.slot];
           it.prev = pv ? { name: pv.name, targets: pv.targets.slice() } : null;
@@ -69,7 +96,7 @@ export const projectWorkouts = (state, todayStr, count) => {
         });
         before = now;
         const r = finishWorkout(st, { startedAt: ++k, logged: logged }, day, 0);
-        Object.assign(st, applyFinish(st, r));
+        st = applyFinish(st, r);
         r.promotions.forEach((pr) => {
           items.forEach((it) => {
             if (it.slot === pr.slot) it.promotedTo = pr.to;

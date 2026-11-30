@@ -13,7 +13,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 
 ## Where things are
 
-- `src/` is what Vite bundles for the browser (ADR 0016). It has one module per domain concept, in this order: `shared/`, `exercises/`, `progression/`, `programs/`, `workout/`, `history/`, then `app/`, the imperative shell (ADR 0018). A module imports only the modules on its left, through their `index.js`. README "Architecture and conventions" has the module table.
+- `src/` is what Vite bundles for the browser (ADR 0016). It has one module per domain concept, in this order: `shared/`, `exercises/`, `progression/`, `programs/`, `workout/`, `history/`, then `app/`, the imperative shell (ADR 0018). A module imports only the modules on its left, through their `index.ts`. README "Architecture and conventions" has the module table.
 - `src/app/app.js` maps clicks (`data-act`, the `H` object) to actions on the app store (`src/app/store.ts`, ADR 0019), which passes workout events to `src/workout/workout.js`, and plays the sounds they return. Rules live in the modules, never in `app/`.
 - `server/main.ts` serves the build in `dist/` and `/api/state`.
 - `server/`, `scripts/` and `.claude/hooks/` are TypeScript that Node 24 runs as written, with no build: imports name the `.ts` file. Each folder's `tsconfig.json` extends `tsconfig.node.json` (Node types), and `npm run typecheck` checks all of them.
