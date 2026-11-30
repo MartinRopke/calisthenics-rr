@@ -116,6 +116,12 @@ describe('bad data at the boundaries', () => {
     assert.deepEqual(got.sessions[0]?.entries, { row: { levelId: 'y', sets: [5] } });
   });
 
+  it('does not read a blank text set as a number', async () => {
+    const entries = { squat: { levelId: 'x', sets: [' '] } };
+    const got = await loadFile(rawWith({ ...sess('s1'), entries }));
+    assert.deepEqual(got.sessions[0]?.entries, {});
+  });
+
   it('keeps a stored session with an empty set saved as null', async () => {
     const odd = { ...sess('s1'), entries: { squat: { levelId: 'x', sets: [5, null, 5] } } };
     const got = await loadFile(stateWith(odd));

@@ -40,10 +40,7 @@ export const StoredEntrySchema = z.looseObject({
 });
 
 // WHY: an id saved as a number is the same id, so it reads as text.
-const sessionId = z.preprocess(
-  (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : v),
-  z.string().min(1)
-);
+const sessionId = z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().min(1));
 
 export const StoredSessionSchema = z.looseObject({
   id: sessionId,
