@@ -23,7 +23,8 @@ const CUES: Readonly<Record<SoundName, Cue>> = {
 };
 
 // WHY: the parts of the Web Audio API this file uses, so tests can pass a small fake.
-type Node = Readonly<{ connect: (to: unknown) => unknown }>;
+// WHY: a method, so the browser's AudioNode, whose connect takes a node, fits it too.
+type Node = Readonly<{ connect(to: unknown): unknown }>;
 type Oscillator = Node &
   Readonly<{
     frequency: { value: number };

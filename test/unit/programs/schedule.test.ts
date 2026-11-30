@@ -1,6 +1,11 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { isTrainingDay, scheduleHint, weekCalendar } from '../../../src/programs/index.ts';
+import {
+  isTrainingDay,
+  scheduleHint,
+  weekCalendar,
+  weekGoalLeft,
+} from '../../../src/programs/index.ts';
 
 describe('training days', () => {
   it('trains on Monday, Wednesday and Friday only', () => {
@@ -11,10 +16,10 @@ describe('training days', () => {
 
 describe('schedule', () => {
   it('gives the right hint for the day', () => {
-    assert.equal(scheduleHint([], '2026-11-16').kind, 'go'); // WHY: a Monday.
-    assert.equal(scheduleHint([], '2026-11-17').kind, 'off'); // WHY: a Tuesday.
-    assert.equal(scheduleHint([{ date: '2026-11-16' }], '2026-11-17').kind, 'rest');
-    assert.equal(scheduleHint([{ date: '2026-11-16' }], '2026-11-16').kind, 'done');
+    assert.equal(scheduleHint([], '2026-11-16'), 'go'); // WHY: a Monday.
+    assert.equal(scheduleHint([], '2026-11-17'), 'off'); // WHY: a Tuesday.
+    assert.equal(scheduleHint([{ date: '2026-11-16' }], '2026-11-17'), 'rest');
+    assert.equal(scheduleHint([{ date: '2026-11-16' }], '2026-11-16'), 'done');
   });
 });
 
@@ -22,39 +27,22 @@ describe('schedule hint', () => {
   it('counts from the latest workout whatever the order of the list', () => {
     const sessions = [{ date: '2026-11-16' }, { date: '2026-11-12' }];
     assert.deepEqual(
-      [sessions, sessions.toReversed()].map((list) => scheduleHint(list, '2026-11-17').kind),
+      [sessions, sessions.toReversed()].map((list) => scheduleHint(list, '2026-11-17')),
       ['rest', 'rest']
     );
   });
 
   it('makes Monday, Wednesday and Friday full routine days', () => {
     assert.deepEqual(
-      ['2026-11-16', '2026-11-18', '2026-11-20'].map((d) => scheduleHint([], d).kind),
+      ['2026-11-16', '2026-11-18', '2026-11-20'].map((d) => scheduleHint([], d)),
       ['go', 'go', 'go']
     );
   });
 
   it('makes the weekend a day off', () => {
     assert.deepEqual(
-      ['2026-11-21', '2026-11-22'].map((d) => scheduleHint([], d).kind),
+      ['2026-11-21', '2026-11-22'].map((d) => scheduleHint([], d)),
       ['off', 'off']
-    );
-  });
-
-  it('explains each hint in words', () => {
-    assert.deepEqual(
-      [
-        scheduleHint([{ date: '2026-11-16' }], '2026-11-16'),
-        scheduleHint([{ date: '2026-11-16' }], '2026-11-17'),
-        scheduleHint([], '2026-11-18'),
-        scheduleHint([], '2026-11-19'),
-      ].map((h) => h.text),
-      [
-        'You already trained today.',
-        'You trained yesterday. The guide asks for at least one day between workouts.',
-        'Today is a full routine day.',
-        'Today is a skill, mobility or rest day. You can still train if you want.',
-      ]
     );
   });
 });
@@ -119,5 +107,19 @@ describe('week calendar', () => {
       weeks.map((w) => w.current),
       [false, false, true]
     );
+  });
+});
+
+describe('the weekly goal', () => {
+  it('counts the workouts still missing this week', () => {
+    assert.equal(weekGoalLeft(1), 2);
+  });
+
+  it('is met at three workouts', () => {
+    assert.equal(weekGoalLeft(3), 0);
+  });
+
+  it('stays met after more workouts', () => {
+    assert.equal(weekGoalLeft(4), 0);
   });
 });

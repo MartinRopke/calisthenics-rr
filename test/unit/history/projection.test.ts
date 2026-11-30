@@ -1,7 +1,13 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { defaultState, projectWorkouts } from '../../../src/history/index.ts';
+import {
+  defaultState,
+  projectWorkouts,
+  shownWarmupItem,
+  todayProjection,
+} from '../../../src/history/index.ts';
 import type { Slot } from '../../../src/exercises/index.ts';
+import { warmupItems } from '../../../src/programs/index.ts';
 import { finish, mkW } from '../finished-workouts.ts';
 
 type Projected = ReturnType<typeof projectWorkouts>[number];
@@ -77,6 +83,16 @@ describe('projected workouts: what changed', () => {
     assert.deepEqual(row.targets, [6, 6, 6]);
   });
 
+  it('says by how much the first target went up', () => {
+    const out = projectWorkouts(defaultState(), TODAY, 2);
+    assert.equal(itemAt(out, 0, 'pushup').added, 1);
+  });
+
+  it('says by how many seconds the first target of a hold went up', () => {
+    const out = projectWorkouts(defaultState(), TODAY, 2);
+    assert.equal(itemAt(out, 0, 'core_ae').added, 5);
+  });
+
   it('flags a new level and names the one it replaces', () => {
     const s = defaultState();
     finish(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-09', 0);
@@ -105,5 +121,65 @@ describe('projected workouts: what changed', () => {
     finish(s, mkW(s, { pushup: [8, 8, 8] }), '2026-11-14', 0);
     const out = projectWorkouts(s, TODAY, 2);
     assert.equal(itemAt(out, 0, 'pushup').change, null);
+  });
+});
+
+describe('the projection Today shows', () => {
+  it('starts with the next workout day when today is already done', () => {
+    const s = defaultState();
+    finish(s, mkW(s, { row: [5, 5, 5] }), '2026-11-27', 1800); // WHY: a Friday.
+    const { doneToday, upcoming } = todayProjection(s, '2026-11-27', 0);
+    assert.equal(doneToday?.date, '2026-11-27');
+    assert.deepEqual(
+      upcoming.map((x) => x.date),
+      ['2026-11-30', '2026-12-02', '2026-12-04']
+    );
+  });
+
+  it('lists the next three workouts when today is not done', () => {
+    const { doneToday, upcoming } = todayProjection(defaultState(), '2026-11-27', 0);
+    assert.equal(doneToday, undefined);
+    assert.deepEqual(
+      upcoming.map((x) => x.date),
+      ['2026-11-30', '2026-12-02', '2026-12-04']
+    );
+  });
+
+  it('previews nothing on today', () => {
+    const { shownDay, preview } = todayProjection(defaultState(), '2026-11-27', 0);
+    assert.deepEqual([shownDay, preview], [0, undefined]);
+  });
+
+  it('previews the picked upcoming workout', () => {
+    const { shownDay, preview } = todayProjection(defaultState(), '2026-11-27', 2);
+    assert.deepEqual([shownDay, preview?.date], [2, '2026-12-02']);
+  });
+
+  it('shows today when the picked day is past the upcoming workouts', () => {
+    const { shownDay, preview } = todayProjection(defaultState(), '2026-11-27', 4);
+    assert.deepEqual([shownDay, preview], [0, undefined]);
+  });
+
+  it('shows the warm-up of today when no day is picked', () => {
+    const state = defaultState();
+    const { warmup } = todayProjection(state, '2026-11-27', 0);
+    assert.deepEqual(warmup, warmupItems(state));
+  });
+
+  it('shows the warm-up of the picked day', () => {
+    const { warmup, preview } = todayProjection(defaultState(), '2026-11-27', 2);
+    assert.equal(warmup, preview?.warm);
+  });
+});
+
+describe('a warm-up item opened from Today', () => {
+  it('is the item of the warm-up of the picked day', () => {
+    const { warmup } = todayProjection(defaultState(), '2026-11-27', 2);
+    const first = warmup[0];
+    assert.equal(shownWarmupItem(defaultState(), '2026-11-27', 2, first?.id ?? ''), first);
+  });
+
+  it('is nothing when the day shown has no such item', () => {
+    assert.equal(shownWarmupItem(defaultState(), '2026-11-27', 0, 'nothing'), undefined);
   });
 });

@@ -19,19 +19,21 @@ test.describe('pause button', () => {
     // WHY: the rest timer runs on Playwright's clock, so the test moves time instead of waiting.
     await page.clock.install();
     await page.goto(server.url);
-    await page.click('[data-act=start]');
-    await page.click('[data-act=w-begin]');
-    await page.click('[data-act=w-log][data-hit="1"]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
+    await page.getByRole('button', { name: 'Hit target', exact: true }).click();
     const clock = () => page.locator('#restTime').innerText();
 
-    await page.click('[data-act=w-pause]');
-    assert.equal(await page.locator('[data-act=w-pause]').innerText(), 'Resume');
+    // WHY: the button reads Pause or Resume, so it is found by either name.
+    const pause = page.getByRole('button', { name: /^(Pause|Resume)$/ });
+    await pause.click();
+    assert.equal(await pause.innerText(), 'Resume');
     const frozen = await clock();
     await page.clock.runFor(2300);
     assert.equal(await clock(), frozen);
 
-    await page.click('[data-act=w-pause]');
-    assert.equal(await page.locator('[data-act=w-pause]').innerText(), 'Pause');
+    await pause.click();
+    assert.equal(await pause.innerText(), 'Pause');
     await page.clock.runFor(2300);
     assert.notEqual(await clock(), frozen);
     await ctx.close();

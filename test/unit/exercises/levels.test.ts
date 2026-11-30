@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { LADDERS, ladderOf, currentLevel } from '../../../src/exercises/index.ts';
+import { LADDERS, ladderOf, currentLevel, namesItsExercise } from '../../../src/exercises/index.ts';
 import type { LevelChoice } from '../../../src/exercises/index.ts';
 
 const PATH = LADDERS.pushup.defaultPath;
@@ -22,5 +22,15 @@ describe('levels', () => {
 
   it('stops at the first level when the index is below zero', () => {
     assert.equal(currentLevel(stateAt({ path: PATH, idx: -1 }), 'pushup'), LEVELS[0]);
+  });
+});
+
+describe('a level named after its exercise', () => {
+  it('is one whose name is the exercise, in any case', () => {
+    assert.equal(namesItsExercise('squat', 'squat'), true);
+  });
+
+  it('is not one with a name of its own', () => {
+    assert.equal(namesItsExercise('pushup', 'Diamond push-up'), false);
   });
 });

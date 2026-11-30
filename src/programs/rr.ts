@@ -24,6 +24,9 @@ export const PAIRS = [
 export const CORE = ['core_ae', 'core_ar', 'core_ex'] as const satisfies readonly Slot[];
 export const SLOT_ORDER: readonly Slot[] = [...PAIRS.flat(), ...CORE];
 
+// WHY: the RR trains 3 times a week, so a week with 3 workouts meets the goal.
+export const WEEK_GOAL = 3;
+
 export const START_LEVELS = {
   pushup: 3,
   row: 1,

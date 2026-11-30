@@ -2,6 +2,7 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { WORKOUT_VERSION } from '../../../src/workout/index.ts';
 import {
+  backupText,
   createHistoryStore,
   deleteSession,
   mergeBackup,
@@ -148,6 +149,21 @@ describe('bad data at the boundaries', () => {
     const store = createHistoryStore({ fetch: fakeServer({ file: [1] }).fetch, localStorage: ls });
     assert.deepEqual(ids(await store.load(defaults())), ['s1']);
     assert.equal(store.status(), 'local');
+  });
+
+  it('writes a backup of version 1 with the settings, levels and sessions', () => {
+    const state = stateWith(sess('s1'));
+    assert.deepEqual(readJson(backupText(state)), {
+      v: 1,
+      settings: defaults().settings,
+      levels: defaults().levels,
+      sessions: [sess('s1')],
+    });
+  });
+
+  it('restores the sessions of its own backup into an empty history', () => {
+    const backup = readJson(backupText(stateWith(sess('s1'), sess('s2'))));
+    assert.deepEqual(ids(mergeBackup(stateWith(), backup)), ['s1', 's2']);
   });
 
   it('rejects a backup without levels', () => {

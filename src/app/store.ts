@@ -1,61 +1,65 @@
+import type { Slot } from '../exercises/index.ts';
 import { advance } from '../workout/index.ts';
-import type { Advanced, Finished, Session, Workout, WorkoutEvent } from '../workout/index.ts';
+import type { Advanced, Finished, Summary, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
-import type { State } from '../history/index.ts';
+import type { State, SyncStatus } from '../history/index.ts';
+import type { ProgressSection } from '../history/ui.ts';
+import type { SoundName } from '../shared/index.ts';
 
-type Tab = 'today' | 'progress' | 'settings';
-type ProgTab = 'overview' | 'history';
+export type Tab = 'today' | 'progress' | 'settings';
 
 // WHY: the store only carries the history. Every change to it is a rule of history/.
 export type History = Readonly<State>;
 
-interface Summary {
-  readonly entries: Session['entries'];
-  readonly promotions: Finished['promotions'];
-  readonly durationSec: number;
-}
-
-interface ConfirmButton {
-  readonly label: string;
-  readonly act: string;
-  readonly cls?: string;
-  readonly id?: string;
-}
-type Sheet =
+// WHY: what a confirmation sheet asks. The sheet takes its texts from the dictionary and runs the
+// answer through the shell.
+export type Ask =
+  | { readonly kind: 'startOver' }
+  | { readonly kind: 'deleteSession'; readonly id: string; readonly keptLevelUps: boolean }
+  | { readonly kind: 'leaveWorkout'; readonly logged: boolean };
+export type OpenSheet =
   | {
       readonly kind: 'exercise';
-      readonly slot: string;
+      readonly slot: Slot;
       readonly ctx: 'home' | 'workout';
       readonly lvlId: string;
     }
-  | { readonly kind: 'warm'; readonly id: string }
-  | {
-      readonly kind: 'confirm';
-      readonly title: string;
-      readonly text: string;
-      readonly buttons: readonly ConfirmButton[];
-    };
+  // WHY: the day the warm-up item was opened on, by the shell's clock, picks the day it belongs to.
+  | { readonly kind: 'warm'; readonly id: string; readonly today: string }
+  | { readonly kind: 'confirm'; readonly ask: Ask };
 
 export interface AppState {
   readonly data: History;
+  readonly sync: SyncStatus;
   readonly tab: Tab;
-  readonly progTab: ProgTab;
+  readonly progTab: ProgressSection;
   readonly dayIdx: number;
-  readonly sheet: Sheet | null;
+  // WHY: a workout left to continue later is saved outside the store, so the shell reports whether
+  // one is waiting and the Today screen offers to resume it.
+  readonly hasDraft: boolean;
+  readonly sheet: OpenSheet | null;
   readonly workout: Workout | null;
   readonly summary: Summary | null;
-  // WHY: counts the workout changes that need a redraw, so a timer tick that moves nothing on screen
-  // does not redraw the workout.
+  // WHY: the time of the last workout event, which the timers on the workout screen count from.
+  readonly lastEventAt: number;
+  // WHY: counts the workout changes that move its screen, so a timer tick that moves nothing is not
+  // saved as a draft again.
   readonly workoutView: number;
+  // WHY: the id tells apart two toasts with the same text, so each one stays its full time.
+  readonly toast: { readonly text: string; readonly id: number } | null;
 }
 
 export type Action =
   | { readonly type: 'historyChanged'; readonly data: History }
+  | { readonly type: 'syncChanged'; readonly sync: SyncStatus }
   | { readonly type: 'tab'; readonly tab: Tab }
-  | { readonly type: 'progTab'; readonly progTab: ProgTab }
+  | { readonly type: 'progTab'; readonly progTab: ProgressSection }
   | { readonly type: 'pickDay'; readonly dayIdx: number }
-  | { readonly type: 'sheet'; readonly sheet: Sheet | null }
-  | { readonly type: 'workoutStarted'; readonly workout: Workout }
+  | { readonly type: 'draftChanged'; readonly hasDraft: boolean }
+  | { readonly type: 'sheet'; readonly sheet: OpenSheet | null }
+  | { readonly type: 'toast'; readonly text: string }
+  | { readonly type: 'toastHidden'; readonly id: number }
+  | { readonly type: 'workoutStarted'; readonly workout: Workout; readonly now: number }
   | {
       readonly type: 'workoutEvent';
       readonly event: WorkoutEvent;
@@ -73,7 +77,7 @@ export interface Rules {
 const RULES: Rules = { advance, applyFinish };
 
 interface Outcome {
-  readonly sounds: readonly string[];
+  readonly sounds: readonly SoundName[];
   readonly finished: Finished | null;
 }
 export interface Step extends Outcome {
@@ -82,13 +86,17 @@ export interface Step extends Outcome {
 
 export const initialState = (data: History): AppState => ({
   data,
+  sync: 'loading',
   tab: 'today',
   progTab: 'overview',
   dayIdx: 0,
+  hasDraft: false,
   sheet: null,
   workout: null,
   summary: null,
+  lastEventAt: 0,
   workoutView: 0,
+  toast: null,
 });
 
 const screenKey = (w: Workout): string =>
@@ -117,6 +125,7 @@ const workoutStep = (
   const next: AppState = {
     ...state,
     workout: advanced.workout,
+    lastEventAt: now,
     workoutView: redraw ? state.workoutView + 1 : state.workoutView,
     ...(finished && {
       data: rules.applyFinish(state.data, finished),
@@ -142,19 +151,28 @@ const reduceState = (
   switch (action.type) {
     case 'historyChanged':
       return set(state, 'data', action.data);
+    case 'syncChanged':
+      return set(state, 'sync', action.sync);
     case 'tab':
       return set(state, 'tab', action.tab);
     case 'progTab':
       return set(state, 'progTab', action.progTab);
     case 'pickDay':
       return set(state, 'dayIdx', action.dayIdx);
+    case 'draftChanged':
+      return set(state, 'hasDraft', action.hasDraft);
     case 'sheet':
       return set(state, 'sheet', action.sheet);
+    case 'toast':
+      return { ...state, toast: { text: action.text, id: (state.toast?.id ?? 0) + 1 } };
+    case 'toastHidden':
+      return state.toast?.id === action.id ? { ...state, toast: null } : state;
     case 'workoutStarted':
       return {
         ...state,
         workout: action.workout,
         summary: null,
+        lastEventAt: action.now,
         workoutView: state.workoutView + 1,
       };
     case 'workoutClosed':

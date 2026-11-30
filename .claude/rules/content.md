@@ -23,9 +23,9 @@ paths:
 
 - Short sentences. Buttons use imperative verbs ("Set done", "Skip").
 - Exercise names follow the guide (Pull-up, Hinge, Copenhagen plank).
-- An exercise that needs equipment shows "Needs: ..." with the dumbbell icon (`ICON_EQUIP` in `src/app/views.js`, Lucide, ISC license) and the options from the level's `equip` field in `src/exercises/catalog.ts`. A level without equipment leaves `equip` empty and shows nothing.
+- An exercise that needs equipment shows "Needs: ..." with the dumbbell icon (`Equipment.tsx` in `src/exercises/`, Lucide, ISC license; a sheet shows it as a chip) and the options from the level's `equip` field in `src/exercises/catalog.ts`. A level without equipment leaves `equip` empty and shows nothing.
 
 ## Screens
 
-- `src/app/views.js` builds HTML strings as pure functions. Event wiring and the DOM live in `src/app/app.js`.
+- Every screen is React (ADR 0021) and takes every text from `src/shared/dictionary.ts` through `useText()`, which the UI text check enforces. A video box is `Video` or `VideoChoice` in `src/exercises/Video.tsx`.
 - Every screen works at any window size on the Mac and at 390 px wide, with touch targets of at least 44 px. `src/style.css` carries the light and dark theme.

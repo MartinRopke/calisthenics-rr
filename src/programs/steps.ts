@@ -1,6 +1,6 @@
 import { SLOTS, ladderOf } from '../exercises/index.ts';
 import type { LevelsState, Slot, SlotInfo } from '../exercises/index.ts';
-import { PAIRS, CORE, WARMUP, WARMUP_EXTRAS } from './rr.ts';
+import { PAIRS, CORE, SLOT_ORDER, WARMUP, WARMUP_EXTRAS } from './rr.ts';
 import type { WarmupExtra, WarmupItem } from './rr.ts';
 
 type Settings = Readonly<{
@@ -30,6 +30,10 @@ export const isActive = (state: Pick<ProgramState, 'settings'>, slot: Slot): boo
   if (slots[slot].needsDip && !state.settings.hasDip) return false;
   return true;
 };
+
+// WHY: the number of exercises a workout has with the equipment at hand.
+export const activeSlotCount = (state: Pick<ProgramState, 'settings'>): number =>
+  SLOT_ORDER.filter((slot) => isActive(state, slot)).length;
 
 export const buildSteps = (state: Pick<ProgramState, 'settings'>): readonly Step[] => {
   const steps: Step[] = [];

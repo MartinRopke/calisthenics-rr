@@ -97,3 +97,32 @@ test('keeps the project rules for TypeScript: arrow functions, named exports, WH
   assert.ok(hits.includes('local/comments'));
   assert.equal(hits.filter((rule) => rule === 'no-restricted-syntax').length, 2);
 });
+
+test('rejects a hook called conditionally', async () => {
+  const code = [
+    "import { useState } from 'react';",
+    'export const Box = ({ on }: { on: boolean }) => {',
+    '  if (on) useState(0);',
+    '  return null;',
+    '};',
+  ].join('\n');
+  assert.ok((await rulesHit(code, 'tsx')).includes('react-hooks/rules-of-hooks'));
+});
+
+test('rejects an effect that leaves out a value it reads', async () => {
+  const code = [
+    "import { useEffect } from 'react';",
+    'export const Title = ({ n }: { n: number }) => {',
+    '  useEffect(() => {',
+    '    document.title = String(n);',
+    '  }, []);',
+    '  return null;',
+    '};',
+  ].join('\n');
+  assert.ok((await rulesHit(code, 'tsx')).includes('react-hooks/exhaustive-deps'));
+});
+
+test('rejects markup that a screen reader cannot use', async () => {
+  const code = 'export const Photo = () => <img src="a.png" />;\n';
+  assert.ok((await rulesHit(code, 'tsx')).includes('jsx-a11y/alt-text'));
+});

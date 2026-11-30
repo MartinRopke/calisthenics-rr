@@ -18,7 +18,7 @@ test.describe('video box', () => {
     const page = await ctx.newPage();
     await page.route(/youtube(-nocookie)?\.com/, youtube);
     await page.goto(server.url);
-    await page.click('[data-act=start]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     return { ctx, page };
   };
 

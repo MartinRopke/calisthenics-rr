@@ -112,6 +112,14 @@ describe('public index', () => {
     );
   });
 
+  test('a component reaches another module through its UI entry', async () => {
+    await tsBoundaryErrors('export const Box = 1;\n', 'src/exercises/ui.ts');
+    assert.deepEqual(
+      await tsBoundaryErrors(importing('../exercises/ui.ts'), 'src/programs/Sample.tsx'),
+      []
+    );
+  });
+
   test('files inside a module import each other freely', async () => {
     assert.deepEqual(await boundaryErrors(importing('./rr.ts'), 'src/programs/sample.js'), []);
   });
@@ -136,6 +144,19 @@ describe('pure files', () => {
 
   test('a pure file never imports the index of its own module', async () => {
     assert.deepEqual(await boundaryErrors(importing('./index.js'), 'src/history/sample.js'), [
+      'boundaries/dependencies',
+    ]);
+  });
+
+  test('a pure file never imports a UI entry', async () => {
+    assert.deepEqual(
+      await boundaryErrors(importing('../exercises/ui.ts'), 'src/programs/sample.js'),
+      ['boundaries/dependencies']
+    );
+  });
+
+  test('a pure file never imports a component of its own module', async () => {
+    assert.deepEqual(await boundaryErrors(importing('./Video.tsx'), 'src/exercises/sample.js'), [
       'boundaries/dependencies',
     ]);
   });

@@ -9,9 +9,14 @@ import {
   weekStarts,
   weekday,
   addDays,
+  shortDate,
 } from '../../../src/shared/index.ts';
 
 describe('dates', () => {
+  it('writes a short date as day and month', () => {
+    assert.equal(shortDate('2026-03-09'), '09/03');
+  });
+
   it('writes a local date as year, month and day with leading zeros', () => {
     assert.equal(isoDate(new Date(2026, 0, 5, 23, 30)), '2026-01-05');
   });

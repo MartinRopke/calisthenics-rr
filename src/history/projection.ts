@@ -2,14 +2,14 @@ import { addDays } from '../shared/index.ts';
 import type { Level, Slot } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, isActive, isTrainingDay, warmupItems } from '../programs/index.ts';
-import type { WarmupStep } from '../programs/index.ts';
+import type { WarmupItem, WarmupStep } from '../programs/index.ts';
 import { finishWorkout } from '../workout/index.ts';
 import type { FinishInput } from '../workout/index.ts';
 import { applyFinish } from './sessions.ts';
 import type { State } from './sessions.ts';
 
 type Shown = { levelId: string; name: string; targets: number[] };
-type ProjectedItem = {
+export type ProjectedItem = {
   slot: Slot;
   name: string;
   kind: Level['kind'];
@@ -18,9 +18,11 @@ type ProjectedItem = {
   levelIdx: number;
   prev?: Readonly<{ name: string; targets: number[] }> | null;
   change?: 'level' | 'targets' | null;
+  // WHY: how much the first target went up since the workout before, in reps or seconds.
+  added?: number;
   promotedTo?: string;
 };
-type ProjectedWorkout = Readonly<{
+export type ProjectedWorkout = Readonly<{
   date: string;
   items: ProjectedItem[];
   warm: readonly WarmupStep[];
@@ -83,6 +85,7 @@ export const projectWorkouts = (
               : pv.targets.join() !== it.targets.join()
                 ? 'targets'
                 : null;
+          if (pv && it.change === 'targets') it.added = (it.targets[0] ?? 0) - (pv.targets[0] ?? 0);
           now[it.slot] = { levelId: it.levelId, name: it.name, targets: it.targets.slice() };
         });
         before = now;
@@ -100,3 +103,31 @@ export const projectWorkouts = (
   }
   return out;
 };
+
+const UPCOMING = 3;
+
+// WHY: Today shows the session done today, if any, the next workouts to pick from, and a preview of
+// the picked one. projectWorkouts never lists today, so nothing is dropped here. A picked day past
+// the end of the list shows today again.
+export const todayProjection = (state: Readonly<State>, todayStr: string, picked: number) => {
+  const upcoming = projectWorkouts(state, todayStr, UPCOMING);
+  const shownDay = picked > upcoming.length ? 0 : picked;
+  const preview = shownDay > 0 ? upcoming[shownDay - 1] : undefined;
+  return {
+    doneToday: state.sessions.findLast((s) => s.date === todayStr),
+    upcoming,
+    shownDay,
+    preview,
+    // WHY: a future day picked on Today shows the warm-up of that day.
+    warmup: preview ? preview.warm : warmupItems(state),
+  };
+};
+
+// WHY: a warm-up item opened from Today is the one of the day Today shows.
+export const shownWarmupItem = (
+  state: Readonly<State>,
+  todayStr: string,
+  picked: number,
+  id: string
+): WarmupItem | undefined =>
+  todayProjection(state, todayStr, picked).warmup.find((w) => w.id === id);

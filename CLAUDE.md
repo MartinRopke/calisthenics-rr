@@ -5,20 +5,20 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 ## Commands
 
 - `npm run check:fast` while working and before committing (about a second, the pre-commit hook runs it). `npm run check` before opening a pull request (CI runs it): it is the full definition of "ok", and its steps are in `scripts/check-steps.ts`.
-- `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). It compares every screen with the baselines in `test/e2e/baselines/`, and `npm run e2e:update` takes them again after a change meant to look different. Screenshots land in `shots/`, traces of failures in `playwright-report/`.
+- `npm run test:e2e` after touching `src/` (run `npm run e2e:install` once first). Screenshots land in `shots/`, traces of failures in `playwright-report/`.
 - `npm start` builds the app with Vite into `dist/` and serves it at http://localhost:8000. `npm run dev` runs Vite with hot reload at http://localhost:5173, with `/api` proxied to the home server. Opening an `index.html` from disk fails.
 - `npm run typecheck` runs `tsc` (also a step of `check:fast`).
 - `npm run format` rewrites files with Prettier. The other scripts are in `package.json`.
-- Git hooks in `.githooks/` (enabled by `npm install`) run `check:fast` on commit, the dash, English and internal reference checks on the message, and `check` plus `test:e2e` on push.
+- Git hooks in `.githooks/` (enabled by `npm install`) run `check:fast` on commit and the dash, English and internal reference checks on the message. Nothing runs on push: CI is the only full gate.
 
 ## Where things are
 
-- `src/` is what Vite bundles for the browser (ADR 0016). It has one module per domain concept, in this order: `shared/`, `exercises/`, `progression/`, `programs/`, `workout/`, `history/`, then `app/`, the imperative shell (ADR 0018). A module imports only the modules on its left, through their `index.ts`. README "Architecture and conventions" has the module table.
-- `src/app/app.js` maps clicks (`data-act`, the `H` object) to actions on the app store (`src/app/store.ts`, ADR 0019), which passes workout events to `src/workout/workout.ts`, and plays the sounds they return. Rules live in the modules, never in `app/`.
+- `src/` is what Vite bundles for the browser (ADR 0016). It has one module per domain concept, in this order: `shared/`, `exercises/`, `progression/`, `programs/`, `workout/`, `history/`, then `app/`, the imperative shell (ADR 0018). A module imports only the modules on its left, through their `index.ts`, or their `ui.ts` for components (ADR 0023). README "Architecture and conventions" has the module table.
+- `src/app/main.tsx` builds the app store (`src/app/store.ts`, ADR 0019) and the shell (`src/app/shell.ts`) and mounts the React root (`ScreenRoot.tsx`). The shell turns what the screens ask for into store actions, passes workout events to `src/workout/workout.ts`, saves the draft and plays the sounds they return. The hooks in `src/app/browser.ts` run the 250 ms tick, the wake lock and the browser events. Rules live in the modules, never in `app/`.
 - `server/main.ts` serves the build in `dist/` and `/api/state`.
 - `server/`, `scripts/` and `.claude/hooks/` are TypeScript that Node 24 runs as written, with no build: imports name the `.ts` file. Each folder's `tsconfig.json` extends `tsconfig.node.json` (Node types), and `npm run typecheck` checks all of them.
 - `test/` holds every test. `scripts/checks/` holds the custom checks, `.claude/hooks/` the Claude Code hooks, `.claude/skills/` the project skills (`new-adr`, `verify-ui`).
-- Path rules in `.claude/rules/` load when you open matching files: `domain.md`, `server.md`, `tests.md`, `content.md`.
+- Path rules in `.claude/rules/` load when you open matching files: `domain.md`, `server.md`, `tests.md`, `content.md`, `react.md`.
 - Domain terms: `GLOSSARY.md`. Decisions: `docs/decisions/`. Read README "Architecture and conventions" and the ADRs before a structural change, and record the decision as a new ADR.
 - Docs (CLAUDE.md, README, GLOSSARY, ADRs) change in the same commit as the behavior they describe.
 

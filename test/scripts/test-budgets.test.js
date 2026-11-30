@@ -7,7 +7,13 @@ const project = (name, env = {}) => projectsFor(env).find((p) => p.test.name ===
 
 test('a unit test fails after 200 ms', () => {
   assert.equal(project('unit').testTimeout, 200);
-  assert.deepEqual(project('unit').include, ['test/unit/**/*.test.{js,ts,tsx}']);
+  assert.deepEqual(project('unit').include, ['test/unit/**/*.test.{js,ts}']);
+});
+
+test('a component test renders into jsdom and fails after 200 ms', () => {
+  assert.equal(project('components').environment, 'jsdom');
+  assert.equal(project('components').testTimeout, 200);
+  assert.deepEqual(project('components').include, ['test/unit/**/*.test.tsx']);
 });
 
 test('no Vitest test is retried', () => {
@@ -16,6 +22,7 @@ test('no Vitest test is retried', () => {
 
 test('on CI each per test budget is 5 times looser, for a slow and cold runner', () => {
   assert.equal(project('unit', { CI: 'true' }).testTimeout, 1000);
+  assert.equal(project('components', { CI: 'true' }).testTimeout, 1000);
   assert.equal(project('scripts', { CI: 'true' }).testTimeout, 25_000);
   assert.equal(project('server', { CI: 'true' }).testTimeout, 25_000);
 });

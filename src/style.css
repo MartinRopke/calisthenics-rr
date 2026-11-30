@@ -381,6 +381,15 @@ ul {
   height: 3px;
   background: var(--ink);
 }
+/* A confirmation: its question, then its answers stacked */
+.confirm-text {
+  margin-top: 8px;
+}
+.confirm-choices {
+  margin-top: 18px;
+  display: grid;
+  gap: 10px;
+}
 .chip {
   display: inline-block;
   margin-top: 10px;
@@ -569,6 +578,13 @@ details.sess li span:last-child {
 .set-row p {
   font-size: 14px;
   color: var(--muted);
+}
+/* A core exercise with its variations under its name */
+.set-row.set-paths {
+  display: block;
+}
+.set-paths .pathsel {
+  margin-top: 8px;
 }
 .switch {
   width: 56px;

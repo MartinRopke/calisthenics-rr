@@ -21,6 +21,7 @@ ADR 0008 split `src/` by technical layer: `domain/`, `storage/`, `ui/`, `audio/`
 
 - The folder names say what the app does, and a new rule has one obvious module: the leftmost one that has everything it needs.
 - A wrong way import is a lint error, not a review comment. Moving a function to another module means exporting it from that module's index.
-- `shared/` stays generic: anything that knows about exercises or workouts belongs further right.
+- `shared/` stays generic: anything that knows about exercises or workouts belongs further right. ADR 0021 makes the one exception, the dictionary of texts.
 - `history/index.js` re-exports the storage adapter, so only `app/` and `profiles/` reach it. A module on the left that needs data from the history receives it as an argument.
+- ADR 0023 gives each module with components a second entry, `ui.ts`, so the index stays pure.
 - Each module converts to TypeScript on its own: the index is its public API, so the files behind it can change without touching the callers.

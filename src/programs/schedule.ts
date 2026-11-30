@@ -1,4 +1,5 @@
 import { addDays, dayDiff, weekday, weekStartISO, weekStarts } from '../shared/index.ts';
+import { WEEK_GOAL } from './rr.ts';
 
 const TRAINING_WEEKDAYS: readonly number[] = [0, 2, 4];
 
@@ -6,7 +7,7 @@ const TRAINING_WEEKDAYS: readonly number[] = [0, 2, 4];
 export const isTrainingDay = (date: string): boolean => TRAINING_WEEKDAYS.includes(weekday(date));
 
 type Dated = Readonly<{ date: string }>;
-type CalendarDay = Readonly<{
+export type CalendarDay = Readonly<{
   date: string;
   trained: boolean;
   state: 'past' | 'today' | 'future';
@@ -18,7 +19,11 @@ export type CalendarWeek = Readonly<{
   goalMet: boolean;
   current: boolean;
 }>;
-export type Hint = Readonly<{ kind: 'done' | 'rest' | 'go' | 'off'; text: string }>;
+// WHY: the screen words each kind of hint from the dictionary.
+export type Hint = 'done' | 'rest' | 'go' | 'off';
+
+// WHY: the weekly goal is met at WEEK_GOAL workouts, and more in a week leave nothing missing.
+export const weekGoalLeft = (count: number): number => Math.max(0, WEEK_GOAL - count);
 
 export const weekCalendar = (
   sessions: readonly Dated[],
@@ -50,15 +55,7 @@ export const scheduleHint = (sessions: readonly Dated[], todayStr: string): Hint
     if (!last || s.date > last) last = s.date;
   }
   const gap: number | null = last ? dayDiff(todayStr, last) : null;
-  if (gap === 0) return { kind: 'done', text: 'You already trained today.' };
-  if (gap === 1)
-    return {
-      kind: 'rest',
-      text: 'You trained yesterday. The guide asks for at least one day between workouts.',
-    };
-  if (isTrainingDay(todayStr)) return { kind: 'go', text: 'Today is a full routine day.' };
-  return {
-    kind: 'off',
-    text: 'Today is a skill, mobility or rest day. You can still train if you want.',
-  };
+  if (gap === 0) return 'done';
+  if (gap === 1) return 'rest';
+  return isTrainingDay(todayStr) ? 'go' : 'off';
 };

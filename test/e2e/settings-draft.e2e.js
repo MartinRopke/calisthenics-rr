@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { expect, test } from '@playwright/test';
 import {
+  HIT,
+  REST_SKIP,
   collectErrors,
   launchBrowser,
   newMobileContext,
   openApp,
+  openTab,
   reloadApp,
   settle,
   shot,
@@ -43,76 +46,79 @@ test.describe('settings, draft and backup', () => {
     const text = (sel) => pg.innerText(sel);
     const count = (sel) => pg.locator(sel).count();
 
-    await pg.click('[data-act=tab][data-tab=settings]');
-    await pg.click('[data-act=toggle-bar]');
-    ok(
-      (await pg.getAttribute('[data-act=toggle-bar]', 'aria-checked')) === 'true',
-      'bar toggle switches on'
-    );
-    await pg.click('[data-act=tab][data-tab=today]');
+    await openTab(pg, 'Settings');
+    const bar = pg.getByRole('switch', { name: 'I have a pull-up bar' });
+    await bar.click();
+    ok((await bar.getAttribute('aria-checked')) === 'true', 'bar toggle switches on');
+    await openTab(pg, 'Today');
     ok((await text('#app')).includes('Scapular pulls'), 'pull-up shows up with the bar');
-    await pg.click('[data-act=start]');
-    await pg.click('[data-act=w-begin]');
+    await pg.getByRole('button', { name: 'Start workout', exact: true }).click();
+    await pg.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     ok((await text('.w-name')).includes('Scapular pulls'), 'first exercise is pull-up');
-    await pg.click('[data-act=w-skip]');
+    await pg.getByRole('button', { name: 'Skip exercise', exact: true }).click();
     ok((await text('.w-name')).includes('Squat'), 'skipping goes to the squat');
-    await pg.click('[data-act=w-info]');
+    await pg.getByRole('button', { name: 'How to', exact: true }).click();
     await expect(pg.locator('#sheet'), 'sheet opens in workout').toContainText('How to');
     await settle(pg);
-    await pg.click('.ladder button >> nth=2');
+    await pg
+      .getByRole('group', { name: 'Progression ladder' })
+      .getByRole('button', { name: 'Split squat', exact: true })
+      .click();
     await settle(pg);
-    await pg.click('.sheet [data-act=sheet-close] >> nth=-1');
+    await pg.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     ok((await text('.w-name')).includes('Split'), 'level switch in workout');
     ok((await text('.w-body')).includes('per side'), 'per side shows up');
-    await pg.click('[data-act=w-log][data-hit="1"]');
-    await pg.click('[data-act=w-log][data-hit="1"]'); // WHY: the left side finishes the set.
-    await pg.click('[data-act=w-rest-skip]');
-    await pg.click('[data-act=w-skip]');
-    await pg.click('[data-act=w-exit]');
+    await pg.getByRole('button', { name: 'Hit target', exact: true }).click();
+    await pg.getByRole('button', { name: 'Hit target', exact: true }).click(); // WHY: the left side finishes the set.
+    await pg.locator(REST_SKIP).click();
+    await pg.getByRole('button', { name: 'Skip exercise', exact: true }).click();
+    await pg.getByRole('button', { name: 'Leave workout', exact: true }).click();
     const sheet = pg.locator('#sheet');
     await expect(sheet, 'leave menu shows options').toContainText('Save and finish');
     await expect(sheet, 'leave menu shows options').toContainText('continue later');
     await settle(pg);
-    await pg.click('[data-act=w-leave]');
+    await pg.getByRole('button', { name: 'Leave and continue later', exact: true }).click();
     await expect(pg.locator('#app'), 'back on Today with draft').toContainText('Continue workout');
     await settle(pg);
     await shot(pg, '10-draft');
-    await pg.click('[data-act=resume]');
+    await pg.getByRole('button', { name: 'Continue workout', exact: true }).click();
     await expect(pg.locator('.overlay'), 'resume returns to workout').toHaveCount(1);
     for (let i = 0; i < 40; i++) {
       if (await count('#holdTime')) break; // WHY: a hold starts its own timer on arrival
-      if (await count('[data-act=w-log][data-hit="1"]'))
-        await pg.click('[data-act=w-log][data-hit="1"]');
-      if (await count('[data-act=w-rest-skip]')) await pg.click('[data-act=w-rest-skip]');
+      if (await count(HIT)) await pg.locator(HIT).click();
+      if (await count(REST_SKIP)) await pg.locator(REST_SKIP).click();
     }
     ok((await count('#holdTime')) === 1, 'reached a hold');
     await shot(pg, '11-hold');
     // WHY: after the 3 s lead-in the hold counts in seconds.
     await expect(pg.locator('#holdTime'), 'timer counts').toHaveText(/^\d+ s/);
-    await pg.click('[data-act=w-log][data-hit="0"]'); // WHY: "Stop, missed" logs the set and moves on
+    await pg.getByRole('button', { name: 'Stop, missed', exact: true }).click(); // WHY: "Stop, missed" logs the set and moves on
     await expect(
-      pg.locator('[data-act=w-rest-skip], #holdTime'),
+      pg.locator(REST_SKIP).or(pg.locator('#holdTime')),
       'moves on after a missed hold'
     ).toHaveCount(1);
-    await pg.click('[data-act=w-exit]');
-    await pg.click('[data-act=w-finish]');
+    await pg.getByRole('button', { name: 'Leave workout', exact: true }).click();
+    await pg.getByRole('button', { name: 'Save and finish', exact: true }).click();
     await expect(pg.locator('.overlay'), 'summary shows on save').toContainText('Workout complete');
     await settle(pg);
     await shot(pg, '12-partial-summary', { fullPage: true });
-    await pg.click('[data-act=w-close]');
-    ok((await count('[data-act=resume]')) === 0, 'draft is gone after finishing');
-    await pg.click('[data-act=tab][data-tab=progress]');
+    await pg.getByRole('button', { name: 'Close', exact: true }).click();
+    ok(
+      (await count('role=button[name="Continue workout"s]')) === 0,
+      'draft is gone after finishing'
+    );
+    await openTab(pg, 'Progress');
     await pg.click('.gcard .bar >> nth=0');
     ok(
       (await pg.locator('.gcard .chart-cap').first().innerText()) !== '',
       'tapping a bar shows caption'
     );
-    await pg.click('[data-act=prog-tab][data-p=history]');
+    await pg.getByRole('button', { name: 'History', exact: true }).click();
     ok((await count('details.sess')) === 1, 'history lists the workout');
     await pg.click('details.sess summary');
     await shot(pg, '13-history', { fullPage: true });
-    await pg.click('[data-act=tab][data-tab=settings]');
-    backup = await pg.inputValue('#bk');
+    await openTab(pg, 'Settings');
+    backup = await pg.getByRole('textbox', { name: 'Backup data' }).inputValue();
     ok(backup.includes('"sessions":[{'), 'backup has sessions');
     await ctx.close();
   });
@@ -123,26 +129,29 @@ test.describe('settings, draft and backup', () => {
     const ok = (cond, name) => assert.ok(cond, name);
     const count = (sel) => pg.locator(sel).count();
     const openHistory = async () => {
-      await pg.click('[data-act=tab][data-tab=progress]');
-      await pg.click('[data-act=prog-tab][data-p=history]');
+      await openTab(pg, 'Progress');
+      await pg.getByRole('button', { name: 'History', exact: true }).click();
     };
 
-    await pg.click('[data-act=tab][data-tab=settings]');
+    await openTab(pg, 'Settings');
     ok((await pg.innerText('.page-head')).includes('in this browser'), 'local mode notice');
-    await pg.fill('#bk', backup);
-    await pg.click('[data-act=import-bk]');
+    await pg.getByRole('textbox', { name: 'Backup data' }).fill(backup);
+    await pg.getByRole('button', { name: 'Import', exact: true }).click();
     await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'import restores history');
     await reloadApp(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'local mode persists after reload');
-    await pg.click('[data-act=tab][data-tab=settings]');
-    await pg.fill('#bk', 'junk');
-    await pg.click('[data-act=import-bk]');
+    await openTab(pg, 'Settings');
+    await pg.getByRole('textbox', { name: 'Backup data' }).fill('junk');
+    await pg.getByRole('button', { name: 'Import', exact: true }).click();
     ok((await pg.innerText('#toast')).includes('Invalid'), 'invalid backup warns');
-    await pg.click('[data-act=reset-ask]');
-    await pg.click('[data-act=reset-do]');
+    await pg.getByRole('button', { name: 'Delete everything', exact: true }).click();
+    await pg
+      .getByRole('dialog', { name: 'Delete everything?' })
+      .getByRole('button', { name: 'Delete everything', exact: true })
+      .click();
     await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 0, 'clear all resets');
@@ -152,20 +161,21 @@ test.describe('settings, draft and backup', () => {
   test('3) dark theme', async () => {
     const { ctx, pg } = await newPage({ dark: true });
     await shot(pg, '14-dark');
-    await pg.click('[data-act=start]');
-    await pg.click('[data-act=w-begin]');
+    // WHY: the first test saved a workout today on this server, so Today offers to repeat it.
+    await pg.getByRole('button', { name: /^(Start|Repeat) workout$/ }).click();
+    await pg.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     await shot(pg, '15-dark-set');
     await ctx.close();
   });
 
   test('keeps the keyboard on the rest stepper after each press', async () => {
     const { ctx, pg } = await newPage();
-    await pg.click('[data-act=tab][data-tab=settings]');
-    const plus = pg.locator('[data-act=rest-main][data-d="1"]');
+    await openTab(pg, 'Settings');
+    const plus = pg.getByRole('button', { name: 'Increase rest for strength' });
     await plus.focus();
     await pg.keyboard.press('Enter');
     await pg.keyboard.press('Enter');
-    await expect(pg.locator('#rm')).toHaveText('120 s');
+    await expect(pg.getByText('120 s', { exact: true })).toBeVisible();
     await expect(plus).toBeFocused();
     await ctx.close();
   });

@@ -1,6 +1,12 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { buildSteps, isActive, restSeconds, warmupItems } from '../../../src/programs/index.ts';
+import {
+  activeSlotCount,
+  buildSteps,
+  isActive,
+  restSeconds,
+  warmupItems,
+} from '../../../src/programs/index.ts';
 import { defaultState } from '../../../src/history/index.ts';
 
 describe('workout structure', () => {
@@ -104,5 +110,14 @@ describe('warm-up', () => {
       "This is the level before today's",
       'Do it with clean technique, without rushing',
     ]);
+  });
+});
+
+describe('the exercises of a workout', () => {
+  it('counts the pull-up only with the bar', () => {
+    const s = defaultState();
+    const without = activeSlotCount(s);
+    s.settings.hasBar = true;
+    assert.equal(activeSlotCount(s), without + 1);
   });
 });

@@ -8,6 +8,11 @@ export const isoDate = (date?: Date): string => {
 export const utcIso = (d: Date): string => {
   return String(d.getUTCFullYear()) + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
 };
+// WHY: the screens show a date as day and month ("09/03").
+export const shortDate = (s: string): string => {
+  const [, m = '', day = ''] = s.split('-');
+  return day + '/' + m;
+};
 export const parseISO = (s: string): Date => {
   const [y, m, day] = s.split('-').map(Number);
   return new Date(Date.UTC(y ?? NaN, (m ?? NaN) - 1, day ?? NaN));

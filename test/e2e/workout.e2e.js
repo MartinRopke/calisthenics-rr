@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { expect, test } from '@playwright/test';
 import {
+  HIT,
+  LOG_SET,
+  REST_SKIP,
   collectErrors,
   launchBrowser,
   newMobileContext,
   openApp,
+  openTab,
   reloadApp,
   settle,
   shot,
@@ -33,40 +37,40 @@ test.describe('full workout', () => {
     await openApp(page, server.url);
     await shot(page, '01-today', { fullPage: true });
 
-    await page.click('[data-act=open-ex][data-slot=pushup]');
+    await page.getByRole('button', { name: /^Diamond push-up/ }).click();
     await settle(page);
     await shot(page, '02-sheet');
-    await page.click('.sheet [data-act=sheet-close] >> nth=-1');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
-    await page.click('[data-act=tab][data-tab=settings]');
+    await openTab(page, 'Settings');
     await shot(page, '03-settings', { fullPage: true });
-    await page.click('[data-act=tab][data-tab=today]');
+    await openTab(page, 'Today');
 
-    await page.click('[data-act=start]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await settle(page);
     await shot(page, '04-warmup');
     assert.equal(await count('.vid-box iframe'), 1);
     await shot(page, '04-warmup');
-    for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]');
+    for (let i = 0; i < 3; i++)
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
     assert.ok((await text('.w-name')).includes('Deadbugs'));
     // WHY: moving onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in.
     await expect(page.locator('#warmTime')).toHaveText(/^[321]$/);
     await expect(page.locator('#warmTime')).toHaveText(/^(30|29|28) s$/);
     await shot(page, '04b-warmup-timer');
-    await page.click('[data-act=w-warm-back]');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     assert.ok((await text('.w-name')).includes('GMB'));
-    await page.click('[data-act=w-warm-skip]');
-    await page.click('[data-act=w-warm-next]');
+    await page.getByRole('button', { name: 'Skip this item', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     await settle(page);
     await shot(page, '05-set');
 
     let steps = 0;
     let shotRest = false;
     for (;;) {
-      if ((await count('[data-act=w-log]')) === 0) break;
+      if ((await count(LOG_SET)) === 0) break;
       // WHY: a running hold only offers "Stop, missed", which also logs the set.
-      const hit = '[data-act=w-log][data-hit="1"]';
-      await page.click((await count(hit)) ? hit : '[data-act=w-log]');
+      await page.locator((await count(HIT)) ? HIT : LOG_SET).click();
       steps++;
       if (await count('#restTime')) {
         if (!shotRest) {
@@ -81,7 +85,7 @@ test.describe('full workout', () => {
           await expect(page.locator('.vid-keep iframe')).toHaveCount(1);
           await shot(page, '06b-rest-video');
         }
-        await page.click('[data-act=w-rest-skip]');
+        await page.locator(REST_SKIP).click();
       }
       if (steps > 60) break;
     }
@@ -90,10 +94,10 @@ test.describe('full workout', () => {
     await shot(page, '07-summary', { fullPage: true });
     console.log('sets logged:', steps);
     console.log('summary:', (await text('.w-body')).replace(/\n/g, ' | ').slice(0, 400));
-    await page.click('[data-act=w-close]');
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
     await settle(page);
     await shot(page, '08-today-after', { fullPage: true });
-    await page.click('[data-act=tab][data-tab=progress]');
+    await openTab(page, 'Progress');
     await shot(page, '09-progress', { fullPage: true });
 
     const saved = await page.evaluate(() => fetch('/api/state').then((r) => r.json()));
@@ -106,17 +110,19 @@ test.describe('full workout', () => {
     // WHY: a reload must read the data back from the server file.
     await page.evaluate(() => localStorage.removeItem('treinoRR.v1'));
     await reloadApp(page);
-    await page.click('[data-act=tab][data-tab=progress]');
+    await openTab(page, 'Progress');
     console.log(
       'after reload (server only):',
       (await page.innerText('#app')).replace(/\n/g, ' | ').slice(0, 200)
     );
-    await page.click('[data-act=tab][data-tab=today]');
+    await openTab(page, 'Today');
+    // WHY: the push-up row names its exercise beside the level, whatever the level is now.
+    const pushup = page.getByRole('button', { name: /Push-up · Level/ });
     console.log(
       'push-up level now:',
-      await text('[data-act=open-ex][data-slot=pushup] .ex-name'),
+      await pushup.locator('.ex-name').innerText(),
       '|',
-      await text('[data-act=open-ex][data-slot=pushup] .ex-target')
+      await pushup.locator('.ex-target').innerText()
     );
     await ctx.close();
     assert.deepEqual(errors, []);

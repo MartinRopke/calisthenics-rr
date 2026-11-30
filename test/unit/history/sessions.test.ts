@@ -5,8 +5,11 @@ import { finishWorkout } from '../../../src/workout/index.ts';
 import {
   applyFinish,
   defaultState,
+  causedLevelUp,
+  levelUps,
   seriesFor,
-  sessionSummaryText,
+  recentRecords,
+  sessionMinutes,
 } from '../../../src/history/index.ts';
 import type { State } from '../../../src/history/index.ts';
 import { mkW } from '../finished-workouts.ts';
@@ -150,12 +153,82 @@ describe('series of an exercise', () => {
   });
 });
 
-describe('summary of the sets', () => {
-  it('joins the reps with a dot', () => {
-    assert.equal(sessionSummaryText({ kind: 'reps', sets: [5, 5, 4] }), '5 · 5 · 4');
+describe('recent records of an exercise', () => {
+  const pushup = (sets: number[]): NonNullable<Entries> => ({
+    pushup: { levelId: 'pushup.dia', name: 'Diamond push-up', kind: 'reps', sets },
   });
 
-  it('adds seconds to a hold', () => {
-    assert.equal(sessionSummaryText({ kind: 'hold', sets: [20, 20] }), '20 · 20 s');
+  it('lists the last three workouts with the exercise, newest first', () => {
+    const s = {
+      sessions: [
+        at('a', '2026-11-16', pushup([5, 5, 5])),
+        at('b', '2026-11-18', pushup([6, 6, 6])),
+        at('c', '2026-11-19'),
+        at('d', '2026-11-20', pushup([7, 7, 7])),
+        at('e', '2026-11-23', pushup([8, 8, 8])),
+      ],
+    };
+    assert.deepEqual(
+      recentRecords(s, 'pushup').map((x) => [x.date, x.name, x.kind, x.sets]),
+      [
+        ['2026-11-23', 'Diamond push-up', 'reps', [8, 8, 8]],
+        ['2026-11-20', 'Diamond push-up', 'reps', [7, 7, 7]],
+        ['2026-11-18', 'Diamond push-up', 'reps', [6, 6, 6]],
+      ]
+    );
+  });
+});
+
+describe('level ups in the history', () => {
+  it('counts every exercise that moved up a level, across the workouts', () => {
+    const up = { name: 'Squat', sets: [8, 8, 8], promotedTo: 'Split squat' };
+    const s = {
+      sessions: [
+        at('a', '2026-11-16', { squat: up, pushup: { ...up, promotedTo: 'Full push-up' } }),
+        at('b', '2026-11-18', { squat: { name: 'Squat', sets: [5] } }),
+        at('c', '2026-11-20', { row: up }),
+        { id: 'd', date: '2026-11-23' },
+      ],
+    };
+    assert.equal(levelUps(s), 3);
+  });
+});
+
+describe('a session that caused a level up', () => {
+  const s = {
+    sessions: [
+      at('a', '2026-11-16', { squat: { name: 'Squat', sets: [8], promotedTo: 'Split squat' } }),
+      at('b', '2026-11-18', { squat: { name: 'Squat', sets: [5] } }),
+    ],
+  };
+
+  it('is found by its id', () => {
+    assert.equal(causedLevelUp(s, 'a'), true);
+  });
+
+  it('is not a session without a level up', () => {
+    assert.equal(causedLevelUp(s, 'b'), false);
+  });
+
+  it('is not a session that is not in the history', () => {
+    assert.equal(causedLevelUp(s, 'z'), false);
+  });
+});
+
+describe('length of a session in minutes', () => {
+  it('rounds to the nearest minute', () => {
+    assert.equal(sessionMinutes({ durationSec: 1769 }), 29);
+  });
+
+  it('shows at least one minute for a very short session', () => {
+    assert.equal(sessionMinutes({ durationSec: 10 }), 1);
+  });
+
+  it('has no length when the duration was not saved', () => {
+    assert.equal(sessionMinutes({}), null);
+  });
+
+  it('has no length when the duration is zero', () => {
+    assert.equal(sessionMinutes({ durationSec: 0 }), null);
   });
 });

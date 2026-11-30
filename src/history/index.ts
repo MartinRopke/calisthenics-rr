@@ -1,6 +1,14 @@
-export { defaultState, applyFinish, seriesFor, sessionSummaryText } from './sessions.ts';
+export {
+  defaultState,
+  applyFinish,
+  seriesFor,
+  recentRecords,
+  levelUps,
+  causedLevelUp,
+  sessionMinutes,
+} from './sessions.ts';
 export { weeklyCounts, weekStreak } from './weeks.ts';
-export { projectWorkouts } from './projection.ts';
+export { projectWorkouts, shownWarmupItem, todayProjection } from './projection.ts';
 export {
   pickLevel,
   pickPath,
@@ -18,7 +26,9 @@ export {
   migrate,
   serializeState,
   parseState,
+  backupText,
   mergeBackup,
   createHistoryStore,
 } from './storage.ts';
 export type { State } from './sessions.ts';
+export type { SyncStatus } from './storage.ts';

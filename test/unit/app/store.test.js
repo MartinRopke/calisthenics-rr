@@ -8,7 +8,7 @@ const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 const fresh = () => initialState(defaultState());
 const next = (s, action) => reduce(s, action).state;
 const withWorkout = (s = fresh()) =>
-  next(s, { type: 'workoutStarted', workout: start(s.data, T0) });
+  next(s, { type: 'workoutStarted', workout: start(s.data, T0), now: T0 });
 const event = (type) => ({ type: 'workoutEvent', event: { type }, now: T0, quiet: false });
 const tick = (now) => ({ type: 'workoutEvent', event: { type: 'tick' }, now, quiet: true });
 const loggedOneSet = () => next(next(withWorkout(), event('begin')), event('hit'));
@@ -17,6 +17,12 @@ describe('the app store', () => {
   it('starts on the Today tab with no workout and no sheet', () => {
     const s = createAppStore(fresh()).getState();
     assert.deepEqual([s.tab, s.workout, s.sheet], ['today', null, null]);
+  });
+
+  it('says the history is loading until the storage reports where it saved', () => {
+    const loading = fresh();
+    assert.equal(loading.sync, 'loading');
+    assert.equal(next(loading, { type: 'syncChanged', sync: 'local' }).sync, 'local');
   });
 
   it('opens Progress on the overview', () => {
@@ -52,6 +58,7 @@ describe('the app store', () => {
   it.each([
     ['Progress view', { type: 'progTab', progTab: 'overview' }],
     ['day', { type: 'pickDay', dayIdx: 0 }],
+    ['paused workout', { type: 'draftChanged', hasDraft: false }],
   ])('keeps the same state when the same %s is picked', (_name, action) => {
     const s = fresh();
     assert.equal(next(s, action), s);
@@ -90,6 +97,11 @@ describe('navigation, the sheet and the history', () => {
     assert.equal(next(fresh(), { type: 'progTab', progTab: 'history' }).progTab, 'history');
   });
 
+  it('knows of no paused workout until the shell reports one', () => {
+    assert.equal(fresh().hasDraft, false);
+    assert.equal(next(fresh(), { type: 'draftChanged', hasDraft: true }).hasDraft, true);
+  });
+
   it('remembers the picked day', () => {
     assert.equal(next(fresh(), { type: 'pickDay', dayIdx: 2 }).dayIdx, 2);
   });
@@ -110,6 +122,33 @@ describe('navigation, the sheet and the history', () => {
     assert.equal(s.tab, 'today');
   });
 
+  it('shows a toast', () => {
+    assert.equal(
+      next(fresh(), { type: 'toast', text: 'Squat skipped today' }).toast?.text,
+      'Squat skipped today'
+    );
+  });
+
+  it('shows the same text again as a new toast', () => {
+    const once = next(fresh(), { type: 'toast', text: 'Backup copied' });
+    const twice = next(once, { type: 'toast', text: 'Backup copied' });
+    assert.notEqual(twice.toast?.id, once.toast?.id);
+  });
+
+  it('hides the toast it shows', () => {
+    const shown = next(fresh(), { type: 'toast', text: 'Backup copied' });
+    assert.equal(next(shown, { type: 'toastHidden', id: shown.toast?.id }).toast, null);
+  });
+
+  it('keeps a newer toast when an older one times out', () => {
+    const first = next(fresh(), { type: 'toast', text: 'Backup copied' });
+    const second = next(first, { type: 'toast', text: 'Workout deleted' });
+    assert.equal(
+      next(second, { type: 'toastHidden', id: first.toast?.id }).toast?.text,
+      'Workout deleted'
+    );
+  });
+
   it('takes the changed history', () => {
     const data = { ...defaultState(), sessions: [{ id: 'a' }] };
     assert.equal(next(fresh(), { type: 'historyChanged', data }).data, data);
@@ -119,6 +158,14 @@ describe('navigation, the sheet and the history', () => {
 describe('the workout in progress', () => {
   it('starts a workout', () => {
     assert.equal(withWorkout().workout.phase, 'warmup');
+  });
+
+  it('keeps the time the workout started as the time it shows', () => {
+    assert.equal(withWorkout().lastEventAt, T0);
+  });
+
+  it('keeps the time of the last workout event as the time it shows', () => {
+    assert.equal(next(withWorkout(), tick(T0 + 5_000)).lastEventAt, T0 + 5_000);
   });
 
   it('clears the summary of the last workout on a new start', () => {
