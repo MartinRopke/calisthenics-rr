@@ -100,8 +100,7 @@ characterize(
       await tap('Save and finish', dialog('Leave workout?'));
       await seeText('Workout complete', workout());
       // WHY: 126 s passed on the clock, paused time included.
-      // WHY: "1 exercises" pins today's text as it is, plural and all.
-      await seeText('2 min · 1 exercises', workout());
+      await seeText('2 min · 1 exercise', workout());
       await seeText('5 · 4 · 5', workout());
       await tap('Close', workout());
       await seeText('Workout done today');

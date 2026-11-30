@@ -40,6 +40,20 @@ describe('small helpers', () => {
     assert.equal(V.esc('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
   });
 
+  it('countText uses the singular only for a count of 1', () => {
+    assert.equal(V.countText(1, 'exercise'), '1 exercise');
+    assert.equal(V.countText(0, 'exercise'), '0 exercises');
+    assert.equal(V.countText(9, 'workout'), '9 workouts');
+    assert.equal(V.countText(1, 'level up'), '1 level up');
+    assert.equal(V.countText(2, 'rep'), '2 reps');
+  });
+
+  it('amountText counts seconds on holds and reps on the rest', () => {
+    assert.equal(V.amountText('hold', 1), '1 s');
+    assert.equal(V.amountText('reps', 1), '1 rep');
+    assert.equal(V.amountText('reps', 5), '5 reps');
+  });
+
   it('shortDate turns ISO into dd/mm', () => {
     assert.equal(V.shortDate('2026-03-04'), '04/03');
   });
@@ -236,6 +250,14 @@ describe('viewProgress', () => {
     assert.ok(html.includes('Waiting for the equipment.'));
   });
 
+  it('captions a single set of one rep in the singular', () => {
+    const s = fresh();
+    addSession(s, '2026-03-04', { pushup: [1] });
+    const html = progress(s);
+    assert.ok(html.includes(' · 1 rep'));
+    assert.ok(!html.includes(' · 1 reps'));
+  });
+
   it('counts workouts and level ups and draws bars from the history', () => {
     const s = fresh();
     addSession(s, '2026-03-02', { pushup: [5, 5, 5] });
@@ -261,7 +283,7 @@ describe('viewProgress', () => {
     assert.ok(html.indexOf('04/03') < html.indexOf('02/03'));
     assert.equal(count(html, 'data-act="sess-del-ask"'), 2);
     assert.ok(html.includes('level up</span>'));
-    assert.ok(html.includes('1 exercises') && html.includes('30 min'));
+    assert.ok(html.includes('1 exercise ·') && html.includes('30 min'));
   });
 });
 

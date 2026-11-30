@@ -49,6 +49,16 @@ const targetText = (targets) => {
   return targets.every((t) => t === targets[0]) ? '3 × ' + targets[0] : targets.join(' · ');
 };
 
+// WHY: a count reads "1 exercise" but "2 exercises".
+export const countText = (n, word) => {
+  return n + ' ' + (n === 1 ? word : word + 's');
+};
+
+// WHY: holds count seconds, every other level counts reps.
+export const amountText = (kind, n) => {
+  return kind === 'hold' ? n + ' s' : countText(n, 'rep');
+};
+
 const changeHtml = (level, it) => {
   if (!it.change || !it.prev) return { tag: '', was: '' };
   if (it.change === 'level')
@@ -57,8 +67,7 @@ const changeHtml = (level, it) => {
       was: '<div class="chg-was">was: ' + esc(it.prev.name) + '</div>',
     };
   const d = it.targets[0] - it.prev.targets[0];
-  const text =
-    d > 0 ? '+' + d + (level.kind === 'hold' ? ' s' : d === 1 ? ' rep' : ' reps') : 'Changed';
+  const text = d > 0 ? '+' + amountText(level.kind, d) : 'Changed';
   return {
     tag: '<span class="chg">' + text + '</span>',
     was: '<div class="chg-was">was ' + targetText(it.prev.targets) + '</div>',
@@ -311,7 +320,7 @@ export const viewToday = (state, o) => {
       );
     })
     .join('');
-  let rows = group('Warm-up', warm.length + ' items', warmRows);
+  let rows = group('Warm-up', countText(warm.length, 'item'), warmRows);
   PAIRS.forEach((pair, i) => {
     rows += group(
       'Pair ' + (i + 1) + ' of 3',
@@ -342,8 +351,7 @@ export const viewToday = (state, o) => {
     const dn = Object.keys(doneToday.entries).length;
     statusHtml =
       '<div class="done-card"><span class="done-ico" aria-hidden="true">✓</span><div><b>Workout done today</b><p class="muted">' +
-      dn +
-      ' exercises' +
+      countText(dn, 'exercise') +
       (doneToday.durationSec
         ? ' · ' + Math.max(1, Math.round(doneToday.durationSec / 60)) + ' min'
         : '') +
@@ -378,8 +386,8 @@ export const viewToday = (state, o) => {
   let heading = doneToday ? 'Next workout' : "Today's workout",
     sub =
       'Warm-up and ' +
-      act +
-      ' exercises, in this order. Tap one for the video or to change its level.';
+      countText(act, 'exercise') +
+      ', in this order. Tap one for the video or to change its level.';
   if (dayIdx > 0) {
     const pd = proj[dayIdx - 1];
     const byslot = {};
@@ -421,7 +429,7 @@ export const viewToday = (state, o) => {
     };
     rows = group(
       'Warm-up',
-      pd.warm.length + ' items',
+      countText(pd.warm.length, 'item'),
       pd.warm
         .map((it) => {
           return (
@@ -630,7 +638,6 @@ export const viewProgress = (state, o) => {
           '</p>';
       else {
         const items = ser.map((r) => {
-          const u = r.kind === 'hold' ? ' s' : ' reps';
           return {
             v: r.total,
             up: r.promoted,
@@ -640,8 +647,9 @@ export const viewProgress = (state, o) => {
               ' · ' +
               r.name +
               ' · ' +
-              r.sets.join(' + ') +
-              u +
+              (r.sets.length === 1
+                ? amountText(r.kind, r.sets[0])
+                : r.sets.join(' + ') + (r.kind === 'hold' ? ' s' : ' reps')) +
               (r.promoted ? ' · moved up to ' + r.promotedTo : ''),
           };
         });
@@ -683,8 +691,7 @@ export const viewProgress = (state, o) => {
               '<details class="sess"><summary><span>' +
               shortDate(x.date) +
               '</span><span class="muted">' +
-              c +
-              ' exercises' +
+              countText(c, 'exercise') +
               (x.durationSec ? ' · ' + Math.max(1, Math.round(x.durationSec / 60)) + ' min' : '') +
               '</span></summary><ul>' +
               list +
