@@ -27,5 +27,5 @@ paths:
 
 ## Screens
 
-- `src/app/views.js` builds HTML strings as pure functions. Event wiring and the DOM live in `src/app/app.js`.
+- Screens move to React one at a time (ADR 0021). A React screen takes every text from `src/shared/dictionary.ts` through `useText()`. The screens not yet converted are HTML strings built by `src/app/views.js`, with event wiring and the DOM in `src/app/app.js`.
 - Every screen works at any window size on the Mac and at 390 px wide, with touch targets of at least 44 px. `src/style.css` carries the light and dark theme.

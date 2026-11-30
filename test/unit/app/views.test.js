@@ -28,7 +28,6 @@ const addSession = (state, date, sets) => {
 const today = (state, o) =>
   V.viewToday(state, { today: TODAY, now: NOW, draft: null, dayIdx: 0, ...o });
 const progress = (state, o) => V.viewProgress(state, { today: TODAY, progTab: 'overview', ...o });
-const settings = (state, o) => V.viewSettings(state, { sync: 'file', ...o });
 
 const assertClean = (html) => {
   assert.ok(!html.includes('undefined'), 'output contains "undefined"');
@@ -103,13 +102,6 @@ describe('small helpers', () => {
     assert.equal(meta.includes(' · '), S.label.toLowerCase() !== lvl.name.toLowerCase());
     const same = V.metaLine(s, { label: lvl.name }, lvl, 'pushup');
     assert.equal(same, V.levelText(s, 'pushup'));
-  });
-
-  it('stepper builds minus and plus buttons around the value', () => {
-    const html = V.stepper('rest-main', 'rm', 90, ' s');
-    assert.ok(html.includes('data-act="rest-main" data-d="-1"'));
-    assert.ok(html.includes('data-act="rest-main" data-d="1"'));
-    assert.ok(html.includes('id="rm">90 s</span>'));
   });
 
   it('barChart draws one bar per item, a goal line and a caption', () => {
@@ -290,85 +282,6 @@ describe('viewProgress', () => {
   });
 });
 
-describe('viewSettings', () => {
-  it('shows the sync note, switches and steppers', () => {
-    const s = fresh();
-    const html = settings(s);
-    assertClean(html);
-    assert.ok(
-      html.includes('<h1>Settings</h1><p>Saved to the file data/treino.json on this computer.</p>')
-    );
-    assert.ok(
-      html.includes('aria-checked="false" aria-label="I have a pull-up bar" data-act="toggle-bar"')
-    );
-    assert.ok(
-      html.includes(
-        'aria-checked="false" aria-label="I have a safe dip setup" data-act="toggle-dip"'
-      )
-    );
-    assert.ok(html.includes('id="rm">90 s</span>'));
-    assert.ok(html.includes('id="rc">60 s</span>'));
-    s.settings.hasBar = true;
-    assert.ok(settings(s).includes('aria-checked="true" aria-label="I have a pull-up bar"'));
-  });
-
-  it('has a path picker for each core exercise with the current one pressed', () => {
-    const s = fresh();
-    const html = settings(s);
-    ['core_ae', 'core_ar', 'core_ex'].forEach((slot) => {
-      const paths = LADDERS[slot].paths;
-      Object.keys(paths).forEach((k) => {
-        const pressed = k === s.levels[slot].path;
-        assert.ok(
-          html.includes(
-            'data-act="set-path" data-slot="' +
-              slot +
-              '" data-path="' +
-              k +
-              '" aria-pressed="' +
-              pressed +
-              '"'
-          ),
-          slot + k
-        );
-      });
-    });
-  });
-
-  it('puts an escaped JSON backup in the textarea', () => {
-    const s = fresh();
-    const html = settings(s);
-    const m = html.match(/<textarea id="bk"[^>]*>([\s\S]*?)<\/textarea>/);
-    assert.ok(m);
-    const json = m[1]
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&amp;/g, '&');
-    const back = JSON.parse(json);
-    assert.equal(back.v, 1);
-    assert.deepEqual(back.settings, s.settings);
-    assert.ok(
-      html.includes('data-act="copy-bk"') &&
-        html.includes('data-act="import-bk"') &&
-        html.includes('data-act="reset-ask"')
-    );
-  });
-
-  it('words each sync status code', () => {
-    const note = (sync) =>
-      settings(fresh(), { sync }).match(/<h1>Settings<\/h1><p>([^<]*)<\/p>/)[1];
-    assert.equal(note('loading'), 'Loading…');
-    assert.equal(note('file'), 'Saved to the file data/treino.json on this computer.');
-    assert.equal(
-      note('file-error'),
-      'Could not save to the file. Your data stays in this browser.'
-    );
-    assert.equal(note('local'), 'No server file here: your data stays only in this browser.');
-  });
-});
-
 describe('video embed', () => {
   it('embeds through the no-cookie domain with the video id', () => {
     const url = V.videoEmbedUrl('abc123');
@@ -487,20 +400,6 @@ describe('preview of a future workout: what changed', () => {
     const html = preview(fresh(), 0);
     assert.ok(!html.includes('class="ex changed"'));
     assert.ok(!html.includes('class="chg"'));
-  });
-});
-
-describe('settings: sound check', () => {
-  it('has a Test sound button, so a silent browser can be told apart from a silent app', () => {
-    const html = settings(fresh());
-    assertClean(html);
-    assert.ok(html.includes('data-act="sound-test"'));
-    assert.ok(html.includes('Test sound'));
-  });
-
-  it('keeps every label in English', () => {
-    assert.ok(!settings(fresh()).includes('Apagar'));
-    assert.ok(settings(fresh()).includes('Delete everything'));
   });
 });
 

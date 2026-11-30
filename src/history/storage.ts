@@ -27,7 +27,7 @@ type Stored = Readonly<Record<string, unknown>>;
 type Answer = Readonly<{ ok: boolean; json?: () => Promise<unknown> }>;
 type Fetch = (url: string, init?: RequestInit) => Promise<Answer>;
 type BrowserStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-type SyncStatus = 'loading' | 'file' | 'file-error' | 'local';
+export type SyncStatus = 'loading' | 'file' | 'file-error' | 'local';
 type StoreOptions = Readonly<{
   fetch?: Fetch | null;
   localStorage?: BrowserStorage | null;
@@ -148,6 +148,14 @@ const withDefaults = (loaded: Stored | null, defaults: Readonly<State>): State =
     read.unreadable
   );
 };
+
+export const backupText = (state: Readonly<State>): string =>
+  JSON.stringify({
+    v: 1,
+    settings: state.settings,
+    levels: state.levels,
+    sessions: state.sessions,
+  });
 
 // WHY: throws on a backup without levels or sessions, so the caller can tell the person it is invalid.
 export const mergeBackup = (state: Readonly<State>, raw: unknown): State => {

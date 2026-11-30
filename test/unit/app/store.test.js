@@ -19,6 +19,12 @@ describe('the app store', () => {
     assert.deepEqual([s.tab, s.workout, s.sheet], ['today', null, null]);
   });
 
+  it('says the history is loading until the storage reports where it saved', () => {
+    const loading = fresh();
+    assert.equal(loading.sync, 'loading');
+    assert.equal(next(loading, { type: 'syncChanged', sync: 'local' }).sync, 'local');
+  });
+
   it('opens Progress on the overview', () => {
     assert.equal(fresh().progTab, 'overview');
   });

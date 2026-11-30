@@ -1,4 +1,4 @@
-import { createSounds, isoDate } from '../shared/index.ts';
+import { createSounds, isoDate, en } from '../shared/index.ts';
 import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, WARMUP, warmupItems } from '../programs/index.ts';
@@ -8,11 +8,8 @@ import {
   seriesFor,
   sessionSummaryText,
   createHistoryStore,
-  mergeBackup,
   pickLevel,
   pickPath,
-  toggleSetting,
-  adjustRest,
   swapWarmup,
   deleteSession,
   startOver,
@@ -26,7 +23,6 @@ import {
   todayProjection,
   viewToday,
   viewProgress,
-  viewSettings,
   tabbar,
   videoEmbedUrl,
   videoWatchUrl,
@@ -34,6 +30,7 @@ import {
 } from './views.js';
 import { createAppStore, initialState } from './store.ts';
 import { createWakeLock } from './wake-lock.ts';
+import { mountSettings } from './SettingsRoot.tsx';
 
 const historyStore = createHistoryStore();
 const app = createAppStore(initialState(defaultState()));
@@ -59,8 +56,8 @@ const $ = (s) => {
 const save = () => {
   historyStore.save(appState().data);
 };
-historyStore.onStatus(() => {
-  if (appState().tab === 'settings') render();
+historyStore.onStatus((sync) => {
+  app.dispatch({ type: 'syncChanged', sync });
 });
 
 const saveDraft = () => {
@@ -87,17 +84,47 @@ const shownDay = () => {
   const { data, dayIdx } = appState();
   return dayIdx > todayProjection(data, isoDate()).proj.length ? 0 : dayIdx;
 };
-// WHY: a rest time stepper is pressed several times in a row, so the redraw after each press keeps
-// the keyboard focus on it.
-const STEPPERS = ['rest-main', 'rest-core'];
-const focusedStepper = () => {
-  const el = document.activeElement;
-  if (!el || !el.dataset || !STEPPERS.includes(el.dataset.act)) return '';
-  return '[data-act="' + el.dataset.act + '"][data-d="' + el.dataset.d + '"]';
+// WHY: Settings is a React screen (ADR 0021). It redraws itself from the store, so render only
+// mounts it on arrival and unmounts it when another tab opens.
+const settingsShell = {
+  change: (change) => {
+    changeHistory(change);
+    return appState().data;
+  },
+  toast: (text) => {
+    toast(text);
+  },
+  testSound: () => {
+    prepAudio();
+    sounds.play('chime');
+    return sounds.state();
+  },
+  askStartOver: () => {
+    const words = en.settings.startOver;
+    confirmBox(words.ask, words.askText, [
+      { label: words.confirm, act: 'reset-do' },
+      { label: words.cancel, act: 'sheet-close', cls: 'ghost' },
+    ]);
+  },
+};
+let unmountSettings = null;
+const renderSettings = () => {
+  if (unmountSettings) return;
+  $('#app').innerHTML = '<div class="view-enter"></div>' + tabbar('settings');
+  unmountSettings = mountSettings($('#app .view-enter'), app, settingsShell);
 };
 let lastTab = '';
 const render = () => {
   const { data, tab, progTab, workout } = appState();
+  if (tab === 'settings') {
+    renderSettings();
+    lastTab = tab;
+    return;
+  }
+  if (unmountSettings) {
+    unmountSettings();
+    unmountSettings = null;
+  }
   let v;
   if (tab === 'today') {
     v = viewToday(data, {
@@ -106,13 +133,10 @@ const render = () => {
       draft: workout ? null : loadDraft(),
       dayIdx: shownDay(),
     });
-  } else if (tab === 'progress') v = viewProgress(data, { today: isoDate(), progTab: progTab });
-  else v = viewSettings(data, { sync: historyStore.status() });
-  const stepper = focusedStepper();
+  } else v = viewProgress(data, { today: isoDate(), progTab: progTab });
   $('#app').innerHTML =
     '<div class="' + (tab !== lastTab ? 'view-enter' : '') + '">' + v + '</div>' + tabbar(tab);
   lastTab = tab;
-  if (stepper) $('#app ' + stepper).focus({ preventScroll: true });
 };
 
 // WHY: the box shows the thumbnail and loads the player only on tap, which saves data and keeps the
@@ -924,58 +948,6 @@ const H = {
   'set-path': (el) => {
     changeHistory(pickPath, el.dataset.slot, el.dataset.path);
   },
-  'toggle-dip': () => {
-    changeHistory(toggleSetting, 'hasDip');
-    toast(
-      appState().data.settings.hasDip ? 'Dip added to your workout' : 'Dip left out of your workout'
-    );
-  },
-  'toggle-bar': () => {
-    changeHistory(toggleSetting, 'hasBar');
-    toast(
-      appState().data.settings.hasBar
-        ? 'Pull-up added to your workout'
-        : 'Pull-up left out of your workout'
-    );
-  },
-  'rest-main': (el) => {
-    changeHistory(adjustRest, 'restMain', +el.dataset.d);
-  },
-  'rest-core': (el) => {
-    changeHistory(adjustRest, 'restCore', +el.dataset.d);
-  },
-  'copy-bk': () => {
-    const ta = $('#bk');
-    ta.focus();
-    ta.select();
-    let done = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(ta.value).then(
-          () => {
-            toast('Backup copied');
-          },
-          () => {
-            toast('Text selected, copy it manually');
-          }
-        );
-        done = true;
-      }
-    } catch {
-      // WHY: the clipboard is optional, and the toast below asks for a manual copy.
-    }
-    if (!done) toast('Text selected, copy it manually');
-  },
-  'import-bk': () => {
-    try {
-      const backup = JSON.parse($('#bk').value);
-      const before = appState().data.sessions.length;
-      changeHistory(mergeBackup, backup);
-      toast(countText(appState().data.sessions.length - before, 'workout') + ' imported');
-    } catch {
-      toast('Invalid backup. Paste the full text.');
-    }
-  },
   'sess-del-ask': (el) => {
     const s = appState().data.sessions.filter((x) => {
       return x.id === el.dataset.id;
@@ -1001,20 +973,10 @@ const H = {
     closeSheet();
     toast('Workout deleted');
   },
-  'reset-ask': () => {
-    confirmBox(
-      'Delete everything?',
-      'Your workout history is deleted and the levels go back to the start. This cannot be undone.',
-      [
-        { label: 'Delete everything', act: 'reset-do' },
-        { label: 'Cancel', act: 'sheet-close', cls: 'ghost' },
-      ]
-    );
-  },
   'reset-do': () => {
     changeHistory(startOver);
     closeSheet();
-    toast('Everything deleted');
+    toast(en.settings.startOver.done);
   },
   bar: (el) => {
     const box = el.closest('.chart-box');
@@ -1090,14 +1052,6 @@ const H = {
   },
   'w-log': (el) => {
     send({ type: el && el.dataset && el.dataset.hit === '0' ? 'miss' : 'hit' });
-  },
-  'sound-test': () => {
-    prepAudio();
-    sounds.play('chime');
-    const st = sounds.state();
-    toast(
-      st ? 'Sound is ' + st + '. You should hear a chime.' : 'This browser has no sound support.'
-    );
   },
   'w-pause': () => {
     send({ type: 'pause' });

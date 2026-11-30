@@ -44,11 +44,9 @@ test.describe('settings, draft and backup', () => {
     const count = (sel) => pg.locator(sel).count();
 
     await pg.click('[data-act=tab][data-tab=settings]');
-    await pg.click('[data-act=toggle-bar]');
-    ok(
-      (await pg.getAttribute('[data-act=toggle-bar]', 'aria-checked')) === 'true',
-      'bar toggle switches on'
-    );
+    const bar = pg.getByRole('switch', { name: 'I have a pull-up bar' });
+    await bar.click();
+    ok((await bar.getAttribute('aria-checked')) === 'true', 'bar toggle switches on');
     await pg.click('[data-act=tab][data-tab=today]');
     ok((await text('#app')).includes('Scapular pulls'), 'pull-up shows up with the bar');
     await pg.click('[data-act=start]');
@@ -112,7 +110,7 @@ test.describe('settings, draft and backup', () => {
     await pg.click('details.sess summary');
     await shot(pg, '13-history', { fullPage: true });
     await pg.click('[data-act=tab][data-tab=settings]');
-    backup = await pg.inputValue('#bk');
+    backup = await pg.getByRole('textbox', { name: 'Backup data' }).inputValue();
     ok(backup.includes('"sessions":[{'), 'backup has sessions');
     await ctx.close();
   });
@@ -129,8 +127,8 @@ test.describe('settings, draft and backup', () => {
 
     await pg.click('[data-act=tab][data-tab=settings]');
     ok((await pg.innerText('.page-head')).includes('in this browser'), 'local mode notice');
-    await pg.fill('#bk', backup);
-    await pg.click('[data-act=import-bk]');
+    await pg.getByRole('textbox', { name: 'Backup data' }).fill(backup);
+    await pg.getByRole('button', { name: 'Import', exact: true }).click();
     await settle(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'import restores history');
@@ -138,10 +136,10 @@ test.describe('settings, draft and backup', () => {
     await openHistory();
     ok((await count('details.sess')) === 1, 'local mode persists after reload');
     await pg.click('[data-act=tab][data-tab=settings]');
-    await pg.fill('#bk', 'junk');
-    await pg.click('[data-act=import-bk]');
+    await pg.getByRole('textbox', { name: 'Backup data' }).fill('junk');
+    await pg.getByRole('button', { name: 'Import', exact: true }).click();
     ok((await pg.innerText('#toast')).includes('Invalid'), 'invalid backup warns');
-    await pg.click('[data-act=reset-ask]');
+    await pg.getByRole('button', { name: 'Delete everything', exact: true }).click();
     await pg.click('[data-act=reset-do]');
     await settle(pg);
     await openHistory();
@@ -161,11 +159,11 @@ test.describe('settings, draft and backup', () => {
   test('keeps the keyboard on the rest stepper after each press', async () => {
     const { ctx, pg } = await newPage();
     await pg.click('[data-act=tab][data-tab=settings]');
-    const plus = pg.locator('[data-act=rest-main][data-d="1"]');
+    const plus = pg.getByRole('button', { name: 'Increase rest for strength' });
     await plus.focus();
     await pg.keyboard.press('Enter');
     await pg.keyboard.press('Enter');
-    await expect(pg.locator('#rm')).toHaveText('120 s');
+    await expect(pg.getByText('120 s', { exact: true })).toBeVisible();
     await expect(plus).toBeFocused();
     await ctx.close();
   });

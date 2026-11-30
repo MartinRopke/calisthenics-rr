@@ -18,7 +18,9 @@ export {
   migrate,
   serializeState,
   parseState,
+  backupText,
   mergeBackup,
   createHistoryStore,
 } from './storage.ts';
 export type { State } from './sessions.ts';
+export type { SyncStatus } from './storage.ts';

@@ -1,10 +1,24 @@
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 
 // WHY: a project per test folder gives each its own time budget (ADR 0017): unit tests are pure
 // and must stay fast, while script and server tests spawn processes.
-const testProject = (name, testTimeout) => ({
+const testProject = (name, testTimeout, include = [`test/${name}/**/*.test.{js,ts}`]) => ({
   extends: true,
-  test: { name, include: [`test/${name}/**/*.test.{js,ts,tsx}`], testTimeout },
+  test: { name, include, testTimeout },
+});
+
+// WHY: component tests render React into jsdom, a browser stand in, while every other test runs
+// in plain Node.
+const componentProject = (testTimeout) => ({
+  extends: true,
+  test: {
+    name: 'components',
+    include: ['test/unit/**/*.test.tsx'],
+    environment: 'jsdom',
+    setupFiles: ['test/unit/setup-components.ts'],
+    testTimeout,
+  },
 });
 
 // WHY: a CI runner is slower and cold, so the first test of a file there also pays for loading
@@ -16,12 +30,14 @@ export const projectsFor = (env) => {
   const factor = env.CI ? CI_FACTOR : 1;
   return [
     testProject('unit', 200 * factor),
+    componentProject(200 * factor),
     testProject('scripts', 5000 * factor),
     testProject('server', 5000 * factor),
   ];
 };
 
 export default defineConfig({
+  plugins: [react()],
   test: {
     // WHY: vite.config.mjs roots the app at src/, but the tests live in test/ (ADR 0010).
     root: import.meta.dirname,

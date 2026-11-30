@@ -76,14 +76,11 @@ characterize(
       await page().getByRole('switch', { name: 'I have a safe dip setup' }).click();
       await seeToast('Dip added to your workout');
 
-      // WHY: the first stepper is the strength rest and the second the core rest.
-      const increase = page().getByRole('button', { name: 'Increase', exact: true });
-      const decrease = page().getByRole('button', { name: 'Decrease', exact: true });
-      await increase.nth(0).click();
+      await tap('Increase rest for strength');
       await seeText('105 s');
-      for (let i = 0; i < 8; i++) await decrease.nth(0).click();
+      for (let i = 0; i < 8; i++) await tap('Decrease rest for strength');
       await seeText('30 s');
-      await decrease.nth(1).click();
+      await tap('Decrease rest for core');
       await seeText('45 s');
 
       await tabTo('Today');

@@ -6,6 +6,8 @@ import vitest from '@vitest/eslint-plugin';
 import playwright from 'eslint-plugin-playwright';
 import testingLibrary from 'eslint-plugin-testing-library';
 import boundaries from 'eslint-plugin-boundaries';
+import reactHooks from 'eslint-plugin-react-hooks';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import { local } from './scripts/eslint/plugin.ts';
 
 const NON_ARROW_FUNCTION =
@@ -51,6 +53,15 @@ const TS_RULES = {
   '@typescript-eslint/no-floating-promises': 'error',
   '@typescript-eslint/switch-exhaustiveness-check': 'error',
   '@typescript-eslint/consistent-type-imports': 'error',
+};
+
+const COMPONENTS = ['**/*.tsx'];
+
+// WHY: the React rules of ADR 0016. A missing effect dependency is a bug, so it is an error too.
+const REACT_RULES = {
+  ...reactHooks.configs.flat.recommended.rules,
+  'react-hooks/exhaustive-deps': 'error',
+  ...jsxA11y.flatConfigs.recommended.rules,
 };
 
 const UNIT_TESTS = ['test/{unit,scripts,server}/**/*.test.{js,ts,tsx}'];
@@ -205,6 +216,12 @@ export default [
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: TS_RULES,
+  },
+  {
+    files: COMPONENTS,
+    plugins: { 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
+    languageOptions: jsxA11y.flatConfigs.recommended.languageOptions,
+    rules: REACT_RULES,
   },
   {
     files: [

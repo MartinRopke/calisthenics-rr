@@ -1,7 +1,7 @@
 import { advance } from '../workout/index.ts';
 import type { Advanced, Finished, Session, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
-import type { State } from '../history/index.ts';
+import type { State, SyncStatus } from '../history/index.ts';
 
 type Tab = 'today' | 'progress' | 'settings';
 type ProgTab = 'overview' | 'history';
@@ -38,6 +38,7 @@ type Sheet =
 
 export interface AppState {
   readonly data: History;
+  readonly sync: SyncStatus;
   readonly tab: Tab;
   readonly progTab: ProgTab;
   readonly dayIdx: number;
@@ -51,6 +52,7 @@ export interface AppState {
 
 export type Action =
   | { readonly type: 'historyChanged'; readonly data: History }
+  | { readonly type: 'syncChanged'; readonly sync: SyncStatus }
   | { readonly type: 'tab'; readonly tab: Tab }
   | { readonly type: 'progTab'; readonly progTab: ProgTab }
   | { readonly type: 'pickDay'; readonly dayIdx: number }
@@ -82,6 +84,7 @@ export interface Step extends Outcome {
 
 export const initialState = (data: History): AppState => ({
   data,
+  sync: 'loading',
   tab: 'today',
   progTab: 'overview',
   dayIdx: 0,
@@ -142,6 +145,8 @@ const reduceState = (
   switch (action.type) {
     case 'historyChanged':
       return set(state, 'data', action.data);
+    case 'syncChanged':
+      return set(state, 'sync', action.sync);
     case 'tab':
       return set(state, 'tab', action.tab);
     case 'progTab':

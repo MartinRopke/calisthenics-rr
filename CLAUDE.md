@@ -18,7 +18,7 @@ Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guid
 - `server/main.ts` serves the build in `dist/` and `/api/state`.
 - `server/`, `scripts/` and `.claude/hooks/` are TypeScript that Node 24 runs as written, with no build: imports name the `.ts` file. Each folder's `tsconfig.json` extends `tsconfig.node.json` (Node types), and `npm run typecheck` checks all of them.
 - `test/` holds every test. `scripts/checks/` holds the custom checks, `.claude/hooks/` the Claude Code hooks, `.claude/skills/` the project skills (`new-adr`, `verify-ui`).
-- Path rules in `.claude/rules/` load when you open matching files: `domain.md`, `server.md`, `tests.md`, `content.md`.
+- Path rules in `.claude/rules/` load when you open matching files: `domain.md`, `server.md`, `tests.md`, `content.md`, `react.md`.
 - Domain terms: `GLOSSARY.md`. Decisions: `docs/decisions/`. Read README "Architecture and conventions" and the ADRs before a structural change, and record the decision as a new ADR.
 - Docs (CLAUDE.md, README, GLOSSARY, ADRs) change in the same commit as the behavior they describe.
 
