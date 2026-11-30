@@ -1,27 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { WARMUP } from '../../../src/programs/index.ts';
 import { start } from '../../../src/workout/index.ts';
-import type { WorkoutEvent } from '../../../src/workout/index.ts';
-import { defaultState } from '../../../src/history/index.ts';
+import { defaultState, pickLevel, pickPath } from '../../../src/history/index.ts';
 import { AppStoreProvider } from '../../../src/app/AppStore.tsx';
 import { Sheets } from '../../../src/app/Sheets.tsx';
 import type { SheetShell } from '../../../src/app/Sheets.tsx';
 import { createAppStore, initialState } from '../../../src/app/store.ts';
 import type { AppStore, Ask } from '../../../src/app/store.ts';
 
-// WHY: a stand in for the app shell, which saves each change, passes events to the workout and
-// runs the answer of a confirmation.
+// WHY: a stand in for the app shell, which saves the level or variation picked and runs the answer
+// of a confirmation.
 const renderSheets = () => {
   const store = createAppStore(initialState(defaultState()));
   const answers: unknown[] = [];
   const shell: SheetShell = {
-    change: (change) => {
-      store.dispatch({ type: 'historyChanged', data: change(store.getState().data) });
-      return store.getState().data;
+    pickLevel: (slot, idx) => {
+      store.dispatch({ type: 'historyChanged', data: pickLevel(store.getState().data, slot, idx) });
     },
-    send: (event: WorkoutEvent) => {
-      store.dispatch({ type: 'workoutEvent', event, now: Date.now(), quiet: false });
+    pickPath: (slot, path) => {
+      store.dispatch({ type: 'historyChanged', data: pickPath(store.getState().data, slot, path) });
     },
     close: () => {
       store.dispatch({ type: 'sheet', sheet: null });
@@ -74,6 +73,7 @@ const ask = (store: AppStore, question: Ask) => {
     store.dispatch({ type: 'sheet', sheet: { kind: 'confirm', ask: question } });
   });
 };
+const [shoulder] = WARMUP;
 const ladderButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Progression ladder' })).getByRole('button', { name });
 
@@ -117,14 +117,6 @@ describe('the sheets of the app', () => {
     expect(store.getState().data.levels.core_ae.path).toBe('hlr');
   });
 
-  it('change the level in the workout in progress too', async () => {
-    const { store, user } = renderSheets();
-    startWorkout(store);
-    openExercise(store, 'pushup', 'workout');
-    await user.click(ladderButton('Full push-up'));
-    expect(store.getState().workout?.logged.pushup?.level.name).toBe('Full push-up');
-  });
-
   it('lock the ladder once sets of the exercise were done in the workout', () => {
     const { store } = renderSheets();
     startWorkout(store);
@@ -143,7 +135,7 @@ describe('the sheets of the app', () => {
   it('show the warm-up sheet the store asks for', () => {
     const { store } = renderSheets();
     act(() => {
-      store.dispatch({ type: 'sheet', sheet: { kind: 'warm', id: 'shoulder' } });
+      store.dispatch({ type: 'sheet', sheet: { kind: 'warm', item: shoulder } });
     });
     expect(screen.getByRole('dialog', { name: "Yuri's shoulder band warmup" })).toBeInTheDocument();
   });

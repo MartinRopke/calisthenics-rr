@@ -2,7 +2,7 @@ import { addDays } from '../shared/index.ts';
 import type { Level, Slot } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { SLOT_ORDER, isActive, isTrainingDay, warmupItems } from '../programs/index.ts';
-import type { WarmupStep } from '../programs/index.ts';
+import type { WarmupItem, WarmupStep } from '../programs/index.ts';
 import { finishWorkout } from '../workout/index.ts';
 import type { FinishInput } from '../workout/index.ts';
 import { applyFinish } from './sessions.ts';
@@ -122,3 +122,12 @@ export const todayProjection = (state: Readonly<State>, todayStr: string, picked
     warmup: preview ? preview.warm : warmupItems(state),
   };
 };
+
+// WHY: a warm-up item opened from Today is the one of the day Today shows.
+export const shownWarmupItem = (
+  state: Readonly<State>,
+  todayStr: string,
+  picked: number,
+  id: string
+): WarmupItem | undefined =>
+  todayProjection(state, todayStr, picked).warmup.find((w) => w.id === id);

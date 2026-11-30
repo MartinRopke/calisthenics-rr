@@ -104,7 +104,8 @@ describe('the shell of the screens', () => {
   it('opens a warm-up item of the day', () => {
     const s = setup();
     s.shell.today.openWarmup('shoulder');
-    assert.deepEqual(state(s).sheet, { kind: 'warm', id: 'shoulder' });
+    const sheet = state(s).sheet;
+    assert.equal(sheet?.kind === 'warm' ? sheet.item.id : null, 'shoulder');
   });
 
   it('opens no warm-up item the day does not have', () => {
@@ -113,11 +114,34 @@ describe('the shell of the screens', () => {
     assert.equal(state(s).sheet, null);
   });
 
-  it('passes an event from a sheet to the workout', () => {
+  it('saves the level picked on the exercise sheet', () => {
     const s = setup();
-    s.shell.today.start();
-    s.shell.sheet.send({ type: 'begin' });
-    assert.equal(state(s).workout?.phase, 'set');
+    s.shell.today.openExercise('pushup');
+    s.shell.sheet.pickLevel('pushup', 2);
+    assert.equal(s.saved.at(-1)?.levels.pushup.idx, 2);
+  });
+
+  it('saves the variation picked on the exercise sheet', () => {
+    const s = setup();
+    s.shell.today.openExercise('core_ae');
+    s.shell.sheet.pickPath('core_ae', 'hlr');
+    assert.equal(s.saved.at(-1)?.levels.core_ae.path, 'hlr');
+  });
+
+  it('changes the level in the workout the sheet was opened from', () => {
+    const s = setup();
+    begun(s);
+    s.shell.workout.openExercise('pushup');
+    s.shell.sheet.pickLevel('pushup', 2);
+    assert.equal(state(s).workout?.logged.pushup?.level.name, 'Full push-up');
+  });
+
+  it('leaves the workout in progress as it is for a sheet opened from Today', () => {
+    const s = setup();
+    begun(s);
+    s.shell.today.openExercise('pushup');
+    s.shell.sheet.pickLevel('pushup', 2);
+    assert.notEqual(state(s).workout?.logged.pushup?.level.name, 'Full push-up');
   });
 
   it('closes the sheet', () => {

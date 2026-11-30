@@ -1,15 +1,17 @@
 import { SLOTS } from '../exercises/index.ts';
 import type { Slot, SlotInfo } from '../exercises/index.ts';
 import { warmupItems } from '../programs/index.ts';
-import { hasLoggedSets, isOver, isTicking, start } from '../workout/index.ts';
+import { changeLevelEvent, hasLoggedSets, isOver, isTicking, start } from '../workout/index.ts';
 import type { Workout, WorkoutEvent } from '../workout/index.ts';
 import type { WorkoutShell } from '../workout/ui.ts';
 import {
   causedLevelUp,
   deleteSession,
+  pickLevel,
+  pickPath,
+  shownWarmupItem,
   startOver,
   swapWarmup,
-  todayProjection,
 } from '../history/index.ts';
 import type { ProgressShell, TodayShell } from '../history/ui.ts';
 import { en, isoDate } from '../shared/index.ts';
@@ -147,10 +149,9 @@ export const createShell = ({ store, history, sounds, now, scrollToTop }: ShellD
       });
     },
     openWarmup: (id) => {
-      // WHY: a future day picked on Today shows the warm-up of that day.
       const { data, dayIdx } = state();
-      if (todayProjection(data, isoDate(new Date(now())), dayIdx).warmup.some((w) => w.id === id))
-        dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
+      const item = shownWarmupItem(data, isoDate(new Date(now())), dayIdx, id);
+      if (item) dispatch({ type: 'sheet', sheet: { kind: 'warm', item } });
     },
   };
 
@@ -209,9 +210,16 @@ export const createShell = ({ store, history, sounds, now, scrollToTop }: ShellD
       },
     },
     sheet: {
-      change,
-      send: (event) => {
-        send(event);
+      // WHY: a level picked on the sheet of a workout in progress reaches that workout too, with
+      // the targets the history now prescribes for it.
+      pickLevel: (slot, idx) => {
+        const changed = change((d) => pickLevel(d, slot, idx));
+        const { sheet, workout } = state();
+        if (workout && sheet?.kind === 'exercise' && sheet.ctx === 'workout')
+          send(changeLevelEvent(changed, slot, idx));
+      },
+      pickPath: (slot, path) => {
+        change((d) => pickPath(d, slot, path));
       },
       close: closeSheet,
       startOver: () => {

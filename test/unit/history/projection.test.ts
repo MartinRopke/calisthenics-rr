@@ -1,6 +1,11 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { defaultState, projectWorkouts, todayProjection } from '../../../src/history/index.ts';
+import {
+  defaultState,
+  projectWorkouts,
+  shownWarmupItem,
+  todayProjection,
+} from '../../../src/history/index.ts';
 import type { Slot } from '../../../src/exercises/index.ts';
 import { warmupItems } from '../../../src/programs/index.ts';
 import { finish, mkW } from '../finished-workouts.ts';
@@ -164,5 +169,17 @@ describe('the projection Today shows', () => {
   it('shows the warm-up of the picked day', () => {
     const { warmup, preview } = todayProjection(defaultState(), '2026-11-27', 2);
     assert.equal(warmup, preview?.warm);
+  });
+});
+
+describe('a warm-up item opened from Today', () => {
+  it('is the item of the warm-up of the picked day', () => {
+    const { warmup } = todayProjection(defaultState(), '2026-11-27', 2);
+    const first = warmup[0];
+    assert.equal(shownWarmupItem(defaultState(), '2026-11-27', 2, first?.id ?? ''), first);
+  });
+
+  it('is nothing when the day shown has no such item', () => {
+    assert.equal(shownWarmupItem(defaultState(), '2026-11-27', 0, 'nothing'), undefined);
   });
 });

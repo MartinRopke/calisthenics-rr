@@ -8,7 +8,7 @@ export {
   sessionMinutes,
 } from './sessions.ts';
 export { weeklyCounts, weekStreak } from './weeks.ts';
-export { projectWorkouts, todayProjection } from './projection.ts';
+export { projectWorkouts, shownWarmupItem, todayProjection } from './projection.ts';
 export {
   pickLevel,
   pickPath,
