@@ -5,10 +5,13 @@ export type { Advanced, Finished, Summary, Workout, WorkoutEvent } from './types
 export type { FinishInput, FinishResult } from './finish.ts';
 export { levelLocked, changeLevelEvent } from './levels.ts';
 export {
+  currentWarmupItem,
   hasLoggedSets,
   isOver,
   isTicking,
   screenVideo,
   summaryMinutes,
   swapChoices,
+  targetOf,
+  warmupIndex,
 } from './screen.ts';

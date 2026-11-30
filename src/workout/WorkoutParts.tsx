@@ -5,7 +5,7 @@ import type { Level, Slot, SlotInfo } from '../exercises/index.ts';
 import type { WarmupStep } from '../programs/index.ts';
 import type { Dictionary } from '../shared/index.ts';
 import type { readout } from './readout.ts';
-import { swapChoices } from './screen.ts';
+import { currentWarmupItem, swapChoices, targetOf, warmupIndex } from './screen.ts';
 import type { Workout, WorkoutEvent } from './types.ts';
 
 // WHY: what the workout screen asks of the app: passing an event to the workout, asking before
@@ -114,8 +114,8 @@ const sender = (shell: WorkoutShell) => (event: WorkoutEvent) => () => {
 };
 
 const warmupParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): Parts => {
-  const index = Math.min(w.warmI, w.warmup.length - 1);
-  const item = w.warmup[index];
+  const index = warmupIndex(w);
+  const item = currentWarmupItem(w);
   if (!item) throw new Error('The workout has no warm-up item ' + String(index));
   const send = sender(shell);
   const running = Boolean(item.secs && w.warmEnd);
@@ -225,7 +225,7 @@ const setParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): P
       </div>
     ) : (
       <div className="w-hero">
-        <span className="num">{logged.targets[step.set - 1]}</span>
+        <span className="num">{targetOf(logged, step.set)}</span>
         <span className="unit">{words.target(level)}</span>
       </div>
     ),
@@ -296,7 +296,7 @@ const restParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): 
       ? words.next(next.step.set, {
           kind: next.logged.level.kind,
           perSide: next.logged.level.perSide,
-          target: next.logged.targets[next.step.set - 1] ?? 0,
+          target: targetOf(next.logged, next.step.set),
         })
       : '',
     video: next ? <VideoChoice level={next.logged.level} /> : null,

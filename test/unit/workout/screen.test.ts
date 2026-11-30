@@ -4,6 +4,8 @@ import { defaultState, swapWarmup } from '../../../src/history/index.ts';
 import { warmupItems } from '../../../src/programs/index.ts';
 import {
   advance,
+  currentWarmupItem,
+  warmupIndex,
   hasLoggedSets,
   isOver,
   isTicking,
@@ -11,6 +13,7 @@ import {
   summaryMinutes,
   start,
   swapChoices,
+  targetOf,
 } from '../../../src/workout/index.ts';
 import type { Workout } from '../../../src/workout/index.ts';
 
@@ -117,5 +120,34 @@ describe('the length of a workout in the summary', () => {
 
   it('is at least one minute', () => {
     assert.equal(summaryMinutes(0), 1);
+  });
+});
+
+describe('the warm-up item on screen', () => {
+  it('is the first one when the workout starts', () => {
+    const w = start(defaultState(), T0);
+    assert.equal(currentWarmupItem(w), w.warmup[0]);
+  });
+
+  it('stays the last one past the end of the warm-up', () => {
+    const w = start(defaultState(), T0);
+    assert.equal(currentWarmupItem({ ...w, warmI: w.warmup.length + 2 }), w.warmup.at(-1));
+  });
+
+  it('counts from the first item, and stays on the last past the end', () => {
+    const w = start(defaultState(), T0);
+    assert.equal(warmupIndex({ ...w, warmI: w.warmup.length + 2 }), w.warmup.length - 1);
+  });
+});
+
+describe('the target of a set', () => {
+  it('is the target the workout prescribed for that set', () => {
+    const logged = { ...start(defaultState(), T0).logged.pushup, targets: [5, 6, 7] };
+    assert.equal(targetOf(logged, 2), 6);
+  });
+
+  it('is zero for a set the workout has no target for', () => {
+    const logged = { ...start(defaultState(), T0).logged.pushup, targets: [5, 6, 7] };
+    assert.equal(targetOf(logged, 4), 0);
   });
 });

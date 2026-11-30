@@ -1,7 +1,7 @@
 import { WARMUP } from '../programs/index.ts';
 import type { WarmupItem, WarmupStep } from '../programs/index.ts';
 import { nextIndex } from './lookups.ts';
-import type { Workout } from './types.ts';
+import type { Logged, Workout } from './types.ts';
 
 const warmup: readonly WarmupItem[] = WARMUP;
 
@@ -19,12 +19,20 @@ export const isTicking = (w: Workout): boolean => !isOver(w) && !w.pausedAt;
 export const summaryMinutes = (durationSec: number): number =>
   Math.max(1, Math.round(durationSec / 60));
 
+// WHY: the warm-up item on screen. Past the last item, the last one stays until the sets begin.
+export const warmupIndex = (w: Workout): number => Math.min(w.warmI, w.warmup.length - 1);
+export const currentWarmupItem = (w: Workout): WarmupStep | undefined => w.warmup[warmupIndex(w)];
+
+// WHY: the target of a set, counted from 1 as the screen shows it.
+export const targetOf = (logged: Pick<Logged, 'targets'>, set: number): number =>
+  logged.targets[set - 1] ?? 0;
+
 // WHY: the video a screen of the workout shows, by its key in the videos. The screen keeps the
 // player while the video stays the same, so it does not reload between a set and its rest.
 export const screenVideo = (w: Workout): string | null => {
   switch (w.phase) {
     case 'warmup': {
-      const item = w.warmup[Math.min(w.warmI, w.warmup.length - 1)];
+      const item = currentWarmupItem(w);
       return item?.q ? 'w.' + item.id : null;
     }
     case 'set': {
