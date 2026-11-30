@@ -16,9 +16,82 @@ const total = ({ kind, sets = [] }: Logged): string => {
   return sets.join(' + ') + (kind === 'hold' ? ' s' : ' reps');
 };
 
+// WHY: the days of the Today screen, written as in "Wednesday, March 4". Noon keeps the date the
+// same in every time zone.
+const day = (iso: string, format: Intl.DateTimeFormatOptions): string =>
+  new Intl.DateTimeFormat('en-US', format).format(new Date(iso + 'T12:00:00'));
+const longDay = (iso: string): string =>
+  day(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+// WHY: equal targets read "3 × 5", unequal ones list each set.
+const targets = (list: readonly number[]): string =>
+  list.every((n) => n === list[0])
+    ? `${String(list.length)} × ${String(list[0])}`
+    : list.join(' · ');
+
 export const en = {
+  tabs: {
+    label: 'Sections',
+    today: 'Today',
+    progress: 'Progress',
+    settings: 'Settings',
+  },
   exercise: {
     sets: ({ kind, sets = [] }: Logged) => sets.join(' · ') + (kind === 'hold' ? ' s' : ''),
+    level: (n: number, of: number) => `Level ${String(n)} of ${String(of)}`,
+    needs: (equipment: string) => `Needs: ${equipment}`,
+    targets,
+    unit: ({ kind, perSide }: Readonly<{ kind: string; perSide: boolean }>) =>
+      kind === 'hold' ? (perSide ? 's per side' : 's') : perSide ? 'per side' : 'reps',
+  },
+  session: {
+    length: (exercises: number, minutes: number | null) =>
+      `${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}` +
+      (minutes ? ` · ${String(minutes)} min` : ''),
+  },
+  today: {
+    title: 'Today',
+    date: longDay,
+    week: (n: number, goal: number) => `${String(n)} of ${String(goal)} this week`,
+    weekLabel: (n: number, goal: number) => `${String(n)} of ${String(goal)} workouts this week`,
+    hint: {
+      done: 'You already trained today.',
+      rest: 'You trained yesterday. The guide asks for at least one day between workouts.',
+      go: 'Today is a full routine day.',
+      off: 'Today is a skill, mobility or rest day. You can still train if you want.',
+    },
+    doneToday: 'Workout done today',
+    doneMark: '✓',
+    lastWorkout: (iso: string) =>
+      `Last workout: ${day(iso, { weekday: 'short', day: 'numeric', month: 'short' })}`,
+    start: 'Start workout',
+    repeat: 'Repeat workout',
+    resume: 'Continue workout',
+    discard: 'Discard',
+    days: 'Choose a day',
+    today: 'Today',
+    day: (iso: string) => day(iso, { weekday: 'short', day: 'numeric' }),
+    todaysWorkout: "Today's workout",
+    nextWorkout: 'Next workout',
+    plan: (exercises: number) =>
+      `Warm-up and ${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}, in this order. Tap one for the video or to change its level.`,
+    previewDay: longDay,
+    preview:
+      'Preview. Targets assume you hit every target in the workouts before. They change if you miss.',
+    warmup: 'Warm-up',
+    items: (n: number) => `${String(n)} ${plural(n, 'item', 'items')}`,
+    pair: (n: number, of: number) => `Pair ${String(n)} of ${String(of)}`,
+    core: 'Core',
+    rest: (seconds: number) => `3 sets, ${String(seconds)} s rest`,
+    locked: 'Unlocks when you have the bar',
+    meta: (exercise: string, level: string) => `${exercise} · ${level}`,
+    amount: (n: string, unit: string) => `${n} ${unit}`,
+    newLevel: 'New level',
+    wasLevel: (name: string) => `was: ${name}`,
+    wasTargets: (list: readonly number[]) => `was ${targets(list)}`,
+    more: (kind: string, n: number) =>
+      kind === 'hold' ? `+${String(n)} s` : `+${String(n)} ${plural(n, 'rep', 'reps')}`,
+    changed: 'Changed',
+    then: (name: string) => `then: ${name}`,
   },
   settings: {
     title: 'Settings',
@@ -115,7 +188,6 @@ export const en = {
     eachExercise: 'Each exercise',
     chartHint:
       'Each bar is a workout: total reps (seconds on holds). Orange marks the workout where you moved up a level.',
-    level: (n: number, of: number) => `Level ${String(n)} of ${String(of)}`,
     waiting: 'Waiting for the equipment.',
     noRecords: 'No records yet. Do a workout to see your progress.',
     chart: (exercise: string) => `Total per workout for ${exercise}`,
@@ -130,9 +202,6 @@ export const en = {
         ...(logged.promotedTo ? [`moved up to ${logged.promotedTo}`] : []),
       ].join(' · '),
     noWorkouts: 'Workouts you finish show up here.',
-    sessionLength: (exercises: number, minutes: number | null) =>
-      `${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}` +
-      (minutes ? ` · ${String(minutes)} min` : ''),
     levelUp: 'level up',
     delete: {
       button: 'Delete this workout',

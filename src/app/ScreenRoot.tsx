@@ -1,29 +1,55 @@
 import { StrictMode } from 'react';
-import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { ProgressShell } from '../history/index.ts';
-import { AppStoreProvider } from './AppStore.tsx';
+import type { ProgressShell, TodayShell } from '../history/index.ts';
+import { AppStoreProvider, useAppState } from './AppStore.tsx';
 import { ProgressScreen } from './ProgressScreen.tsx';
 import { Settings } from './Settings.tsx';
 import type { SettingsShell } from './Settings.tsx';
-import type { AppStore } from './store.ts';
+import { TabBar } from './TabBar.tsx';
+import { TodayScreen } from './TodayScreen.tsx';
+import type { AppStore, Tab } from './store.ts';
 
-// WHY: the screens move to React one at a time, so app.js hands the area of a converted screen to
-// a React root and takes it back, unmounted, when another tab opens.
-const mountScreen = (element: Element, store: AppStore, screen: ReactNode): (() => void) => {
-  const root = createRoot(element);
-  root.render(
-    <StrictMode>
-      <AppStoreProvider store={store}>{screen}</AppStoreProvider>
-    </StrictMode>
-  );
-  return () => {
-    root.unmount();
-  };
+// WHY: what each screen asks of app.js, and the tab bar's way to open a tab.
+export interface Shells {
+  readonly pickTab: (tab: Tab) => void;
+  readonly today: TodayShell;
+  readonly progress: ProgressShell;
+  readonly settings: SettingsShell;
+}
+
+const Screen = ({ tab, shells }: { readonly tab: Tab; readonly shells: Shells }) => {
+  switch (tab) {
+    case 'today':
+      return <TodayScreen shell={shells.today} />;
+    case 'progress':
+      return <ProgressScreen shell={shells.progress} />;
+    case 'settings':
+      return <Settings shell={shells.settings} />;
+  }
 };
 
-export const mountSettings = (element: Element, store: AppStore, shell: SettingsShell) =>
-  mountScreen(element, store, <Settings shell={shell} />);
+// WHY: the key draws a new screen on each tab, so it enters with its animation and starts from its
+// own defaults, as when app.js drew it.
+export const Screens = ({ shells }: { readonly shells: Shells }) => {
+  const { tab } = useAppState();
+  return (
+    <>
+      <div key={tab} className="view-enter">
+        <Screen tab={tab} shells={shells} />
+      </div>
+      <TabBar tab={tab} pickTab={shells.pickTab} />
+    </>
+  );
+};
 
-export const mountProgress = (element: Element, store: AppStore, shell: ProgressShell) =>
-  mountScreen(element, store, <ProgressScreen shell={shell} />);
+// WHY: the tabs are React (ADR 0021), so one root owns the page under the workout and the sheets,
+// which app.js still draws.
+export const mountScreens = (element: Element, store: AppStore, shells: Shells): void => {
+  createRoot(element).render(
+    <StrictMode>
+      <AppStoreProvider store={store}>
+        <Screens shells={shells} />
+      </AppStoreProvider>
+    </StrictMode>
+  );
+};

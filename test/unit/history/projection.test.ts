@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { defaultState, projectWorkouts } from '../../../src/history/index.ts';
+import { defaultState, projectWorkouts, todayProjection } from '../../../src/history/index.ts';
 import type { Slot } from '../../../src/exercises/index.ts';
 import { finish, mkW } from '../finished-workouts.ts';
 
@@ -105,5 +105,27 @@ describe('projected workouts: what changed', () => {
     finish(s, mkW(s, { pushup: [8, 8, 8] }), '2026-11-14', 0);
     const out = projectWorkouts(s, TODAY, 2);
     assert.equal(itemAt(out, 0, 'pushup').change, null);
+  });
+});
+
+describe('the projection Today shows', () => {
+  it('starts with the next workout day when today is already done', () => {
+    const s = defaultState();
+    finish(s, mkW(s, { row: [5, 5, 5] }), '2026-11-27', 1800); // WHY: a Friday.
+    const { doneToday, proj } = todayProjection(s, '2026-11-27');
+    assert.equal(doneToday?.date, '2026-11-27');
+    assert.deepEqual(
+      proj.map((x) => x.date),
+      ['2026-11-30', '2026-12-02', '2026-12-04']
+    );
+  });
+
+  it('lists the next three workouts when today is not done', () => {
+    const { doneToday, proj } = todayProjection(defaultState(), '2026-11-27');
+    assert.equal(doneToday, undefined);
+    assert.deepEqual(
+      proj.map((x) => x.date),
+      ['2026-11-30', '2026-12-02', '2026-12-04']
+    );
   });
 });

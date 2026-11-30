@@ -13,22 +13,20 @@ import {
   deleteSession,
   causedLevelUp,
   startOver,
+  todayProjection,
 } from '../history/index.ts';
 import {
   ICON_EQUIP,
   amountText,
   countText,
   esc,
-  todayProjection,
-  viewToday,
-  tabbar,
   videoEmbedUrl,
   videoWatchUrl,
   videoCommand,
 } from './views.js';
 import { createAppStore, initialState } from './store.ts';
 import { createWakeLock } from './wake-lock.ts';
-import { mountProgress, mountSettings } from './ScreenRoot.tsx';
+import { mountScreens } from './ScreenRoot.tsx';
 
 const historyStore = createHistoryStore();
 const app = createAppStore(initialState(defaultState()));
@@ -60,9 +58,11 @@ historyStore.onStatus((sync) => {
 
 const saveDraft = () => {
   historyStore.saveDraft(appState().workout);
+  app.dispatch({ type: 'draftChanged', hasDraft: true });
 };
 const clearDraft = () => {
   historyStore.clearDraft();
+  app.dispatch({ type: 'draftChanged', hasDraft: false });
 };
 const loadDraft = () => {
   return historyStore.loadDraft();
@@ -82,8 +82,8 @@ const shownDay = () => {
   const { data, dayIdx } = appState();
   return dayIdx > todayProjection(data, isoDate()).proj.length ? 0 : dayIdx;
 };
-// WHY: Settings and Progress are React screens (ADR 0021). They redraw themselves from the store,
-// so render only mounts one on arrival and unmounts it when another tab opens.
+// WHY: the tabs are React screens (ADR 0021) that redraw themselves from the store. What they ask
+// of app.js reaches them through these shells.
 const settingsShell = {
   change: (change) => {
     changeHistory(change);
@@ -122,40 +122,34 @@ const progressShell = {
     ]);
   },
 };
-const SCREENS = {
-  settings: (element) => mountSettings(element, app, settingsShell),
-  progress: (element) => mountProgress(element, app, progressShell),
+const todayShell = {
+  start: () => {
+    startWorkout();
+  },
+  resume: () => {
+    resumeWorkout();
+  },
+  discardDraft: () => {
+    clearDraft();
+  },
+  pickDay: (dayIdx) => {
+    app.dispatch({ type: 'pickDay', dayIdx });
+  },
+  openExercise: (slot, levelId) => {
+    openSheet(slot, 'home', levelId);
+  },
+  openWarmup: (id) => {
+    if (warmFor(id)) app.dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
+  },
 };
-let mounted = null;
-const unmountScreen = () => {
-  if (!mounted) return;
-  mounted.unmount();
-  mounted = null;
-};
-const renderScreen = (tab) => {
-  if (mounted && mounted.tab === tab) return;
-  unmountScreen();
-  $('#app').innerHTML = '<div class="view-enter"></div>' + tabbar(tab);
-  mounted = { tab, unmount: SCREENS[tab]($('#app .view-enter')) };
-};
-let lastTab = '';
-const render = () => {
-  const { data, tab, workout } = appState();
-  if (SCREENS[tab]) {
-    renderScreen(tab);
-    lastTab = tab;
-    return;
-  }
-  unmountScreen();
-  const v = viewToday(data, {
-    today: isoDate(),
-    now: new Date(),
-    draft: workout ? null : loadDraft(),
-    dayIdx: shownDay(),
-  });
-  $('#app').innerHTML =
-    '<div class="' + (tab !== lastTab ? 'view-enter' : '') + '">' + v + '</div>' + tabbar(tab);
-  lastTab = tab;
+const shells = {
+  pickTab: (tab) => {
+    app.dispatch({ type: 'tab', tab });
+    window.scrollTo(0, 0);
+  },
+  today: todayShell,
+  progress: progressShell,
+  settings: settingsShell,
 };
 
 // WHY: the box shows the thumbnail and loads the player only on tap, which saves data and keeps the
@@ -541,7 +535,7 @@ const startWorkout = () => {
 const resumeWorkout = () => {
   const draft = loadDraft();
   if (!draft) {
-    render();
+    app.dispatch({ type: 'draftChanged', hasDraft: false });
     return;
   }
   app.dispatch({ type: 'workoutStarted', workout: draft });
@@ -887,44 +881,15 @@ const closeWorkout = () => {
   stopTick();
 };
 
-// WHY: each part of the page redraws when the state it shows changes. The page under an open workout
-// waits until the workout closes.
+// WHY: the workout and the sheets redraw when the state they show changes. The React screens
+// under them read the store themselves.
 app.subscribe((s, prev) => {
   if (s.workoutView !== prev.workoutView) renderWorkout();
   if (s.sheet !== prev.sheet || (s.sheet && s.data !== prev.data) || (prev.workout && !s.workout))
     renderSheet();
-  if (
-    !s.workout &&
-    (prev.workout || s.data !== prev.data || s.tab !== prev.tab || s.dayIdx !== prev.dayIdx)
-  )
-    render();
 });
 
 const H = {
-  tab: (el) => {
-    app.dispatch({ type: 'tab', tab: el.dataset.tab });
-    window.scrollTo(0, 0);
-  },
-  start: () => {
-    startWorkout();
-  },
-  resume: () => {
-    resumeWorkout();
-  },
-  'discard-draft': () => {
-    clearDraft();
-    render();
-  },
-  'open-ex': (el) => {
-    openSheet(el.dataset.slot, 'home', el.dataset.lvl);
-  },
-  'pick-day': (el) => {
-    app.dispatch({ type: 'pickDay', dayIdx: +el.dataset.i });
-  },
-  'open-warm': (el) => {
-    const id = el.dataset.id;
-    if (warmFor(id)) app.dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
-  },
   'vid-tab': (el) => {
     el.parentNode.querySelectorAll('button').forEach((b) => {
       b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
@@ -1080,6 +1045,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 (async () => {
-  render();
+  mountScreens($('#app'), app, shells);
+  app.dispatch({ type: 'draftChanged', hasDraft: Boolean(loadDraft()) });
   app.dispatch({ type: 'historyChanged', data: await historyStore.load(defaultState()) });
 })();

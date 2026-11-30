@@ -9,7 +9,7 @@ import { applyFinish } from './sessions.ts';
 import type { State } from './sessions.ts';
 
 type Shown = { levelId: string; name: string; targets: number[] };
-type ProjectedItem = {
+export type ProjectedItem = {
   slot: Slot;
   name: string;
   kind: Level['kind'];
@@ -100,3 +100,10 @@ export const projectWorkouts = (
   }
   return out;
 };
+
+// WHY: Today shows the session done today, if any, and the next workouts. projectWorkouts never
+// lists today, so nothing is dropped here.
+export const todayProjection = (state: Readonly<State>, todayStr: string) => ({
+  doneToday: state.sessions.findLast((s) => s.date === todayStr),
+  proj: projectWorkouts(state, todayStr, 3),
+});

@@ -58,6 +58,7 @@ describe('the app store', () => {
   it.each([
     ['Progress view', { type: 'progTab', progTab: 'overview' }],
     ['day', { type: 'pickDay', dayIdx: 0 }],
+    ['paused workout', { type: 'draftChanged', hasDraft: false }],
   ])('keeps the same state when the same %s is picked', (_name, action) => {
     const s = fresh();
     assert.equal(next(s, action), s);
@@ -94,6 +95,11 @@ describe('the app store', () => {
 describe('navigation, the sheet and the history', () => {
   it('switches the Progress view', () => {
     assert.equal(next(fresh(), { type: 'progTab', progTab: 'history' }).progTab, 'history');
+  });
+
+  it('knows of no paused workout until the shell reports one', () => {
+    assert.equal(fresh().hasDraft, false);
+    assert.equal(next(fresh(), { type: 'draftChanged', hasDraft: true }).hasDraft, true);
   });
 
   it('remembers the picked day', () => {

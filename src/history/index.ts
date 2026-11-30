@@ -7,7 +7,7 @@ export {
   sessionMinutes,
 } from './sessions.ts';
 export { weeklyCounts, weekStreak } from './weeks.ts';
-export { projectWorkouts } from './projection.ts';
+export { projectWorkouts, todayProjection } from './projection.ts';
 export {
   pickLevel,
   pickPath,
@@ -31,5 +31,7 @@ export {
 } from './storage.ts';
 export { Progress } from './Progress.tsx';
 export type { ProgressSection, ProgressShell } from './Progress.tsx';
+export { Today } from './Today.tsx';
+export type { TodayShell } from './Today.tsx';
 export type { State } from './sessions.ts';
 export type { SyncStatus } from './storage.ts';

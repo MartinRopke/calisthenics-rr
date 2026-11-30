@@ -36,7 +36,7 @@ test.describe('countdown beeps', () => {
       };
     });
     await openApp(page, server.url);
-    await page.click('[data-act=start]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await settle(page);
     const t0 = await page.evaluate(() => performance.now());
     for (let i = 0; i < 3; i++) await page.click('[data-act=w-warm-next]'); // WHY: the fourth item is timed, so it starts the 3, 2, 1.

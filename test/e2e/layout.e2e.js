@@ -37,7 +37,7 @@ test.describe('layout on a desktop window', () => {
   ]) {
     test(`keeps the warm-up video clear of the swap chips and the buttons at ${viewport.width}x${viewport.height}`, async () => {
       const { ctx, page } = await open(viewport);
-      await page.click('[data-act=start]');
+      await page.getByRole('button', { name: 'Start workout', exact: true }).click();
       await settle(page);
       await page.locator('[data-act=warm-swap]').last().dispatchEvent('click'); // WHY: the longest warm-up screen. It may sit behind the video, so the click is dispatched.
       await settle(page);
@@ -58,7 +58,7 @@ test.describe('layout on a desktop window', () => {
 
   test('keeps the set screen video clear of the buttons in a short window', async () => {
     const { ctx, page } = await open({ width: 577, height: 600 });
-    await page.click('[data-act=start]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await page.click('[data-act=w-begin]');
     await settle(page);
     const box = await rect(page, '.vid-box');
@@ -88,7 +88,7 @@ test.describe('layout on a desktop window', () => {
             : 99;
           return { empty: box.bottom - cap.bottom, above, below };
         });
-      await page.click('[data-act=start]');
+      await page.getByRole('button', { name: 'Start workout', exact: true }).click();
       await page.click('[data-act=w-begin]');
       await settle(page);
       const set = await gaps();
@@ -121,7 +121,7 @@ test.describe('layout on a desktop window', () => {
         assert.ok(m.scroll <= 1, `${what} scrolls by ${m.scroll}px`);
         assert.ok(m.bottom <= viewport.height, `${what} links end below the window: ${m.bottom}`);
       };
-      await page.click('[data-act=start]');
+      await page.getByRole('button', { name: 'Start workout', exact: true }).click();
       await settle(page);
       await check('warm-up');
       await page.click('[data-act=w-begin]');
@@ -136,7 +136,7 @@ test.describe('layout on a desktop window', () => {
 
   test('centers the -20 / +20 labels and does not clip the chips shadow', async () => {
     const { ctx, page } = await open({ width: 577, height: 827 });
-    await page.click('[data-act=start]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await settle(page);
     const chips = await page.evaluate(() => {
       const row = document.querySelector('.swap .pathsel');
@@ -194,7 +194,7 @@ test.describe('layout on a desktop window', () => {
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date('2026-03-04T10:00:00'));
     await openApp(page, server.url);
-    await page.click('[data-act=pick-day][data-i="1"]');
+    await page.getByRole('group', { name: 'Choose a day' }).getByRole('button').nth(1).click();
     await settle(page);
     const pieces = await page.evaluate(() =>
       [...document.querySelectorAll('.up-tag, .chg')].map((e) => ({

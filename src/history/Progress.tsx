@@ -107,7 +107,8 @@ const Weeks = ({ weeks }: { readonly weeks: readonly CalendarWeek[] }) => {
 };
 
 const ExerciseCard = ({ data, slot }: { readonly data: Readonly<State>; readonly slot: Slot }) => {
-  const words = useText().progress;
+  const text = useText();
+  const words = text.progress;
   const active = isActive(data, slot);
   const level = currentLevel(data, slot);
   const series = seriesFor(data, slot);
@@ -122,7 +123,9 @@ const ExerciseCard = ({ data, slot }: { readonly data: Readonly<State>; readonly
       <div className="pcard-top">
         <h3>{active ? level.name : SLOTS[slot].label}</h3>
         <span className="muted small">
-          {active ? words.level(data.levels[slot].idx + 1, ladderOf(data, slot).length) : ''}
+          {active
+            ? text.exercise.level(data.levels[slot].idx + 1, ladderOf(data, slot).length)
+            : ''}
         </span>
       </div>
       <LevelBars state={data} slot={slot} />
@@ -190,7 +193,7 @@ const History = ({ data, shell }: Pick<Props, 'data' | 'shell'>) => {
               <summary>
                 <span>{shortDate(session.date)}</span>
                 <span className="muted">
-                  {words.sessionLength(Object.keys(entries).length, sessionMinutes(session))}
+                  {text.session.length(Object.keys(entries).length, sessionMinutes(session))}
                 </span>
               </summary>
               <ul>

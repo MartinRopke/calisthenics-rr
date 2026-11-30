@@ -19,7 +19,7 @@ test.describe('pause button', () => {
     // WHY: the rest timer runs on Playwright's clock, so the test moves time instead of waiting.
     await page.clock.install();
     await page.goto(server.url);
-    await page.click('[data-act=start]');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await page.click('[data-act=w-begin]');
     await page.click('[data-act=w-log][data-hit="1"]');
     const clock = () => page.locator('#restTime').innerText();

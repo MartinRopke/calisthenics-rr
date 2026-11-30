@@ -3,7 +3,7 @@ import type { Advanced, Finished, Session, Workout, WorkoutEvent } from '../work
 import { applyFinish } from '../history/index.ts';
 import type { ProgressSection, State, SyncStatus } from '../history/index.ts';
 
-type Tab = 'today' | 'progress' | 'settings';
+export type Tab = 'today' | 'progress' | 'settings';
 
 // WHY: the store only carries the history. Every change to it is a rule of history/.
 export type History = Readonly<State>;
@@ -41,6 +41,9 @@ export interface AppState {
   readonly tab: Tab;
   readonly progTab: ProgressSection;
   readonly dayIdx: number;
+  // WHY: a workout left to continue later is saved outside the store, so the shell reports whether
+  // one is waiting and the Today screen offers to resume it.
+  readonly hasDraft: boolean;
   readonly sheet: Sheet | null;
   readonly workout: Workout | null;
   readonly summary: Summary | null;
@@ -55,6 +58,7 @@ export type Action =
   | { readonly type: 'tab'; readonly tab: Tab }
   | { readonly type: 'progTab'; readonly progTab: ProgressSection }
   | { readonly type: 'pickDay'; readonly dayIdx: number }
+  | { readonly type: 'draftChanged'; readonly hasDraft: boolean }
   | { readonly type: 'sheet'; readonly sheet: Sheet | null }
   | { readonly type: 'workoutStarted'; readonly workout: Workout }
   | {
@@ -87,6 +91,7 @@ export const initialState = (data: History): AppState => ({
   tab: 'today',
   progTab: 'overview',
   dayIdx: 0,
+  hasDraft: false,
   sheet: null,
   workout: null,
   summary: null,
@@ -152,6 +157,8 @@ const reduceState = (
       return set(state, 'progTab', action.progTab);
     case 'pickDay':
       return set(state, 'dayIdx', action.dayIdx);
+    case 'draftChanged':
+      return set(state, 'hasDraft', action.hasDraft);
     case 'sheet':
       return set(state, 'sheet', action.sheet);
     case 'workoutStarted':
