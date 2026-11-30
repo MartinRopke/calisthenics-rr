@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { createSounds } from '../../../src/audio/sounds.js';
+import { createSounds } from '../../../src/shared/sounds.js';
 
 const fakeAudio = (initialState = 'running') => {
   const made = [];
