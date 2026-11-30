@@ -5,10 +5,10 @@ import { finishWorkout } from '../../../src/workout/index.ts';
 import {
   applyFinish,
   defaultState,
+  causedLevelUp,
   levelUps,
   seriesFor,
   sessionMinutes,
-  sessionSummaryText,
 } from '../../../src/history/index.ts';
 import type { State } from '../../../src/history/index.ts';
 import { mkW } from '../finished-workouts.ts';
@@ -152,16 +152,6 @@ describe('series of an exercise', () => {
   });
 });
 
-describe('summary of the sets', () => {
-  it('joins the reps with a dot', () => {
-    assert.equal(sessionSummaryText({ kind: 'reps', sets: [5, 5, 4] }), '5 · 5 · 4');
-  });
-
-  it('adds seconds to a hold', () => {
-    assert.equal(sessionSummaryText({ kind: 'hold', sets: [20, 20] }), '20 · 20 s');
-  });
-});
-
 describe('level ups in the history', () => {
   it('counts every exercise that moved up a level, across the workouts', () => {
     const up = { name: 'Squat', sets: [8, 8, 8], promotedTo: 'Split squat' };
@@ -174,6 +164,27 @@ describe('level ups in the history', () => {
       ],
     };
     assert.equal(levelUps(s), 3);
+  });
+});
+
+describe('a session that caused a level up', () => {
+  const s = {
+    sessions: [
+      at('a', '2026-11-16', { squat: { name: 'Squat', sets: [8], promotedTo: 'Split squat' } }),
+      at('b', '2026-11-18', { squat: { name: 'Squat', sets: [5] } }),
+    ],
+  };
+
+  it('is found by its id', () => {
+    assert.equal(causedLevelUp(s, 'a'), true);
+  });
+
+  it('is not a session without a level up', () => {
+    assert.equal(causedLevelUp(s, 'b'), false);
+  });
+
+  it('is not a session that is not in the history', () => {
+    assert.equal(causedLevelUp(s, 'z'), false);
   });
 });
 

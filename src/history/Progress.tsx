@@ -3,7 +3,7 @@ import type { Slot } from '../exercises/index.ts';
 import { SLOT_ORDER, WEEK_GOAL, isActive, weekCalendar } from '../programs/index.ts';
 import type { CalendarDay, CalendarWeek } from '../programs/index.ts';
 import { BarChart, shortDate, useText } from '../shared/index.ts';
-import { levelUps, seriesFor, sessionMinutes, sessionSummaryText } from './sessions.ts';
+import { levelUps, seriesFor, sessionMinutes } from './sessions.ts';
 import type { State } from './sessions.ts';
 import { weekStreak } from './weeks.ts';
 
@@ -36,13 +36,7 @@ const Day = ({
   readonly withLetter: boolean;
 }) => {
   const words = useText().progress;
-  const what = day.trained
-    ? words.day.done
-    : day.state === 'future'
-      ? words.day.future
-      : day.state === 'today'
-        ? words.day.today
-        : words.day.past;
+  const what = words.day[day.trained ? 'done' : day.state];
   const className =
     'cal-day' +
     (day.state === 'today' ? ' today' : '') +
@@ -116,20 +110,13 @@ const ExerciseCard = ({ data, slot }: { readonly data: Readonly<State>; readonly
   const words = useText().progress;
   const active = isActive(data, slot);
   const level = currentLevel(data, slot);
-  const bars = seriesFor(data, slot)
-    .slice(-BARS_SHOWN)
-    .map((point) => ({
-      value: point.total,
-      up: point.promoted,
-      label: shortDate(point.date),
-      caption: words.caption(
-        shortDate(point.date),
-        point.name ?? '',
-        point.kind,
-        point.sets ?? [],
-        point.promotedTo
-      ),
-    }));
+  const series = seriesFor(data, slot);
+  const bars = series.slice(-BARS_SHOWN).map((point) => ({
+    value: point.total,
+    up: point.promoted,
+    label: shortDate(point.date),
+    caption: words.caption(shortDate(point.date), point),
+  }));
   return (
     <div className="gcard pad" id={'pc-' + slot}>
       <div className="pcard-top">
@@ -140,7 +127,13 @@ const ExerciseCard = ({ data, slot }: { readonly data: Readonly<State>; readonly
       </div>
       <LevelBars state={data} slot={slot} />
       {bars.length ? (
-        <BarChart items={bars} label={words.chart(SLOTS[slot].label)} height={96} />
+        <BarChart
+          // WHY: a workout added or deleted draws the chart again with no bar picked.
+          key={series.length}
+          items={bars}
+          label={words.chart(SLOTS[slot].label)}
+          height={96}
+        />
       ) : (
         <p className="empty small" style={{ padding: '10px 0 0' }}>
           {active ? words.noRecords : words.waiting}
@@ -182,7 +175,8 @@ const Overview = ({ data, today }: Pick<Props, 'data' | 'today'>) => {
 };
 
 const History = ({ data, shell }: Pick<Props, 'data' | 'shell'>) => {
-  const words = useText().progress;
+  const text = useText();
+  const words = text.progress;
   if (!data.sessions.length) return <p className="empty">{words.noWorkouts}</p>;
   return (
     <div className="sess-list">
@@ -209,7 +203,7 @@ const History = ({ data, shell }: Pick<Props, 'data' | 'shell'>) => {
                         {entry.name}
                         {entry.promotedTo ? <span className="up-tag">{words.levelUp}</span> : null}
                       </span>
-                      <span>{sessionSummaryText({ ...entry, sets: entry.sets ?? [] })}</span>
+                      <span>{text.exercise.sets(entry)}</span>
                     </li>,
                   ];
                 })}

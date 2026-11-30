@@ -82,7 +82,7 @@ Notes:
 
 Runtime packages come only from the allowlist in `scripts/checks/lib/dependencies.ts`, and the browser asks no third party host besides Google Fonts (Archivo) and YouTube (ADR 0016).
 
-Dependency rule: a module imports only the modules on its left, through their index file, and inside a module every file but the index and `history/storage.ts` is pure: no React, no storage adapter, and not the index of its own module. `eslint-plugin-boundaries` enforces both (ADR 0018). `profiles/` will sit between `history/` and `app/`.
+Dependency rule: a module imports only the modules on its left, through their index file, and inside a module every `.js` and `.ts` file but the index and `history/storage.ts` is pure: no React, no storage adapter, and not the index of its own module. The `.tsx` components of a module (ADR 0021) may use React. `eslint-plugin-boundaries` enforces both (ADR 0018). `profiles/` will sit between `history/` and `app/`.
 
 Domain terms (workout, session, level, step, draft, sound cue, prescription) are defined in [GLOSSARY.md](GLOSSARY.md).
 

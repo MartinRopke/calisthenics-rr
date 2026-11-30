@@ -3,8 +3,8 @@ export {
   applyFinish,
   seriesFor,
   levelUps,
+  causedLevelUp,
   sessionMinutes,
-  sessionSummaryText,
 } from './sessions.ts';
 export { weeklyCounts, weekStreak } from './weeks.ts';
 export { projectWorkouts } from './projection.ts';

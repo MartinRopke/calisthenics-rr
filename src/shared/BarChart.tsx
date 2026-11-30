@@ -26,9 +26,9 @@ const barPath = (x: number, y: number, w: number, base: number, r: number) =>
 export const BarChart = ({ items, label, height }: Props) => {
   const [picked, setPicked] = useState<number | null>(null);
   const n = items.length;
-  const max = Math.max(1, ...items.map((it) => it.value));
-  const bw = Math.min(34, (WIDTH - GAP * (n + 1)) / n);
-  const x0 = (WIDTH - (n * bw + (n + 1) * GAP)) / 2 + GAP;
+  const max = Math.max(1, ...items.map((bar) => bar.value));
+  const barWidth = Math.min(34, (WIDTH - GAP * (n + 1)) / n);
+  const firstX = (WIDTH - (n * barWidth + (n + 1) * GAP)) / 2 + GAP;
   const plotH = height - 2 * PAD;
   const base = height - PAD;
   const shown = items[picked ?? n - 1];
@@ -45,32 +45,38 @@ export const BarChart = ({ items, label, height }: Props) => {
         role="group"
         aria-label={label}
       >
-        {items.map((it, i) => {
-          const x = x0 + i * (bw + GAP);
-          const h = Math.max(it.value ? 3 : 0, (plotH * it.value) / max);
+        {items.map((bar, i) => {
+          const x = firstX + i * (barWidth + GAP);
+          const h = Math.max(bar.value ? 3 : 0, (plotH * bar.value) / max);
           const y = base - h;
           return (
             <g
               key={i}
-              className={'bar' + (it.up ? ' up' : '') + (picked === i ? ' sel' : '')}
+              className={'bar' + (bar.up ? ' up' : '') + (picked === i ? ' sel' : '')}
               tabIndex={0}
               role="button"
               aria-pressed={picked === i}
-              aria-label={it.caption}
+              aria-label={bar.caption}
               onClick={() => {
                 setPicked(i);
               }}
               onKeyDown={onKey(i)}
             >
-              <rect x={x - GAP / 2} y="0" width={bw + GAP} height={height} fill="transparent" />
-              {h ? <path d={barPath(x, y, bw, base, Math.min(4, h))} /> : null}
+              <rect
+                x={x - GAP / 2}
+                y="0"
+                width={barWidth + GAP}
+                height={height}
+                fill="transparent"
+              />
+              {h ? <path d={barPath(x, y, barWidth, base, Math.min(4, h))} /> : null}
               {i === n - 1 ? (
-                <text x={x + bw / 2} y={y - 4} textAnchor="middle">
-                  {it.value}
+                <text x={x + barWidth / 2} y={y - 4} textAnchor="middle">
+                  {bar.value}
                 </text>
               ) : null}
-              <text x={x + bw / 2} y={height - 2} textAnchor="middle">
-                {it.label}
+              <text x={x + barWidth / 2} y={height - 2} textAnchor="middle">
+                {bar.label}
               </text>
             </g>
           );

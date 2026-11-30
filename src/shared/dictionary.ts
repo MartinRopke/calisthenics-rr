@@ -2,9 +2,14 @@
 // of the same type, and a missing key in it is a compile error.
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 const workouts = (n: number): string => `${String(n)} ${plural(n, 'workout', 'workouts')}`;
-// WHY: holds count seconds and every other level counts reps, so one set reads "1 rep" or "20 s"
-// and several read "5 + 5 + 4 reps".
-const amount = (kind: string | undefined, sets: readonly (number | null)[]): string => {
+// WHY: the sets of one exercise in a workout, as the history stores them. Holds count seconds and
+// every other level counts reps.
+type Logged = Readonly<{
+  kind?: string | undefined;
+  sets?: readonly (number | null)[] | undefined;
+}>;
+// WHY: one set reads "1 rep" or "20 s", and several read "5 + 5 + 4 reps".
+const total = ({ kind, sets = [] }: Logged): string => {
   const [only] = sets;
   if (sets.length === 1 && typeof only === 'number')
     return kind === 'hold' ? `${String(only)} s` : `${String(only)} ${plural(only, 'rep', 'reps')}`;
@@ -12,6 +17,9 @@ const amount = (kind: string | undefined, sets: readonly (number | null)[]): str
 };
 
 export const en = {
+  exercise: {
+    sets: ({ kind, sets = [] }: Logged) => sets.join(' · ') + (kind === 'hold' ? ' s' : ''),
+  },
   settings: {
     title: 'Settings',
     sync: {
@@ -113,14 +121,14 @@ export const en = {
     chart: (exercise: string) => `Total per workout for ${exercise}`,
     caption: (
       date: string,
-      name: string,
-      kind: string | undefined,
-      sets: readonly (number | null)[],
-      movedUpTo: string
+      logged: Logged & Readonly<{ name?: string | undefined; promotedTo?: string | undefined }>
     ) =>
-      [date, name, amount(kind, sets), ...(movedUpTo ? [`moved up to ${movedUpTo}`] : [])].join(
-        ' · '
-      ),
+      [
+        date,
+        logged.name ?? '',
+        total(logged),
+        ...(logged.promotedTo ? [`moved up to ${logged.promotedTo}`] : []),
+      ].join(' · '),
     noWorkouts: 'Workouts you finish show up here.',
     sessionLength: (exercises: number, minutes: number | null) =>
       `${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}` +

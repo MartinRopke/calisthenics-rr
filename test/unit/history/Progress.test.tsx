@@ -145,6 +145,17 @@ describe('the Progress overview', () => {
     ).toBeInTheDocument();
   });
 
+  it('draws the last 12 workouts of an exercise', () => {
+    const days = Array.from({ length: 13 }, (_, i): [string, { pushup: number[] }] => [
+      `2026-01-${String(i + 1).padStart(2, '0')}`,
+      { pushup: [5] },
+    ]);
+    renderProgress({ data: withWorkouts(...days) });
+    const chart = screen.getByRole('group', { name: 'Total per workout for Push-up' });
+    expect(within(chart).getAllByRole('button')).toHaveLength(12);
+    expect(within(chart).queryByText('01/01')).not.toBeInTheDocument();
+  });
+
   it('captions a single set of one rep in the singular', () => {
     renderProgress({ data: withWorkouts(['2026-03-02', { pushup: [1] }]) });
     expect(
@@ -231,6 +242,14 @@ describe('the Progress history', () => {
       'Incline row5 · 5 · 4',
       'Diamond push-up5 · 5 · 5',
     ]);
+  });
+
+  it('lists a hold in seconds', () => {
+    renderProgress({
+      section: 'history',
+      data: withWorkouts(['2026-03-02', { core_ae: [20, 15] }]),
+    });
+    expect(screen.getByText('20 · 15 s')).toBeInTheDocument();
   });
 
   it('marks an exercise that moved up a level', () => {

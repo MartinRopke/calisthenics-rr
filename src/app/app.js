@@ -6,13 +6,12 @@ import { start, readout } from '../workout/index.ts';
 import {
   defaultState,
   seriesFor,
-  sessionSummaryText,
   createHistoryStore,
   pickLevel,
   pickPath,
   swapWarmup,
   deleteSession,
-  levelUps,
+  causedLevelUp,
   startOver,
 } from '../history/index.ts';
 import {
@@ -117,8 +116,7 @@ const progressShell = {
   // With profiles it must take the dictionary of the profile's language.
   askDeleteSession: (id) => {
     const words = en.progress.delete;
-    const session = appState().data.sessions.find((s) => s.id === id);
-    confirmBox(words.ask, words.askText(!!session && levelUps({ sessions: [session] }) > 0), [
+    confirmBox(words.ask, words.askText(causedLevelUp(appState().data, id)), [
       { label: words.confirm, act: 'sess-del-do', id },
       { label: words.cancel, act: 'sheet-close', cls: 'ghost' },
     ]);
@@ -817,7 +815,7 @@ const renderWorkout = () => {
           '<div class="res"><span>' +
           esc(e.name) +
           '</span><span class="r">' +
-          esc(sessionSummaryText(e)) +
+          esc(en.exercise.sets(e)) +
           '</span></div>'
         );
       })

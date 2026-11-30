@@ -22,7 +22,7 @@ ADR 0016 chose React, but `src/app/app.js` and `src/app/views.js` still draw eve
 
 - Each converted screen deletes its builder from `views.js`, its handlers from `app.js` and its HTML string tests. `app.js` and `views.js` go away after the workout screen.
 - A converted screen keeps the markup and class names of `style.css`, so the visual baselines still match.
-- The old shell must never redraw the area a React root owns. `render` in `app.js` returns early while Settings is mounted.
+- The old shell must never redraw the area a React root owns. `render` in `app.js` returns early while a React screen (Settings or Progress) is mounted.
 - Profiles add a provider for the dictionary of the profile's language. The screens keep calling `useText()`. The few texts `app.js` still shows itself, such as the "Delete everything?" confirmation, read `en` directly and must move to the chosen language with it.
 - The index of `shared/` exports `useText`, so a pure file that imports `shared/` reaches React through it. The pure file never calls it, as with the storage adapter behind the index of `history/`.
 - `eslint-plugin-jsx-a11y` declares ESLint 9 as its highest peer. An `overrides` entry in `package.json` lets it install with ESLint 10, and its rules run unchanged.

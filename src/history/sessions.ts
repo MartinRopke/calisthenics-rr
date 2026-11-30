@@ -114,14 +114,13 @@ export const levelUps = (state: Readonly<Pick<State, 'sessions'>>): number =>
     0
   );
 
+// WHY: deleting a session keeps the level ups it caused, and the confirmation says so.
+export const causedLevelUp = (state: Readonly<Pick<State, 'sessions'>>, id: string): boolean => {
+  const session = state.sessions.find((s) => s.id === id);
+  return !!session && levelUps({ sessions: [session] }) > 0;
+};
+
 // WHY: a session shorter than a minute still reads "1 min", and one saved without its length
 // shows none.
 export const sessionMinutes = (session: Readonly<Pick<StoredSession, 'durationSec'>>) =>
   session.durationSec ? Math.max(1, Math.round(session.durationSec / 60)) : null;
-
-export const sessionSummaryText = (
-  entry: Readonly<{ kind?: string; sets: readonly (number | null)[] }>
-): string => {
-  const unit = entry.kind === 'hold' ? ' s' : '';
-  return entry.sets.join(' · ') + unit;
-};
