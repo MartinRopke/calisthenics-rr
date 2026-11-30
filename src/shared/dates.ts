@@ -15,19 +15,21 @@ export const parseISO = (s: string): Date => {
 export const dayDiff = (a: string, b: string): number => {
   return Math.round((parseISO(a).getTime() - parseISO(b).getTime()) / 86400000);
 };
-export const weekStartISO = (s: string): string => {
+// WHY: the week starts on Monday, so Monday is 0 and Sunday is 6.
+export const weekday = (s: string): number => {
+  return (parseISO(s).getUTCDay() + 6) % 7;
+};
+export const addDays = (s: string, n: number): string => {
   const d = parseISO(s);
-  const dow = (d.getUTCDay() + 6) % 7; // WHY: shifts the week so Monday is 0.
-  d.setUTCDate(d.getUTCDate() - dow);
+  d.setUTCDate(d.getUTCDate() + n);
   return utcIso(d);
+};
+export const weekStartISO = (s: string): string => {
+  return addDays(s, -weekday(s));
 };
 export const weekStarts = (nWeeks: number, todayStr: string): string[] => {
   const start = weekStartISO(todayStr);
   const out: string[] = [];
-  for (let i = nWeeks - 1; i >= 0; i--) {
-    const d = parseISO(start);
-    d.setUTCDate(d.getUTCDate() - 7 * i);
-    out.push(utcIso(d));
-  }
+  for (let i = nWeeks - 1; i >= 0; i--) out.push(addDays(start, -7 * i));
   return out;
 };

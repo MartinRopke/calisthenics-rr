@@ -103,65 +103,71 @@ const screenKey = (w: Workout): string =>
   ]);
 
 const workoutStep = (
-  s: AppState,
+  state: AppState,
   rules: Rules,
   event: WorkoutEvent,
   now: number,
   quiet: boolean
 ): Step => {
-  if (!s.workout) return { state: s, sounds: [], finished: null };
-  const r = rules.advance(s.workout, event, now);
-  const moved = screenKey(r.workout) !== screenKey(s.workout);
-  const f = r.finished;
-  const redraw = !quiet || moved || !!f;
-  const state: AppState = {
-    ...s,
-    workout: r.workout,
-    workoutView: redraw ? s.workoutView + 1 : s.workoutView,
-    ...(f && {
-      data: rules.applyFinish(s.data, f),
+  if (!state.workout) return { state, sounds: [], finished: null };
+  const advanced = rules.advance(state.workout, event, now);
+  const moved = screenKey(advanced.workout) !== screenKey(state.workout);
+  const finished = advanced.finished;
+  const redraw = !quiet || moved || !!finished;
+  const next: AppState = {
+    ...state,
+    workout: advanced.workout,
+    workoutView: redraw ? state.workoutView + 1 : state.workoutView,
+    ...(finished && {
+      data: rules.applyFinish(state.data, finished),
       summary: {
-        entries: f.session ? f.session.entries : {},
-        promotions: f.promotions,
-        durationSec: f.durationSec,
+        entries: finished.session ? finished.session.entries : {},
+        promotions: finished.promotions,
+        durationSec: finished.durationSec,
       },
     }),
   };
-  return { state, sounds: r.sounds, finished: f ?? null };
+  return { state: next, sounds: advanced.sounds, finished: finished ?? null };
 };
 
-// WHY: an action that changes nothing keeps the same state object, so no listener is called and
-// useSyncExternalStore sees no change.
 // WHY: an action that changes nothing keeps the same state object, so no listener runs and
 // useSyncExternalStore sees no change.
-const set = <K extends keyof AppState>(s: AppState, key: K, value: AppState[K]): AppState =>
-  Object.is(s[key], value) ? s : { ...s, [key]: value };
+const set = <K extends keyof AppState>(state: AppState, key: K, value: AppState[K]): AppState =>
+  Object.is(state[key], value) ? state : { ...state, [key]: value };
 
-const reduceState = (s: AppState, action: Exclude<Action, { type: 'workoutEvent' }>): AppState => {
+const reduceState = (
+  state: AppState,
+  action: Exclude<Action, { type: 'workoutEvent' }>
+): AppState => {
   switch (action.type) {
     case 'historyChanged':
-      return set(s, 'data', action.data);
+      return set(state, 'data', action.data);
     case 'tab':
-      return set(s, 'tab', action.tab);
+      return set(state, 'tab', action.tab);
     case 'progTab':
-      return set(s, 'progTab', action.progTab);
+      return set(state, 'progTab', action.progTab);
     case 'pickDay':
-      return set(s, 'dayIdx', action.dayIdx);
+      return set(state, 'dayIdx', action.dayIdx);
     case 'sheet':
-      return set(s, 'sheet', action.sheet);
+      return set(state, 'sheet', action.sheet);
     case 'workoutStarted':
-      return { ...s, workout: action.workout, summary: null, workoutView: s.workoutView + 1 };
+      return {
+        ...state,
+        workout: action.workout,
+        summary: null,
+        workoutView: state.workoutView + 1,
+      };
     case 'workoutClosed':
-      return { ...s, workout: null, summary: null, workoutView: s.workoutView + 1 };
+      return { ...state, workout: null, summary: null, workoutView: state.workoutView + 1 };
   }
 };
 
 // WHY: pure. A workout event delegates to the workout module's advance and hands back its sounds
 // and the finished workout, which the shell plays and saves.
-export const reduce = (s: AppState, action: Action, rules: Rules = RULES): Step =>
+export const reduce = (state: AppState, action: Action, rules: Rules = RULES): Step =>
   action.type === 'workoutEvent'
-    ? workoutStep(s, rules, action.event, action.now, action.quiet)
-    : { state: reduceState(s, action), sounds: [], finished: null };
+    ? workoutStep(state, rules, action.event, action.now, action.quiet)
+    : { state: reduceState(state, action), sounds: [], finished: null };
 
 type Listener = (state: AppState, prev: AppState) => void;
 

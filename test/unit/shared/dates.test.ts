@@ -7,6 +7,8 @@ import {
   dayDiff,
   weekStartISO,
   weekStarts,
+  weekday,
+  addDays,
 } from '../../../src/shared/index.ts';
 
 describe('dates', () => {
@@ -32,5 +34,18 @@ describe('dates', () => {
 
   it('lists the week starts oldest first, ending with the current week', () => {
     assert.deepEqual(weekStarts(3, '2026-11-18'), ['2026-11-02', '2026-11-09', '2026-11-16']);
+  });
+
+  it('numbers the days of the week from Monday as 0', () => {
+    // WHY: a Monday, a Wednesday and a Sunday.
+    assert.deepEqual(['2026-11-16', '2026-11-18', '2026-11-22'].map(weekday), [0, 2, 6]);
+  });
+
+  it('adds days across the end of a month and a year', () => {
+    assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  });
+
+  it('goes back days with a negative count', () => {
+    assert.equal(addDays('2026-03-01', -1), '2026-02-28');
   });
 });

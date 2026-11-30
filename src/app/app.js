@@ -968,10 +968,9 @@ const H = {
   },
   'import-bk': () => {
     try {
-      const o = JSON.parse($('#bk').value);
-      if (!o || !o.sessions || !o.levels) throw new Error('invalid format');
+      const backup = JSON.parse($('#bk').value);
       const before = appState().data.sessions.length;
-      changeHistory(mergeBackup, o);
+      changeHistory(mergeBackup, backup);
       toast(countText(appState().data.sessions.length - before, 'workout') + ' imported');
     } catch {
       toast('Invalid backup. Paste the full text.');

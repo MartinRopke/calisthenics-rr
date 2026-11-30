@@ -1,6 +1,13 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { scheduleHint, weekCalendar } from '../../../src/programs/index.ts';
+import { isTrainingDay, scheduleHint, weekCalendar } from '../../../src/programs/index.ts';
+
+describe('training days', () => {
+  it('trains on Monday, Wednesday and Friday only', () => {
+    const days = ['16', '17', '18', '19', '20', '21', '22'].map((d) => '2026-11-' + d);
+    assert.deepEqual(days.map(isTrainingDay), [true, false, true, false, true, false, false]);
+  });
+});
 
 describe('schedule', () => {
   it('gives the right hint for the day', () => {
