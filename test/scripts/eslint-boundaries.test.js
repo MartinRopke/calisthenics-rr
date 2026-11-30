@@ -98,7 +98,7 @@ describe('module order', () => {
 describe('public index', () => {
   test('another module is reached only through its index', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../exercises/levels.js'), 'src/programs/sample.js'),
+      await boundaryErrors(importing('../exercises/levels.ts'), 'src/programs/sample.js'),
       ['boundaries/dependencies']
     );
     assert.deepEqual(
