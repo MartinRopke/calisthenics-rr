@@ -5,9 +5,10 @@ import { defineConfig } from '@playwright/test';
 export const e2eConfig = (env) => ({
   testDir: 'test/e2e',
   testMatch: '*.e2e.js',
-  // WHY: some flows wait on real timers (the countdown beeps, the video fallback), so one test at
-  // a time keeps them exact.
-  workers: 1,
+  // WHY: some flows wait on real timers (the countdown beeps, the video fallback), so locally one
+  // test at a time keeps them exact. CI runs two on its four cores to keep the suite inside its
+  // budget; failOnFlakyTests catches a timer that loses its precision there.
+  workers: env.CI ? 2 : 1,
   timeout: 30_000,
   globalTimeout: env.CI ? 240_000 : 0,
   retries: 0,
