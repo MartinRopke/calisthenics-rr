@@ -1,1 +1,1 @@
-export { targetsFor, setResult, prescribe } from './targets.js';
+export { targetsFor, setResult, prescribe } from './targets.ts';

@@ -82,6 +82,61 @@ describe('target progression', () => {
   });
 });
 
+describe('last workout at the level', () => {
+  const pushupLevel = (s) => prescribe(s, 'pushup').level.id;
+  const session = (date, entry) => ({
+    id: date + entry.sets.join(''),
+    date,
+    entries: { pushup: entry },
+  });
+
+  it('marks the first time at a level', () => {
+    const s = defaultState();
+    assert.equal(prescribe(s, 'pushup').first, true);
+    finish(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-16', 0);
+    assert.equal(prescribe(s, 'pushup').first, false);
+  });
+
+  it('skips workouts without entries or without sets', () => {
+    const s = defaultState();
+    s.sessions = [
+      { id: 'a', date: '2026-11-16' },
+      { id: 'b', date: '2026-11-18', entries: { pushup: { levelId: pushupLevel(s) } } },
+    ];
+    assert.equal(prescribe(s, 'pushup').first, true);
+  });
+
+  it('follows the latest workout even when the list is out of order', () => {
+    const s = defaultState();
+    const levelId = pushupLevel(s);
+    s.sessions = [
+      session('2026-11-18', { levelId, sets: [6, 6, 6], targets: [6, 6, 6] }),
+      session('2026-11-16', { levelId, sets: [5, 5, 5], targets: [5, 5, 5] }),
+    ];
+    assert.deepEqual(prescribe(s, 'pushup').targets, [7, 7, 7]);
+  });
+
+  it('follows the later of two workouts on the same day', () => {
+    const s = defaultState();
+    const levelId = pushupLevel(s);
+    s.sessions = [
+      session('2026-11-16', { levelId, sets: [5, 5, 5], targets: [5, 5, 5] }),
+      session('2026-11-16', { levelId, sets: [6, 6, 6], targets: [6, 6, 6] }),
+    ];
+    assert.deepEqual(prescribe(s, 'pushup').targets, [7, 7, 7]);
+  });
+
+  it('counts only the first three sets', () => {
+    const last = { entry: { sets: [5, 5, 5, 1], targets: [5, 5, 5, 5] } };
+    assert.deepEqual(targetsFor({ lo: 5, hi: 8, step: 1 }, last), [6, 6, 6]);
+  });
+
+  it('builds on what was done when an old entry has no targets', () => {
+    const last = { entry: { sets: [6, 6, 5] } };
+    assert.deepEqual(targetsFor({ lo: 5, hi: 8, step: 1 }, last), [7, 7, 6]);
+  });
+});
+
 describe('set result', () => {
   const reps = { lo: 5, hi: 8, step: 1 };
   const hold = { lo: 10, hi: 30, step: 5 };
