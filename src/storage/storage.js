@@ -1,7 +1,7 @@
 // WHY: createHistoryStore takes fetch, localStorage and the clock as arguments so Node tests need no
 // browser. The file wins over the browser copy except while that copy is marked unsynced (ADR 0013).
 
-import { WORKOUT_VERSION } from '../domain/workout.js';
+import { WORKOUT_VERSION } from '../workout/workout.js';
 import { sortSessions } from '../progression/targets.js';
 
 export const SCHEMA_VERSION = 1;
