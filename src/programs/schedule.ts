@@ -1,7 +1,7 @@
 import { parseISO, dayDiff, utcIso, weekStartISO, weekStarts } from '../shared/index.js';
 
 type Dated = Readonly<{ date: string }>;
-export type CalendarDay = Readonly<{
+type CalendarDay = Readonly<{
   date: string;
   trained: boolean;
   state: 'past' | 'today' | 'future';

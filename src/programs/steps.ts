@@ -3,7 +3,7 @@ import type { LevelsState, Slot, SlotInfo } from '../exercises/index.ts';
 import { PAIRS, CORE, WARMUP, WARMUP_EXTRAS } from './rr.ts';
 import type { WarmupExtra, WarmupItem } from './rr.ts';
 
-export type Settings = Readonly<{
+type Settings = Readonly<{
   hasBar: boolean;
   hasDip: boolean;
   restMain: number;

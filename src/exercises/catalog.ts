@@ -1,5 +1,5 @@
-export type Kind = 'reps' | 'hold';
-export type SetupOption = Readonly<{ label: string; k?: string; q?: string }>;
+type Kind = 'reps' | 'hold';
+type SetupOption = Readonly<{ label: string; k?: string; q?: string }>;
 export type Level = Readonly<{
   id: string;
   name: string;
@@ -16,7 +16,7 @@ export type Level = Readonly<{
   step: number;
 }>;
 export type Levels = readonly [Level, ...Level[]];
-export type LadderPath = Readonly<{ label: string; levels: Levels }>;
+type LadderPath = Readonly<{ label: string; levels: Levels }>;
 export type Ladder = Readonly<{ defaultPath: string; paths: Readonly<Record<string, LadderPath>> }>;
 export type SlotInfo = Readonly<{
   label: string;

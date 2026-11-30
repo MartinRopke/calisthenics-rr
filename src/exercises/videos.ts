@@ -1,4 +1,4 @@
-export type Video = Readonly<{ id: string; t: string; c: string }>;
+type Video = Readonly<{ id: string; t: string; c: string }>;
 
 export const VIDEOS = {
   'pushup.vert': {

@@ -2,12 +2,12 @@ import { currentLevel } from '../exercises/index.ts';
 import type { Level, LevelsState, Slot } from '../exercises/index.ts';
 
 export type TargetRange = Readonly<Pick<Level, 'lo' | 'hi' | 'step'>>;
-export type StoredEntry = Readonly<{
+type StoredEntry = Readonly<{
   levelId?: string;
   sets?: readonly number[];
   targets?: readonly number[];
 }>;
-export type StoredSession = Readonly<{
+type StoredSession = Readonly<{
   date: string;
   entries?: Readonly<Partial<Record<Slot, StoredEntry>>>;
 }>;
