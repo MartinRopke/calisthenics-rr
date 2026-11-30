@@ -47,7 +47,7 @@ const ExerciseSheetScreen = ({
 };
 
 const Choice = ({
-  className = 'btn ',
+  className = 'btn',
   onClick,
   children,
 }: {
