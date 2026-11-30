@@ -18,9 +18,11 @@ export type ProjectedItem = {
   levelIdx: number;
   prev?: Readonly<{ name: string; targets: number[] }> | null;
   change?: 'level' | 'targets' | null;
+  // WHY: how much the first target went up since the workout before, in reps or seconds.
+  added?: number;
   promotedTo?: string;
 };
-type ProjectedWorkout = Readonly<{
+export type ProjectedWorkout = Readonly<{
   date: string;
   items: ProjectedItem[];
   warm: readonly WarmupStep[];
@@ -83,6 +85,7 @@ export const projectWorkouts = (
               : pv.targets.join() !== it.targets.join()
                 ? 'targets'
                 : null;
+          if (pv && it.change === 'targets') it.added = (it.targets[0] ?? 0) - (pv.targets[0] ?? 0);
           now[it.slot] = { levelId: it.levelId, name: it.name, targets: it.targets.slice() };
         });
         before = now;
@@ -101,9 +104,18 @@ export const projectWorkouts = (
   return out;
 };
 
-// WHY: Today shows the session done today, if any, and the next workouts. projectWorkouts never
-// lists today, so nothing is dropped here.
-export const todayProjection = (state: Readonly<State>, todayStr: string) => ({
-  doneToday: state.sessions.findLast((s) => s.date === todayStr),
-  proj: projectWorkouts(state, todayStr, 3),
-});
+const UPCOMING = 3;
+
+// WHY: Today shows the session done today, if any, the next workouts to pick from, and a preview of
+// the picked one. projectWorkouts never lists today, so nothing is dropped here. A picked day past
+// the end of the list shows today again.
+export const todayProjection = (state: Readonly<State>, todayStr: string, picked: number) => {
+  const upcoming = projectWorkouts(state, todayStr, UPCOMING);
+  const shownDay = picked > upcoming.length ? 0 : picked;
+  return {
+    doneToday: state.sessions.findLast((s) => s.date === todayStr),
+    upcoming,
+    shownDay,
+    preview: shownDay > 0 ? upcoming[shownDay - 1] : undefined,
+  };
+};

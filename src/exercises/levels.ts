@@ -1,4 +1,4 @@
-import { LADDERS } from './catalog.ts';
+import { LADDERS, SLOTS } from './catalog.ts';
 import type { Ladder, Level, Levels, Slot } from './catalog.ts';
 
 export type LevelChoice = Readonly<{ path: string; idx: number }>;
@@ -24,3 +24,7 @@ export const currentLevel = <S extends Slot>(state: LevelsState<S>, slot: S): Le
 };
 
 export const isSlot = (key: string): key is Slot => Object.hasOwn(ladders, key);
+
+// WHY: a level named after its exercise, such as Squat, needs no exercise name beside it.
+export const namesItsExercise = (slot: Slot, levelName: string): boolean =>
+  SLOTS[slot].label.toLowerCase() === levelName.toLowerCase();

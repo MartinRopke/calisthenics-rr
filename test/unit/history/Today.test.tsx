@@ -47,10 +47,16 @@ const row = (name: string) => screen.getByRole('button', { name: new RegExp('^' 
 const wholeText = (text: string) => (_: string, el: Element | null) => el?.textContent === text;
 
 describe('the Today screen', () => {
+  // WHY: the first test of a file also pays for loading React and jsdom, so it asks the cheapest
+  // query to stay inside the time budget.
   it('names the day', () => {
     renderToday();
-    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
     expect(screen.getByText('Wednesday, March 4')).toBeInTheDocument();
+  });
+
+  it('has the title Today', () => {
+    renderToday();
+    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
   });
 
   it('lists the warm-up, three pairs and the core trio with their rest', () => {

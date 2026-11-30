@@ -5,6 +5,7 @@ import {
   launchBrowser,
   newMobileContext,
   openApp,
+  openTab,
   reloadApp,
   settle,
   shot,
@@ -43,17 +44,11 @@ test.describe('settings, draft and backup', () => {
     const text = (sel) => pg.innerText(sel);
     const count = (sel) => pg.locator(sel).count();
 
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await openTab(pg, 'Settings');
     const bar = pg.getByRole('switch', { name: 'I have a pull-up bar' });
     await bar.click();
     ok((await bar.getAttribute('aria-checked')) === 'true', 'bar toggle switches on');
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Today', exact: true })
-      .click();
+    await openTab(pg, 'Today');
     ok((await text('#app')).includes('Scapular pulls'), 'pull-up shows up with the bar');
     await pg.getByRole('button', { name: 'Start workout', exact: true }).click();
     await pg.click('[data-act=w-begin]');
@@ -108,10 +103,7 @@ test.describe('settings, draft and backup', () => {
       (await count('role=button[name="Continue workout"s]')) === 0,
       'draft is gone after finishing'
     );
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Progress', exact: true })
-      .click();
+    await openTab(pg, 'Progress');
     await pg.click('.gcard .bar >> nth=0');
     ok(
       (await pg.locator('.gcard .chart-cap').first().innerText()) !== '',
@@ -121,10 +113,7 @@ test.describe('settings, draft and backup', () => {
     ok((await count('details.sess')) === 1, 'history lists the workout');
     await pg.click('details.sess summary');
     await shot(pg, '13-history', { fullPage: true });
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await openTab(pg, 'Settings');
     backup = await pg.getByRole('textbox', { name: 'Backup data' }).inputValue();
     ok(backup.includes('"sessions":[{'), 'backup has sessions');
     await ctx.close();
@@ -136,17 +125,11 @@ test.describe('settings, draft and backup', () => {
     const ok = (cond, name) => assert.ok(cond, name);
     const count = (sel) => pg.locator(sel).count();
     const openHistory = async () => {
-      await pg
-        .getByRole('navigation', { name: 'Sections' })
-        .getByRole('button', { name: 'Progress', exact: true })
-        .click();
+      await openTab(pg, 'Progress');
       await pg.getByRole('button', { name: 'History', exact: true }).click();
     };
 
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await openTab(pg, 'Settings');
     ok((await pg.innerText('.page-head')).includes('in this browser'), 'local mode notice');
     await pg.getByRole('textbox', { name: 'Backup data' }).fill(backup);
     await pg.getByRole('button', { name: 'Import', exact: true }).click();
@@ -156,10 +139,7 @@ test.describe('settings, draft and backup', () => {
     await reloadApp(pg);
     await openHistory();
     ok((await count('details.sess')) === 1, 'local mode persists after reload');
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await openTab(pg, 'Settings');
     await pg.getByRole('textbox', { name: 'Backup data' }).fill('junk');
     await pg.getByRole('button', { name: 'Import', exact: true }).click();
     ok((await pg.innerText('#toast')).includes('Invalid'), 'invalid backup warns');
@@ -183,10 +163,7 @@ test.describe('settings, draft and backup', () => {
 
   test('keeps the keyboard on the rest stepper after each press', async () => {
     const { ctx, pg } = await newPage();
-    await pg
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await openTab(pg, 'Settings');
     const plus = pg.getByRole('button', { name: 'Increase rest for strength' });
     await plus.focus();
     await pg.keyboard.press('Enter');

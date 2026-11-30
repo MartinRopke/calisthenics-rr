@@ -72,3 +72,10 @@ export const shot = (page, name, options = {}) => {
   mkdirSync(SHOTS, { recursive: true });
   return page.screenshot({ path: join(SHOTS, name + '.png'), ...options });
 };
+
+// WHY: opens a section from the tab bar by its name, as a person would.
+export const openTab = (page, name) =>
+  page
+    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('button', { name, exact: true })
+    .click();

@@ -194,7 +194,10 @@ test.describe('layout on a desktop window', () => {
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date('2026-03-04T10:00:00'));
     await openApp(page, server.url);
-    await page.getByRole('group', { name: 'Choose a day' }).getByRole('button').nth(1).click();
+    await page
+      .getByRole('group', { name: 'Choose a day' })
+      .getByRole('button', { name: '6 Fri', exact: true })
+      .click();
     await settle(page);
     const pieces = await page.evaluate(() =>
       [...document.querySelectorAll('.up-tag, .chg')].map((e) => ({

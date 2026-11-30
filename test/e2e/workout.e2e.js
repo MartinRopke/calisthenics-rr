@@ -5,6 +5,7 @@ import {
   launchBrowser,
   newMobileContext,
   openApp,
+  openTab,
   reloadApp,
   settle,
   shot,
@@ -38,15 +39,9 @@ test.describe('full workout', () => {
     await shot(page, '02-sheet');
     await page.click('.sheet [data-act=sheet-close] >> nth=-1');
 
-    await page
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await openTab(page, 'Settings');
     await shot(page, '03-settings', { fullPage: true });
-    await page
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Today', exact: true })
-      .click();
+    await openTab(page, 'Today');
 
     await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     await settle(page);
@@ -99,10 +94,7 @@ test.describe('full workout', () => {
     await page.click('[data-act=w-close]');
     await settle(page);
     await shot(page, '08-today-after', { fullPage: true });
-    await page
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Progress', exact: true })
-      .click();
+    await openTab(page, 'Progress');
     await shot(page, '09-progress', { fullPage: true });
 
     const saved = await page.evaluate(() => fetch('/api/state').then((r) => r.json()));
@@ -115,18 +107,12 @@ test.describe('full workout', () => {
     // WHY: a reload must read the data back from the server file.
     await page.evaluate(() => localStorage.removeItem('treinoRR.v1'));
     await reloadApp(page);
-    await page
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Progress', exact: true })
-      .click();
+    await openTab(page, 'Progress');
     console.log(
       'after reload (server only):',
       (await page.innerText('#app')).replace(/\n/g, ' | ').slice(0, 200)
     );
-    await page
-      .getByRole('navigation', { name: 'Sections' })
-      .getByRole('button', { name: 'Today', exact: true })
-      .click();
+    await openTab(page, 'Today');
     // WHY: the push-up is the second exercise of Pair 3, after the warm-up and the first two pairs.
     const pushup = page.locator('.plan-grp').nth(3).getByRole('button').nth(1);
     console.log(

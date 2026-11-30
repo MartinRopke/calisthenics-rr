@@ -77,11 +77,6 @@ const toast = (msg) => {
   }, 2200);
 };
 
-// WHY: a picked day past the end of the week's plan shows today again.
-const shownDay = () => {
-  const { data, dayIdx } = appState();
-  return dayIdx > todayProjection(data, isoDate()).proj.length ? 0 : dayIdx;
-};
 // WHY: the tabs are React screens (ADR 0021) that redraw themselves from the store. What they ask
 // of app.js reaches them through these shells.
 const settingsShell = {
@@ -448,10 +443,9 @@ const renderExercise = (sheetCtx) => {
 
 // WHY: a future day picked on Today shows the warm-up of that day.
 const warmFor = (id) => {
-  const { data } = appState(),
-    d = shownDay(),
-    preview = d > 0 ? todayProjection(data, isoDate()).proj[d - 1].warm : null;
-  return (preview || warmupItems(data)).filter((x) => {
+  const { data, dayIdx } = appState(),
+    { preview } = todayProjection(data, isoDate(), dayIdx);
+  return (preview ? preview.warm : warmupItems(data)).filter((x) => {
     return x.id === id;
   })[0];
 };
