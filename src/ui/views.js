@@ -1,18 +1,21 @@
-import { SLOTS, LADDERS, PAIRS, CORE, SLOT_ORDER } from '../exercises/catalog.js';
+import { SLOTS, LADDERS, ladderOf, currentLevel } from '../exercises/index.js';
+import { prescribe } from '../progression/index.js';
 import {
-  ladderOf,
-  currentLevel,
+  PAIRS,
+  CORE,
+  SLOT_ORDER,
   isActive,
-  prescribe,
   warmupItems,
-  weeklyCounts,
   weekCalendar,
+  scheduleHint,
+} from '../programs/index.js';
+import {
+  weeklyCounts,
   weekStreak,
   seriesFor,
-  scheduleHint,
   projectWorkouts,
   sessionSummaryText,
-} from '../progression/targets.js';
+} from '../history/index.js';
 
 // WHY: Lucide "dumbbell" icon (ISC license), inlined to avoid external dependencies.
 export const ICON_EQUIP =

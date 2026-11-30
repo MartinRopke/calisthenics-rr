@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from '@playwright/test';
-import * as L from '../../src/progression/targets.js';
+import { prescribe } from '../../src/progression/index.js';
+import { finishWorkout } from '../../src/workout/index.js';
+import { applyFinish, defaultState } from '../../src/history/index.js';
 import { launchBrowser, openApp, settle, startServer } from './helpers.js';
 
 const rect = (page, sel) =>
@@ -170,18 +172,18 @@ test.describe('layout on a desktop window', () => {
 
   test('keeps the yellow "then: ..." label and the "+1 rep" chip in one piece', async () => {
     // WHY: Wednesday 2026-03-04: Romanian deadlift targets are 3 x 7 today and 3 x 8 on Friday, when it levels up.
-    const s = L.defaultState();
+    const s = defaultState();
     for (const [date, reps] of [
       ['2026-02-25', 5],
       ['2026-02-27', 6],
     ]) {
-      const p = L.prescribe(s, 'hinge');
+      const p = prescribe(s, 'hinge');
       const logged = {
         hinge: { levelId: p.level.id, sets: [reps, reps, reps], targets: p.targets },
       };
       Object.assign(
         s,
-        L.applyFinish(s, L.finishWorkout(s, { startedAt: 1, logged, warmDone: 4 }, date, 0))
+        applyFinish(s, finishWorkout(s, { startedAt: 1, logged, warmDone: 4 }, date, 0))
       );
     }
     await fetch(server.url + 'api/state', { method: 'PUT', body: JSON.stringify(s) });

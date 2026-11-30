@@ -1,7 +1,16 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import * as L from '../../../src/progression/targets.js';
-import { start, advance, readout, WORKOUT_VERSION } from '../../../src/workout/workout.js';
+import { prescribe } from '../../../src/progression/index.js';
+import { warmupItems } from '../../../src/programs/index.js';
+import { applyFinish, defaultState } from '../../../src/history/index.js';
+import {
+  start,
+  advance,
+  readout,
+  finishWorkout,
+  WORKOUT_VERSION,
+  SIDE_SWITCH_SECS,
+} from '../../../src/workout/index.js';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 const sec = (n) => n * 1000;
@@ -9,7 +18,7 @@ const sec = (n) => n * 1000;
 // WHY: the step counts below come from the default state: 4 warmup items (the last, Dead bug,
 // has a 30 s timer), 7 active exercises and 21 steps: squat, hinge (pair 2), row and pushup
 // (pair 3), then the core trio. Plank is a hold, the Copenhagen plank a hold per side.
-const fresh = () => L.defaultState();
+const fresh = () => defaultState();
 
 const run = (w, events, now = T0) => {
   let r = { workout: w, sounds: [], finished: undefined };
@@ -34,7 +43,7 @@ describe('starting a workout', () => {
     assert.equal(w.phase, 'warmup');
     assert.deepEqual(
       w.warmup.map((x) => x.id),
-      L.warmupItems(s).map((x) => x.id)
+      warmupItems(s).map((x) => x.id)
     );
     assert.deepEqual(w.steps.map((x) => x.slot + x.set).slice(0, 7), [
       'squat1',
@@ -239,9 +248,9 @@ describe('finishing', () => {
   it('reaching the top of a level on all three sets promotes it', () => {
     const s = fresh();
     for (const date of ['2026-11-04', '2026-11-06', '2026-11-09']) {
-      const p = L.prescribe(s, 'squat');
+      const p = prescribe(s, 'squat');
       const logged = { squat: { levelId: p.level.id, sets: p.targets, targets: p.targets } };
-      Object.assign(s, L.applyFinish(s, L.finishWorkout(s, { startedAt: 1, logged }, date, 0)));
+      Object.assign(s, applyFinish(s, finishWorkout(s, { startedAt: 1, logged }, date, 0)));
     }
     const w = inFirstSet(s);
     assert.deepEqual(w.logged.squat.targets, [8, 8, 8]);
@@ -443,7 +452,7 @@ describe('warmup', () => {
     const s = fresh();
     const w = start(s, T0);
     s.settings.warmAlt = { shoulder: 'shoulder_wall' };
-    const r = advance(w, { type: 'warmSwap', warmup: L.warmupItems(s) }, T0);
+    const r = advance(w, { type: 'warmSwap', warmup: warmupItems(s) }, T0);
     assert.equal(r.workout.warmup[0].id, 'shoulder_wall');
     assert.equal(r.workout.warmI, 0);
   });
@@ -495,7 +504,7 @@ describe('changing a level during the workout', () => {
   const prescriptionAt = (idx) => {
     const s = fresh();
     s.levels.squat.idx = idx;
-    const p = L.prescribe(s, 'squat');
+    const p = prescribe(s, 'squat');
     return {
       type: 'changeLevel',
       slot: 'squat',
@@ -541,5 +550,11 @@ describe('resuming a draft', () => {
     assert.equal(w.phase, 'rest');
     const r = advance(roundTrip(w), { type: 'tick' }, T0 + sec(3600));
     assert.equal(step(r.workout).set, 3);
+  });
+});
+
+describe('side switch', () => {
+  it('gives 15 seconds to change position between the two sides', () => {
+    assert.equal(SIDE_SWITCH_SECS, 15);
   });
 });

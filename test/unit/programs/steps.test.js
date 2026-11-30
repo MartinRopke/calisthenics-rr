@@ -1,0 +1,79 @@
+import { describe, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { buildSteps, isActive, restSeconds, warmupItems } from '../../../src/programs/index.js';
+import { defaultState } from '../../../src/history/index.js';
+
+describe('workout structure', () => {
+  it('skips the pull-up without a bar and alternates the three sets', () => {
+    const s = defaultState();
+    s.settings.hasDip = true;
+    const st = buildSteps(s);
+    assert.ok(!st.some((x) => x.slot === 'pullup'));
+    assert.equal(st.length, 3 * 2 + 3 * 2 + 3 * 2 + 3 * 3 - 3); // WHY: pairs give 1 + 2 + 2 = 5 exercises, plus core 3.
+  });
+
+  it('orders a pair as A,B,A,B,A,B when the bar is available', () => {
+    const s = defaultState();
+    s.settings.hasBar = true;
+    s.settings.hasDip = true;
+    const st = buildSteps(s);
+    assert.deepEqual(
+      st.slice(0, 6).map((x) => x.slot + x.set),
+      ['pullup1', 'squat1', 'pullup2', 'squat2', 'pullup3', 'squat3']
+    );
+    assert.equal(st.length, 6 * 3 + 9);
+    assert.equal(st[st.length - 1].slot, 'core_ex');
+  });
+
+  it('rests 90 s after strength and 60 s after core', () => {
+    const s = defaultState();
+    assert.equal(restSeconds(s, 'row'), 90);
+    assert.equal(restSeconds(s, 'core_ae'), 60);
+  });
+
+  it('includes the dip only when hasDip is on', () => {
+    const s = defaultState();
+    assert.equal(isActive(s, 'dip'), false);
+    s.settings.hasDip = true;
+    assert.equal(isActive(s, 'dip'), true);
+  });
+});
+
+describe('warm-up', () => {
+  it('swaps the shoulder drill for wall slides and back to the guide', () => {
+    const s = defaultState();
+    assert.equal(warmupItems(s)[0].id, 'shoulder');
+    s.settings.warmAlt = { shoulder: 'shoulder_wall' };
+    const items = warmupItems(s);
+    assert.equal(items[0].name, 'Wall slides');
+    assert.equal(items[0].base, 'shoulder');
+    assert.equal(items.length, 4);
+    s.settings.warmAlt = {};
+    assert.equal(warmupItems(s)[0].id, 'shoulder');
+  });
+
+  it('adds extras as levels advance', () => {
+    const s = defaultState();
+    assert.equal(warmupItems(s).length, 4);
+    s.settings.hasBar = true;
+    s.settings.hasDip = true;
+    s.levels.pullup.idx = 2;
+    s.levels.dip.idx = 1;
+    assert.equal(warmupItems(s).length, 6);
+  });
+
+  it('shows extras with the level and picks the previous level correctly', () => {
+    const s = defaultState();
+    s.settings.hasBar = true;
+    s.settings.hasDip = true;
+    s.levels.squat.idx = 3;
+    s.levels.hinge.idx = 3;
+    s.levels.pullup.idx = 2;
+    s.levels.dip.idx = 1;
+    const items = warmupItems(s),
+      names = items.map((x) => x.name);
+    assert.equal(items.length, 8);
+    assert.ok(names.includes('Split squat') && names.includes('Banded nordic curl negative'));
+    assert.ok(items.every((x) => x.how && x.how.length && x.n && x.unit));
+  });
+});

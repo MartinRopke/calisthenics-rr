@@ -1,6 +1,6 @@
 import { afterEach, describe, it, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { WORKOUT_VERSION } from '../../../src/workout/workout.js';
+import { WORKOUT_VERSION } from '../../../src/workout/index.js';
 import {
   createHistoryStore,
   mergeBackup,
@@ -11,7 +11,7 @@ import {
   SCHEMA_VERSION,
   LS_KEY,
   DRAFT_KEY,
-} from '../../../src/history/storage.js';
+} from '../../../src/history/index.js';
 
 afterEach(() => {
   vi.useRealTimers();

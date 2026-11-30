@@ -1,7 +1,16 @@
-import { SLOTS, LADDERS, SLOT_ORDER, WARMUP, WIKI_BASE, ytUrl } from './exercises/catalog.js';
-import { VIDEOS } from './exercises/videos.js';
-import { start, advance, readout } from './workout/workout.js';
-import { createSounds } from './shared/sounds.js';
+import { createSounds, isoDate } from './shared/index.js';
+import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from './exercises/index.js';
+import { prescribe } from './progression/index.js';
+import { SLOT_ORDER, WARMUP, warmupItems } from './programs/index.js';
+import { start, advance, readout } from './workout/index.js';
+import {
+  defaultState,
+  applyFinish,
+  seriesFor,
+  sessionSummaryText,
+  createHistoryStore,
+  mergeBackup,
+} from './history/index.js';
 import {
   ICON_EQUIP,
   amountText,
@@ -17,17 +26,6 @@ import {
   videoWatchUrl,
   videoCommand,
 } from './ui/views.js';
-import {
-  isoDate,
-  defaultState,
-  ladderOf,
-  prescribe,
-  warmupItems,
-  applyFinish,
-  seriesFor,
-  sessionSummaryText,
-} from './progression/targets.js';
-import { createHistoryStore, mergeBackup } from './history/storage.js';
 
 const store = createHistoryStore();
 

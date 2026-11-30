@@ -1,24 +1,27 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import * as D from '../../../src/exercises/catalog.js';
-import * as L from '../../../src/progression/targets.js';
+import { LADDERS, SLOTS, currentLevel, ladderOf } from '../../../src/exercises/index.js';
+import { prescribe } from '../../../src/progression/index.js';
+import { SLOT_ORDER, isActive, warmupItems } from '../../../src/programs/index.js';
+import { finishWorkout } from '../../../src/workout/index.js';
+import { applyFinish, defaultState } from '../../../src/history/index.js';
 import * as V from '../../../src/ui/views.js';
 
 const NOW = new Date('2026-03-04T10:00:00'); // WHY: a Wednesday.
 const TODAY = '2026-03-04';
 
-const fresh = () => L.defaultState();
+const fresh = () => defaultState();
 
 // WHY: a finished workout stores the prescription of its day as targets, so these sessions do too.
 const addSession = (state, date, sets) => {
   const logged = {};
   Object.keys(sets).forEach((slot) => {
-    const p = L.prescribe(state, slot);
+    const p = prescribe(state, slot);
     logged[slot] = { levelId: p.level.id, sets: sets[slot], targets: p.targets };
   });
   Object.assign(
     state,
-    L.applyFinish(state, L.finishWorkout(state, { startedAt: 1, logged, warmDone: 4 }, date, 1800))
+    applyFinish(state, finishWorkout(state, { startedAt: 1, logged, warmDone: 4 }, date, 1800))
   );
 };
 
@@ -83,7 +86,7 @@ describe('small helpers', () => {
 
   it('levelText and levelBarsHtml follow the level index', () => {
     const s = fresh();
-    const n = L.ladderOf(s, 'pushup').length;
+    const n = ladderOf(s, 'pushup').length;
     assert.equal(V.levelText(s, 'pushup'), 'Level ' + (s.levels.pushup.idx + 1) + ' of ' + n);
     const bars = V.levelBarsHtml(s, 'pushup');
     assert.equal(count(bars, 'class="level-bar '), n);
@@ -93,8 +96,8 @@ describe('small helpers', () => {
 
   it('metaLine adds the slot label only when it differs from the level name', () => {
     const s = fresh();
-    const S = D.SLOTS.pushup,
-      lvl = L.currentLevel(s, 'pushup');
+    const S = SLOTS.pushup,
+      lvl = currentLevel(s, 'pushup');
     const meta = V.metaLine(s, S, lvl, 'pushup');
     assert.ok(meta.endsWith(V.levelText(s, 'pushup')));
     assert.equal(meta.includes(' · '), S.label.toLowerCase() !== lvl.name.toLowerCase());
@@ -172,14 +175,14 @@ describe('viewToday', () => {
     s.settings.hasBar = true;
     s.settings.hasDip = true;
     const html = today(s);
-    const withEquip = D.SLOT_ORDER.filter((slot) => L.currentLevel(s, slot).equip).length;
-    const warmEquip = L.warmupItems(s).filter((it) => it.equip).length;
+    const withEquip = SLOT_ORDER.filter((slot) => currentLevel(s, slot).equip).length;
+    const warmEquip = warmupItems(s).filter((it) => it.equip).length;
     assert.equal(count(html, 'class="ex-equip"'), withEquip + warmEquip);
-    D.SLOT_ORDER.forEach((slot) => {
-      const lvl = L.currentLevel(s, slot);
+    SLOT_ORDER.forEach((slot) => {
+      const lvl = currentLevel(s, slot);
       if (lvl.equip) assert.ok(html.includes('Needs: ' + V.esc(lvl.equip)), slot);
     });
-    const none = D.SLOT_ORDER.map((slot) => L.currentLevel(s, slot)).find((l) => !l.equip);
+    const none = SLOT_ORDER.map((slot) => currentLevel(s, slot)).find((l) => !l.equip);
     if (none) assert.equal(V.equipHtml(none), '');
   });
 
@@ -226,10 +229,10 @@ describe('viewToday', () => {
   it('puts the escaped level names in the exercise rows', () => {
     const s = fresh();
     const html = today(s);
-    D.SLOT_ORDER.forEach((slot) => {
-      if (!L.isActive(s, slot)) return;
+    SLOT_ORDER.forEach((slot) => {
+      if (!isActive(s, slot)) return;
       assert.ok(html.includes('data-act="open-ex" data-slot="' + slot + '"'), slot);
-      assert.ok(html.includes(V.esc(L.currentLevel(s, slot).name)), slot);
+      assert.ok(html.includes(V.esc(currentLevel(s, slot).name)), slot);
     });
   });
 });
@@ -245,7 +248,7 @@ describe('viewProgress', () => {
     assert.ok(html.includes('0</b><span>workouts'));
     assert.ok(html.includes('This week'));
     assert.ok(html.includes('Earlier weeks'));
-    D.SLOT_ORDER.forEach((slot) => assert.ok(html.includes('id="pc-' + slot + '"'), slot));
+    SLOT_ORDER.forEach((slot) => assert.ok(html.includes('id="pc-' + slot + '"'), slot));
     assert.ok(html.includes('No records yet.'));
     assert.ok(html.includes('Waiting for the equipment.'));
   });
@@ -313,7 +316,7 @@ describe('viewSettings', () => {
     const s = fresh();
     const html = settings(s);
     ['core_ae', 'core_ar', 'core_ex'].forEach((slot) => {
-      const paths = D.LADDERS[slot].paths;
+      const paths = LADDERS[slot].paths;
       Object.keys(paths).forEach((k) => {
         const pressed = k === s.levels[slot].path;
         assert.ok(
