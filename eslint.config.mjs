@@ -174,7 +174,7 @@ export default [
   },
   {
     // WHY: pure data files are exempt from the size warning (rearchitecture spec, Code conventions).
-    files: ['src/exercises/catalog.js', 'src/domain/videos.js'],
+    files: ['src/exercises/catalog.js', 'src/exercises/videos.js'],
     rules: { 'max-lines': 'off' },
   },
   {

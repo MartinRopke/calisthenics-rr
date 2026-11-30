@@ -1,5 +1,5 @@
 import { SLOTS, LADDERS, SLOT_ORDER, WARMUP, WIKI_BASE, ytUrl } from './exercises/catalog.js';
-import { VIDEOS } from './domain/videos.js';
+import { VIDEOS } from './exercises/videos.js';
 import { start, advance, readout } from './domain/workout.js';
 import { createSounds } from './audio/sounds.js';
 import {
