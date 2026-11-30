@@ -67,6 +67,11 @@ const clearDraft = () => {
 const loadDraft = () => {
   return historyStore.loadDraft();
 };
+// WHY: a draft also goes away on its own when it grows too old or another browser tab clears it,
+// so the store checks again whenever Today may come into view.
+const checkDraft = () => {
+  app.dispatch({ type: 'draftChanged', hasDraft: Boolean(loadDraft()) });
+};
 
 const toast = (msg) => {
   const t = $('#toast');
@@ -139,6 +144,7 @@ const todayShell = {
 };
 const shells = {
   pickTab: (tab) => {
+    if (tab === 'today') checkDraft();
     app.dispatch({ type: 'tab', tab });
     window.scrollTo(0, 0);
   },
@@ -529,7 +535,7 @@ const startWorkout = () => {
 const resumeWorkout = () => {
   const draft = loadDraft();
   if (!draft) {
-    app.dispatch({ type: 'draftChanged', hasDraft: false });
+    checkDraft();
     return;
   }
   app.dispatch({ type: 'workoutStarted', workout: draft });
@@ -1032,14 +1038,18 @@ document.addEventListener('pointerdown', () => {
   if (appState().workout) sounds.wake();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && appState().workout) {
+  if (document.hidden) return;
+  if (appState().workout) {
     prepAudio();
     tick();
-  }
+  } else checkDraft();
+});
+window.addEventListener('storage', () => {
+  if (!appState().workout) checkDraft();
 });
 
 (async () => {
   mountScreens($('#app'), app, shells);
-  app.dispatch({ type: 'draftChanged', hasDraft: Boolean(loadDraft()) });
+  checkDraft();
   app.dispatch({ type: 'historyChanged', data: await historyStore.load(defaultState()) });
 })();

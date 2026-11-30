@@ -10,7 +10,7 @@ ADR 0016 chose React, but `src/app/app.js` and `src/app/views.js` still draw eve
 
 ## Decision
 
-- The screens move to React one at a time (a strangler), in the order Settings, Progress, Today, exercise sheet, workout. `app.js` gives the area of a converted screen to a React root and unmounts it when another tab opens. Once the three tabs are React, one root on `#app` draws the open tab and the tab bar, and `app.js` only draws the workout and the sheets over it. `src/app/ScreenRoot.tsx` mounts it.
+- The screens move to React one at a time (a strangler), in the order Settings, Progress, Today, exercise sheet, workout. While some tabs were still HTML strings, `app.js` gave the area of a converted screen to a React root and unmounted it when another tab opened. Once the three tabs are React, one root on `#app` draws the open tab and the tab bar, and `app.js` only draws the workout and the sheets over it. `src/app/ScreenRoot.tsx` mounts it.
 - A screen lives in the module it belongs to, such as the Progress screen in `history/`, and a component shared by several screens, such as the bar chart, in the leftmost module that has what it needs. A module cannot import `app/`, so such a screen takes what it shows from the store as props, through a thin component in `app/` (`src/app/ProgressScreen.tsx`) that reads it with `useAppState`.
 - React reads the one app store of ADR 0019 through `useSyncExternalStore`: `AppStoreProvider` and `useAppState` in `src/app/AppStore.tsx`. The store also holds where the history is saved (`sync`), so the Settings screen redraws when it changes.
 - What still belongs to `app.js` (saving a change to the history, the toast, the speaker, the confirmation sheet) reaches a screen as a small shell object in its props, such as `SettingsShell` in `src/app/Settings.tsx`.
@@ -23,7 +23,7 @@ ADR 0016 chose React, but `src/app/app.js` and `src/app/views.js` still draw eve
 - Each converted screen deletes its builder from `views.js`, its handlers from `app.js` and its HTML string tests. `app.js` and `views.js` go away after the workout screen.
 - A converted screen keeps the markup and class names of `style.css`, so the visual baselines still match.
 - The old shell must never redraw the area a React root owns. Since the Today screen, `app.js` no longer draws `#app` at all.
-- Whether a draft waits to be resumed lives in the app store (`hasDraft`), since the Today screen cannot read the browser storage on each draw. `app.js` reports it when it saves or clears the draft.
+- Whether a draft waits to be resumed lives in the app store (`hasDraft`), since the Today screen cannot read the browser storage on each draw. `app.js` reports it when it saves or clears the draft, and checks again on start, on returning to the app or to Today, and when another browser tab changes the storage, since an old draft expires on its own.
 - Profiles add a provider for the dictionary of the profile's language. The screens keep calling `useText()`. The few texts `app.js` still shows itself, such as the "Delete everything?" confirmation, read `en` directly and must move to the chosen language with it.
 - The index of `shared/` exports `useText`, so a pure file that imports `shared/` reaches React through it. The pure file never calls it, as with the storage adapter behind the index of `history/`.
 - `eslint-plugin-jsx-a11y` declares ESLint 9 as its highest peer. An `overrides` entry in `package.json` lets it install with ESLint 10, and its rules run unchanged.

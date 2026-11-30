@@ -113,8 +113,8 @@ test.describe('full workout', () => {
       (await page.innerText('#app')).replace(/\n/g, ' | ').slice(0, 200)
     );
     await openTab(page, 'Today');
-    // WHY: the push-up is the second exercise of Pair 3, after the warm-up and the first two pairs.
-    const pushup = page.locator('.plan-grp').nth(3).getByRole('button').nth(1);
+    // WHY: the push-up row names its exercise beside the level, whatever the level is now.
+    const pushup = page.getByRole('button', { name: /Push-up · Level/ });
     console.log(
       'push-up level now:',
       await pushup.locator('.ex-name').innerText(),
