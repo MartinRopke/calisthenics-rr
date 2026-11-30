@@ -107,13 +107,16 @@ const WarmupSwap = ({
   );
 };
 
+// WHY: a button's click handler that sends one workout event.
+const sender = (shell: WorkoutShell) => (event: WorkoutEvent) => () => {
+  shell.send(event);
+};
+
 const warmupParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): Parts => {
   const index = Math.min(w.warmI, w.warmup.length - 1);
   const item = w.warmup[index];
   if (!item) throw new Error('The workout has no warm-up item ' + String(index));
-  const send = (event: WorkoutEvent) => () => {
-    shell.send(event);
-  };
+  const send = sender(shell);
   const running = Boolean(item.secs && w.warmEnd);
   const adjust = (d: number) => (
     <Button
@@ -198,9 +201,7 @@ const Sides = ({ w, words }: { readonly w: Workout; readonly words: Words }) => 
 const setParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): Parts => {
   const { step, logged } = stepOf(w, w.i);
   const level: Level = logged.level;
-  const send = (event: WorkoutEvent) => () => {
-    shell.send(event);
-  };
+  const send = sender(shell);
   const hit = (
     <Button className="btn tape" onClick={send({ type: 'hit' })}>
       {words.hit}
@@ -279,9 +280,7 @@ const setParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): P
 
 const restParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): Parts => {
   const next = ro.next >= 0 ? stepOf(w, ro.next) : null;
-  const send = (event: WorkoutEvent) => () => {
-    shell.send(event);
-  };
+  const send = sender(shell);
   return {
     group: words.upNext,
     title: next ? next.logged.level.name : words.rest,

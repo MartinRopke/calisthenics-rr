@@ -97,7 +97,16 @@ describe('the workout in progress', () => {
     const s = setup();
     begun(s);
     s.clock.audio = 'suspended';
+    const woken = s.clock.woken;
     s.shell.tick();
+    assert.equal(s.clock.woken, woken + 1);
+  });
+
+  // WHY: a key press fires no tap, and a timer started from the keyboard still needs its beeps.
+  it('wakes the speaker on each button of the workout', () => {
+    const s = setup();
+    s.shell.today.start();
+    s.shell.workout.send({ type: 'warmNext' });
     assert.equal(s.clock.woken, 2);
   });
 

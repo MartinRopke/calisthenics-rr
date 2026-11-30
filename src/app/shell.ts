@@ -1,7 +1,7 @@
 import { SLOTS } from '../exercises/index.ts';
 import type { Slot, SlotInfo } from '../exercises/index.ts';
 import { warmupItems } from '../programs/index.ts';
-import { hasLoggedSets, start } from '../workout/index.ts';
+import { hasLoggedSets, isOver, isTicking, start } from '../workout/index.ts';
 import type { Workout, WorkoutEvent, WorkoutShell } from '../workout/index.ts';
 import {
   causedLevelUp,
@@ -12,6 +12,7 @@ import {
 } from '../history/index.ts';
 import type { ProgressShell, TodayShell } from '../history/index.ts';
 import { en, isoDate } from '../shared/index.ts';
+import type { SoundName } from '../shared/index.ts';
 import type { SettingsShell } from './Settings.tsx';
 import type { SheetShell } from './Sheets.tsx';
 import type { AppStore, Ask, History, Tab } from './store.ts';
@@ -27,7 +28,7 @@ export interface ShellDeps {
     readonly loadDraft: () => Workout | null;
   };
   readonly sounds: {
-    readonly play: (name: string) => void;
+    readonly play: (name: SoundName) => void;
     readonly wake: () => unknown;
     readonly state: () => string | null;
   };
@@ -55,7 +56,7 @@ export interface Shells {
 
 const slots: Readonly<Record<Slot, SlotInfo>> = SLOTS;
 
-// WHY: the imperative shell (ADR 0001): every rule comes from a module, and this applies it to the
+// WHY: the imperative shell (ADR 0018): every rule comes from a module, and this applies it to the
 // store, saves the history and the draft, and plays the sounds the workout returns.
 // WHY: toasts read the English dictionary directly. With profiles they must take the dictionary
 // of the profile's language.
@@ -102,7 +103,7 @@ export const createShell = ({ store, history, sounds, now, scrollToTop }: ShellD
   };
   const tick = () => {
     const w = state().workout;
-    if (!w || w.phase === 'summary' || w.pausedAt) return;
+    if (!w || !isTicking(w)) return;
     // WHY: the browser may suspend the audio mid-workout, so it is woken on each tick and no beep
     // is lost.
     const audio = sounds.state();
@@ -153,7 +154,10 @@ export const createShell = ({ store, history, sounds, now, scrollToTop }: ShellD
   };
 
   const workout: WorkoutShell = {
+    // WHY: a button of the workout is a user gesture, the moment the browser lets the sound wake.
+    // A key press fires no tap, so this catches a timer started from the keyboard.
     send: (event) => {
+      sounds.wake();
       send(event);
     },
     askLeave: () => {
@@ -165,7 +169,8 @@ export const createShell = ({ store, history, sounds, now, scrollToTop }: ShellD
     },
     skipExercise: (slot) => {
       send({ type: 'skip' });
-      if (state().workout?.phase !== 'summary') toast(en.workout.skipped(slots[slot].label));
+      const w = state().workout;
+      if (w && !isOver(w)) toast(en.workout.skipped(slots[slot].label));
     },
     swapWarmup: (base, alt) => {
       const data = change((d) => swapWarmup(d, base, alt));

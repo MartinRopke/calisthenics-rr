@@ -1,6 +1,7 @@
 import { SLOT_ORDER } from '../programs/index.ts';
 import { useText } from '../shared/index.ts';
 import type { WorkoutShell } from './WorkoutParts.tsx';
+import { summaryMinutes } from './screen.ts';
 import type { Summary } from './types.ts';
 
 // WHY: the last screen of a workout: how long it took, the level ups and the sets of each exercise.
@@ -24,10 +25,7 @@ export const SummaryBody = ({
         <h1 className="w-name">{words.complete}</h1>
       </div>
       <p className="w-sub">
-        {words.length(
-          Math.max(1, Math.round((summary?.durationSec ?? 0) / 60)),
-          Object.keys(entries).length
-        )}
+        {words.length(summaryMinutes(summary?.durationSec ?? 0), Object.keys(entries).length)}
       </p>
       {(summary?.promotions ?? []).map((p) => (
         <div key={p.slot} className="up-banner">

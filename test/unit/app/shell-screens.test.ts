@@ -141,8 +141,9 @@ describe('the browser coming back to the app', () => {
   it('wakes the speaker when the page shows again during a workout', () => {
     const s = setup();
     begun(s);
+    const woken = s.clock.woken;
     s.shell.visible();
-    assert.equal(s.clock.woken, 2);
+    assert.equal(s.clock.woken, woken + 1);
   });
 
   it('checks for a draft when the page shows again with no workout', () => {

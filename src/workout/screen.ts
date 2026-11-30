@@ -9,6 +9,16 @@ const warmup: readonly WarmupItem[] = WARMUP;
 export const hasLoggedSets = (w: Workout): boolean =>
   Object.values(w.logged).some((logged) => logged.sets.length > 0);
 
+// WHY: a workout is over once it shows its summary. It stays on screen until it is closed.
+export const isOver = (w: Workout): boolean => w.phase === 'summary';
+
+// WHY: the timers count while the workout goes on, and stop while it is paused or over.
+export const isTicking = (w: Workout): boolean => !isOver(w) && !w.pausedAt;
+
+// WHY: the summary gives the length in whole minutes, and a short workout still took one.
+export const summaryMinutes = (durationSec: number): number =>
+  Math.max(1, Math.round(durationSec / 60));
+
 // WHY: the video a screen of the workout shows, by its key in the videos. The screen keeps the
 // player while the video stays the same, so it does not reload between a set and its rest.
 export const screenVideo = (w: Workout): string | null => {

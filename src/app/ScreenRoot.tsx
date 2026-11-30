@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { WorkoutScreen } from '../workout/index.ts';
+import { WorkoutScreen, isOver, isTicking } from '../workout/index.ts';
 import type { WorkoutShell } from '../workout/index.ts';
 import { AppStoreProvider, useAppState } from './AppStore.tsx';
 import { useBrowserEvents, usePageLock, useWakeLock, useWorkoutTick } from './browser.ts';
@@ -89,9 +89,8 @@ export const App = ({
   readonly targets: Targets;
 }) => {
   const { sheet, workout } = useAppState();
-  const running = Boolean(workout) && workout?.phase !== 'summary';
-  useWorkoutTick(shells.tick, running && !workout?.pausedAt);
-  useWakeLock(wakeLock, running);
+  useWorkoutTick(shells.tick, workout ? isTicking(workout) : false);
+  useWakeLock(wakeLock, workout ? !isOver(workout) : false);
   usePageLock(Boolean(sheet) || Boolean(workout));
   const events = useMemo(
     () => ({

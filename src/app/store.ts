@@ -3,6 +3,7 @@ import { advance } from '../workout/index.ts';
 import type { Advanced, Finished, Summary, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
 import type { ProgressSection, State, SyncStatus } from '../history/index.ts';
+import type { SoundName } from '../shared/index.ts';
 
 export type Tab = 'today' | 'progress' | 'settings';
 
@@ -74,7 +75,7 @@ export interface Rules {
 const RULES: Rules = { advance, applyFinish };
 
 interface Outcome {
-  readonly sounds: readonly string[];
+  readonly sounds: readonly SoundName[];
   readonly finished: Finished | null;
 }
 export interface Step extends Outcome {

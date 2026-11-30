@@ -5,7 +5,10 @@ import { warmupItems } from '../../../src/programs/index.ts';
 import {
   advance,
   hasLoggedSets,
+  isOver,
+  isTicking,
   screenVideo,
+  summaryMinutes,
   start,
   swapChoices,
 } from '../../../src/workout/index.ts';
@@ -13,7 +16,7 @@ import type { Workout } from '../../../src/workout/index.ts';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 
-type Tap = 'begin' | 'hit' | 'miss' | 'finish' | 'restSkip';
+type Tap = 'begin' | 'hit' | 'miss' | 'finish' | 'restSkip' | 'pause';
 const after = (taps: readonly Tap[], w = start(defaultState(), T0)): Workout =>
   taps.reduce<Workout>((now, type) => advance(now, { type }, T0).workout, w);
 
@@ -80,5 +83,39 @@ describe('the swaps of a warm-up item', () => {
     const sky = warmupItems(defaultState())[1];
     assert.ok(sky);
     assert.equal(swapChoices(sky), null);
+  });
+});
+
+describe('a workout that is over', () => {
+  it('is not over while sets remain', () => {
+    assert.equal(isOver(after(['begin'])), false);
+  });
+
+  it('is over once it shows its summary', () => {
+    assert.equal(isOver(after(['begin', 'finish'])), true);
+  });
+});
+
+describe('the timer of a workout', () => {
+  it('runs while the workout goes on', () => {
+    assert.equal(isTicking(after(['begin'])), true);
+  });
+
+  it('stops while the workout is paused', () => {
+    assert.equal(isTicking(after(['begin', 'pause'])), false);
+  });
+
+  it('stops once the workout is over', () => {
+    assert.equal(isTicking(after(['begin', 'finish'])), false);
+  });
+});
+
+describe('the length of a workout in the summary', () => {
+  it('rounds to whole minutes', () => {
+    assert.equal(summaryMinutes(150), 3);
+  });
+
+  it('is at least one minute', () => {
+    assert.equal(summaryMinutes(0), 1);
   });
 });
