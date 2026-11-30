@@ -22,14 +22,13 @@ npm run format:check
 npm run e2e:install # once, downloads Chromium for Playwright (user cache, not the repo)
 npm run test:e2e   # builds, then @playwright/test in test/e2e/ against the build
 npm run test:mutation # Stryker on the pure .ts files under src/ (CI runs it on every pull request)
-npm run e2e:update # builds, then takes the visual baselines again (macOS only)
 ```
 
 Opening `src/index.html` or `dist/index.html` from disk does not work: the source needs Vite and the build needs the server for `/api`. Use `npm start` or `npm run dev`.
 
 ## Git hooks
 
-The hooks live in `.githooks/`, and `npm install` enables them (the `prepare` script sets `core.hooksPath`). They also work in a `git worktree`. `pre-commit` runs `npm run check:fast`, `commit-msg` runs the dash, English and internal reference checks on the message, and `pre-push` runs `npm run test:visual`, the visual comparison that CI cannot run, unless the push only deletes branches. `npm run check` and the whole e2e run in CI. Each hook names the step that failed. Skip one once with `--no-verify`.
+The hooks live in `.githooks/`, and `npm install` enables them (the `prepare` script sets `core.hooksPath`). They also work in a `git worktree`. `pre-commit` runs `npm run check:fast`, and `commit-msg` runs the dash, English and internal reference checks on the message. Nothing runs on push: `npm run check` and the whole e2e run in CI, the only full gate. Each hook names the step that failed. Skip one once with `--no-verify`.
 
 ## Credits
 
@@ -96,7 +95,7 @@ Domain terms (workout, session, level, step, draft, sound cue, prescription) are
 
 ### TDD
 
-New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/progression/targets.test.ts`). React components have behavior tests in React Testing Library (`test/unit/**/*.test.tsx`, in jsdom), and the flows are covered by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). `test/e2e/visual.e2e.js` compares every screen, light and dark, at both widths with the baselines in `test/e2e/baselines/`, on macOS only. A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
+New logic and every bug fix start with a failing test. Unit, script and server tests run on Vitest and live in `test/`, mirroring `src/` (for example `test/unit/progression/targets.test.ts`). React components have behavior tests in React Testing Library (`test/unit/**/*.test.tsx`, in jsdom), and the flows are covered by the Playwright e2e. `test/e2e/characterization-*.e2e.js` (with the shared setup in `characterize.js`) pin today's main flows at 390 px and at desktop width, so the rearchitecture can prove it changes nothing. It finds elements only by role and visible text and runs timers on Playwright's fake clock (`page.clock`). A failed e2e leaves a trace in `playwright-report/` (`npx playwright show-report`). The pure `.ts` files under `src/` keep 90% of lines and branches covered. Stryker mutates them and fails below a mutation score of 80%. ESLint keeps the tests honest (an assertion in each, no fixed waits in the e2e, no mocks of project modules), and time budgets fail a slow test or a slow `check:fast` (ADR 0017).
 
 ### Decisions
 

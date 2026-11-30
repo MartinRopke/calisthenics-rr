@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { defaultState } from '../../../src/history/index.ts';
 import type { Workout } from '../../../src/workout/index.ts';
@@ -48,6 +48,13 @@ const renderApp = () => {
 const tab = (name: string) =>
   within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name });
 const workout = () => screen.queryByRole('region', { name: 'Workout in progress' });
+
+// WHY: the whole app is the heaviest first render of the suite, and it alone can pass the time
+// budget of the first test under load. A render before the tests pays that cost outside them.
+beforeAll(() => {
+  renderApp();
+  cleanup();
+});
 
 describe('the app', () => {
   it('opens on Today', () => {

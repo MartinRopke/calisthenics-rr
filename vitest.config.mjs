@@ -23,7 +23,7 @@ const componentProject = (testTimeout) => ({
 
 // WHY: a CI runner is slower and cold, so the first test of a file there also pays for loading
 // modules (and Stryker adds coverage instrumentation). The strict budgets still hold locally,
-// where the pre-commit and pre-push hooks run them.
+// where the pre-commit hook runs them.
 const CI_FACTOR = 5;
 
 export const projectsFor = (env) => {
