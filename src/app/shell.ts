@@ -56,10 +56,9 @@ export interface Shells {
   readonly tapped: () => void;
 }
 
-// WHY: what every part of the shell shares: the store, the browser parts, and the steps they all
-// take (saving a change, a toast, a sheet, the draft, a workout event).
-interface Core {
-  readonly deps: ShellDeps;
+// WHY: what the parts of the shell build on: the store, the browser parts, and the steps several
+// of them take (saving a change, a toast, a sheet, the draft, a workout event).
+interface Core extends ShellDeps {
   readonly state: AppStore['getState'];
   readonly dispatch: AppStore['dispatch'];
   readonly change: (fn: (data: History) => History) => History;
@@ -103,7 +102,7 @@ const createCore = (deps: ShellDeps): Core => {
     if (state().workoutView !== before || result.sounds.length) saveDraft();
   };
   return {
-    deps,
+    ...deps,
     state,
     dispatch,
     change: (fn) => {
@@ -144,8 +143,7 @@ const createCore = (deps: ShellDeps): Core => {
 };
 
 const todayShell = (core: Core): TodayShell => {
-  const { state, dispatch, send, saveDraft, checkDraft } = core;
-  const { history, sounds, now } = core.deps;
+  const { state, dispatch, send, saveDraft, checkDraft, clearDraft, history, sounds, now } = core;
   return {
     start: () => {
       dispatch({ type: 'workoutStarted', workout: start(state().data, now()), now: now() });
@@ -163,7 +161,7 @@ const todayShell = (core: Core): TodayShell => {
       // WHY: a rest that ran out while the app was away moves on at once.
       send({ type: 'tick' }, true);
     },
-    discardDraft: core.clearDraft,
+    discardDraft: clearDraft,
     pickDay: (dayIdx) => {
       dispatch({ type: 'pickDay', dayIdx });
     },
@@ -182,17 +180,17 @@ const todayShell = (core: Core): TodayShell => {
 };
 
 const workoutShell = (core: Core): WorkoutShell => {
-  const { state, dispatch, send } = core;
+  const { state, dispatch, send, sounds, ask, toast, change, closeWorkout } = core;
   return {
     // WHY: a button of the workout is a user gesture, the moment the browser lets the sound wake.
     // A key press fires no tap, so this catches a timer started from the keyboard.
     send: (event) => {
-      core.deps.sounds.wake();
+      sounds.wake();
       send(event);
     },
     askLeave: () => {
       const w = state().workout;
-      core.ask({ kind: 'leaveWorkout', logged: w ? hasLoggedSets(w) : false });
+      ask({ kind: 'leaveWorkout', logged: w ? hasLoggedSets(w) : false });
     },
     openExercise: (slot) => {
       dispatch({ type: 'sheet', sheet: { kind: 'exercise', slot, ctx: 'workout', lvlId: '' } });
@@ -200,45 +198,42 @@ const workoutShell = (core: Core): WorkoutShell => {
     skipExercise: (slot) => {
       send({ type: 'skip' });
       const w = state().workout;
-      if (w && !isOver(w)) core.toast(en.workout.skipped(SLOTS[slot].label));
+      if (w && !isOver(w)) toast(en.workout.skipped(SLOTS[slot].label));
     },
     swapWarmup: (base, alt) => {
-      const data = core.change((d) => swapWarmup(d, base, alt));
+      const data = change((d) => swapWarmup(d, base, alt));
       send({ type: 'warmSwap', warmup: warmupItems(data) });
     },
-    close: core.closeWorkout,
+    close: closeWorkout,
   };
 };
 
-const progressShell = (core: Core): ProgressShell => ({
+const progressShell = ({ state, dispatch, ask, scrollToTop }: Core): ProgressShell => ({
   pickSection: (progTab) => {
-    core.dispatch({ type: 'progTab', progTab });
-    core.deps.scrollToTop();
+    dispatch({ type: 'progTab', progTab });
+    scrollToTop();
   },
   askDeleteSession: (id) => {
-    core.ask({ kind: 'deleteSession', id, keptLevelUps: causedLevelUp(core.state().data, id) });
+    ask({ kind: 'deleteSession', id, keptLevelUps: causedLevelUp(state().data, id) });
   },
 });
 
-const settingsShell = (core: Core): SettingsShell => {
-  const { sounds } = core.deps;
-  return {
-    change: core.change,
-    toast: core.toast,
-    testSound: () => {
-      sounds.wake();
-      sounds.play('chime');
-      return sounds.state();
-    },
-    askStartOver: () => {
-      core.ask({ kind: 'startOver' });
-    },
-  };
-};
+const settingsShell = ({ change, toast, ask, sounds }: Core): SettingsShell => ({
+  change,
+  toast,
+  testSound: () => {
+    sounds.wake();
+    sounds.play('chime');
+    return sounds.state();
+  },
+  askStartOver: () => {
+    ask({ kind: 'startOver' });
+  },
+});
 
 // WHY: what the sheets ask, and the answers of each confirmation.
 const sheetShell = (core: Core): SheetShell => {
-  const { state, change, closeSheet, toast, send } = core;
+  const { state, change, closeSheet, toast, send, saveDraft, clearDraft, closeWorkout } = core;
   return {
     // WHY: a level picked on the sheet of a workout in progress reaches that workout too, with
     // the targets the history now prescribes for it.
@@ -267,12 +262,12 @@ const sheetShell = (core: Core): SheetShell => {
       send({ type: 'finish' });
     },
     leaveWorkout: () => {
-      core.saveDraft();
-      core.closeWorkout();
+      saveDraft();
+      closeWorkout();
     },
     discardWorkout: () => {
-      core.clearDraft();
-      core.closeWorkout();
+      clearDraft();
+      closeWorkout();
     },
   };
 };
@@ -284,13 +279,12 @@ const sheetShell = (core: Core): SheetShell => {
 // of the profile's language.
 export const createShell = (deps: ShellDeps): Shells => {
   const core = createCore(deps);
-  const { state, dispatch, checkDraft, tick } = core;
-  const { sounds } = deps;
+  const { state, dispatch, checkDraft, tick, sounds, scrollToTop } = core;
   return {
     pickTab: (tab) => {
       if (tab === 'today') checkDraft();
       dispatch({ type: 'tab', tab });
-      deps.scrollToTop();
+      scrollToTop();
     },
     today: todayShell(core),
     progress: progressShell(core),

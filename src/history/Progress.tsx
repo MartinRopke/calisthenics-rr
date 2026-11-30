@@ -74,6 +74,7 @@ const Weeks = ({ weeks }: { readonly weeks: readonly CalendarWeek[] }) => {
   const current = weeks.at(-1);
   if (!current) return null;
   const left = weekGoalLeft(current.n);
+  const met = left === 0;
   return (
     <>
       <div className="gcard pad">
@@ -81,9 +82,9 @@ const Weeks = ({ weeks }: { readonly weeks: readonly CalendarWeek[] }) => {
         <div className="cal-now">
           <Days week={current} withLetter />
         </div>
-        <p className={'cal-goal-now' + (left === 0 ? ' met' : '')}>
+        <p className={'cal-goal-now' + (met ? ' met' : '')}>
           <b className="num">{words.weekCount(current.n, WEEK_GOAL)}</b>{' '}
-          {left === 0 ? words.goalReached : words.goalLeft(left)}
+          {met ? words.goalReached : words.goalLeft(left)}
         </p>
       </div>
       <div className="gcard pad">

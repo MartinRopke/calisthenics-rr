@@ -5,7 +5,7 @@ import type { Level, Slot, SlotInfo } from '../exercises/index.ts';
 import type { WarmupStep } from '../programs/index.ts';
 import type { Dictionary } from '../shared/index.ts';
 import type { readout } from './readout.ts';
-import { currentWarmupItem, swapChoices, targetOf, warmupIndex } from './screen.ts';
+import { swapChoices, targetOf, warmupIndex } from './screen.ts';
 import type { Workout, WorkoutEvent } from './types.ts';
 
 // WHY: what the workout screen asks of the app: passing an event to the workout, asking before
@@ -115,7 +115,7 @@ const sender = (shell: WorkoutShell) => (event: WorkoutEvent) => () => {
 
 const warmupParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): Parts => {
   const index = warmupIndex(w);
-  const item = currentWarmupItem(w);
+  const item = w.warmup[index];
   if (!item) throw new Error('The workout has no warm-up item ' + String(index));
   const send = sender(shell);
   const running = Boolean(item.secs && w.warmEnd);

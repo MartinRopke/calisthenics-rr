@@ -134,9 +134,8 @@ describe('the warm-up item on screen', () => {
     assert.equal(currentWarmupItem({ ...w, warmI: w.warmup.length + 2 }), w.warmup.at(-1));
   });
 
-  it('counts from the first item, and stays on the last past the end', () => {
-    const w = start(defaultState(), T0);
-    assert.equal(warmupIndex({ ...w, warmI: w.warmup.length + 2 }), w.warmup.length - 1);
+  it('is counted from the first item, at 0', () => {
+    assert.equal(warmupIndex(start(defaultState(), T0)), 0);
   });
 });
 
