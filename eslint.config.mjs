@@ -129,38 +129,47 @@ const MODULES = [
 ];
 const LAYERS = [...MODULES, 'app'];
 const INDEX = 'index.{js,ts}';
+const UI = 'ui.ts';
 
 const BOUNDARY_SETTINGS = {
   'boundaries/elements': [...LAYERS.map((type) => ({ type, pattern: `src/${type}` }))],
   'boundaries/files-single-match': true,
-  // WHY: the pure file rule (ADR 0018). Inside a module, every file but the index, the storage
-  // adapter and the .tsx components is pure logic or data. The first matching category wins.
+  // WHY: the pure file rule (ADR 0018). Inside a module, every file but the index, the UI entry,
+  // the storage adapter and the .tsx components is pure logic or data. The first matching category
+  // wins.
   'boundaries/files': [
     { category: 'index', pattern: `src/*/${INDEX}` },
+    { category: 'ui', pattern: `src/*/${UI}` },
+    { category: 'component', pattern: 'src/**/*.tsx' },
     { category: 'storage', pattern: 'src/history/storage.{js,ts}' },
     { category: 'pure', pattern: `src/{${MODULES.join(',')}}/**/*.{js,ts}` },
   ],
 };
 
-const moduleIndexes = (types) => ({ element: { types, fileInternalPath: INDEX } });
+// WHY: a module is reached through its index, which holds the pure files, or through its UI
+// entry, which holds the components (ADR 0023).
+const moduleEntries = (types) => ({ element: { types, fileInternalPath: [INDEX, UI] } });
 
 const BOUNDARY_POLICIES = [
   { allow: { to: { module: { origin: ['external', 'core'] } } } },
   ...LAYERS.map((type, i) => ({
     from: { element: { type } },
-    allow: [{ to: { element: { type } } }, { to: moduleIndexes(LAYERS.slice(0, i)) }],
+    allow: [{ to: { element: { type } } }, { to: moduleEntries(LAYERS.slice(0, i)) }],
   })),
   {
     from: { file: { categories: 'pure' } },
     disallow: [
       { to: { module: { source: ['react', 'react-dom'] } } },
       { to: { file: { categories: 'storage' } } },
+      // WHY: the components stay out of the pure files, so Node and the tests load them without
+      // React (ADR 0023).
+      { to: { file: { categories: ['ui', 'component'] } } },
       // WHY: the index of history/ re-exports the storage adapter, so a pure file reaches its own
       // module's files directly.
       { dependency: { relationship: { to: 'internal' } }, to: { file: { categories: 'index' } } },
     ],
     message:
-      'A pure file never imports React, the storage adapter or the index of its own module (ADR 0018).',
+      'A pure file never imports React, a component, a UI entry, the storage adapter or the index of its own module (ADR 0018, ADR 0023).',
   },
 ];
 

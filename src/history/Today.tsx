@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { SLOT_ORDER, WEEK_GOAL, isActive, scheduleHint } from '../programs/index.ts';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import { Plan } from './Plan.tsx';
 import type { PlanShell } from './Plan.tsx';
 import { todayProjection } from './projection.ts';

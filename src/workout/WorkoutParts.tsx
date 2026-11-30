@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { SLOTS, Video, VideoChoice } from '../exercises/index.ts';
+import { SLOTS } from '../exercises/index.ts';
+import { Video, VideoChoice } from '../exercises/ui.ts';
 import type { Level, Slot, SlotInfo } from '../exercises/index.ts';
 import type { WarmupStep } from '../programs/index.ts';
 import type { Dictionary } from '../shared/index.ts';

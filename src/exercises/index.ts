@@ -4,8 +4,3 @@ export { VIDEOS } from './videos.ts';
 export { YT_ORIGIN, videoEmbedUrl, videoWatchUrl, videoCommand, isPlayerReady } from './youtube.ts';
 export { ladderOf, currentLevel, isSlot, namesItsExercise } from './levels.ts';
 export type { LevelChoice, LevelsState } from './levels.ts';
-export { LevelBars } from './LevelBars.tsx';
-export { Equipment } from './Equipment.tsx';
-export { Video, VideoChoice } from './Video.tsx';
-export { ExerciseSheet } from './ExerciseSheet.tsx';
-export type { ExerciseRecord, ExerciseSheetShell } from './ExerciseSheet.tsx';

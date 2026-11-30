@@ -3,8 +3,10 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SLOT_ORDER, warmupItems } from '../../../src/programs/index.ts';
 import { currentLevel } from '../../../src/exercises/index.ts';
-import { Today, defaultState } from '../../../src/history/index.ts';
-import type { State, TodayShell } from '../../../src/history/index.ts';
+import { defaultState } from '../../../src/history/index.ts';
+import { Today } from '../../../src/history/ui.ts';
+import type { State } from '../../../src/history/index.ts';
+import type { TodayShell } from '../../../src/history/ui.ts';
 import { finish, mkW } from '../finished-workouts.ts';
 
 const TODAY = '2026-03-04'; // WHY: a Wednesday.

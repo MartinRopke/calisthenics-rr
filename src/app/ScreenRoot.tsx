@@ -1,8 +1,9 @@
 import { StrictMode, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { WorkoutScreen, isOver, isTicking } from '../workout/index.ts';
-import type { WorkoutShell } from '../workout/index.ts';
+import { isOver, isTicking } from '../workout/index.ts';
+import { WorkoutScreen } from '../workout/ui.ts';
+import type { WorkoutShell } from '../workout/ui.ts';
 import { AppStoreProvider, useAppState } from './AppStore.tsx';
 import { useBrowserEvents, usePageLock, useWakeLock, useWorkoutTick } from './browser.ts';
 import { ProgressScreen } from './ProgressScreen.tsx';

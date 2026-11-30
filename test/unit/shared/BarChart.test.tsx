@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { BarChart } from '../../../src/shared/index.ts';
+import { BarChart } from '../../../src/shared/ui.ts';
 
 const BARS = [
   { value: 10, label: '02/03', caption: 'Monday: 10 reps', up: false },

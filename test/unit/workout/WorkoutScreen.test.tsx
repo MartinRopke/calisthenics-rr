@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { defaultState, swapWarmup } from '../../../src/history/index.ts';
-import { advance, start, WorkoutScreen } from '../../../src/workout/index.ts';
-import type { Summary, Workout, WorkoutEvent, WorkoutShell } from '../../../src/workout/index.ts';
+import { advance, start } from '../../../src/workout/index.ts';
+import { WorkoutScreen } from '../../../src/workout/ui.ts';
+import type { Summary, Workout, WorkoutEvent } from '../../../src/workout/index.ts';
+import type { WorkoutShell } from '../../../src/workout/ui.ts';
 
 const T0 = new Date('2026-11-16T10:00:00').getTime(); // WHY: a Monday.
 

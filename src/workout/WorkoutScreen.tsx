@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import { readout } from './readout.ts';
 import { screenVideo } from './screen.ts';
 import { partsOf } from './WorkoutParts.tsx';

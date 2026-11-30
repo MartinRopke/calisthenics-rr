@@ -1,13 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import {
-  LADDERS,
-  Video,
-  VideoChoice,
-  YT_ORIGIN,
-  videoCommand,
-} from '../../../src/exercises/index.ts';
+import { LADDERS, YT_ORIGIN, videoCommand } from '../../../src/exercises/index.ts';
+import { Video, VideoChoice } from '../../../src/exercises/ui.ts';
 import type { Ladder, Level, Slot } from '../../../src/exercises/index.ts';
 
 const TITLE = 'Diamond Pushups Explained (Most People Do These Wrong)';

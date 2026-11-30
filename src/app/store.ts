@@ -2,7 +2,8 @@ import type { Slot } from '../exercises/index.ts';
 import { advance } from '../workout/index.ts';
 import type { Advanced, Finished, Summary, Workout, WorkoutEvent } from '../workout/index.ts';
 import { applyFinish } from '../history/index.ts';
-import type { ProgressSection, State, SyncStatus } from '../history/index.ts';
+import type { State, SyncStatus } from '../history/index.ts';
+import type { ProgressSection } from '../history/ui.ts';
 import type { SoundName } from '../shared/index.ts';
 
 export type Tab = 'today' | 'progress' | 'settings';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import { ytUrl } from './catalog.ts';
 import type { Level } from './catalog.ts';
 import { VIDEOS } from './videos.ts';

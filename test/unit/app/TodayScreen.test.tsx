@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { start } from '../../../src/workout/index.ts';
 import { defaultState } from '../../../src/history/index.ts';
-import type { TodayShell } from '../../../src/history/index.ts';
+import type { TodayShell } from '../../../src/history/ui.ts';
 import { AppStoreProvider } from '../../../src/app/AppStore.tsx';
 import { TodayScreen } from '../../../src/app/TodayScreen.tsx';
 import { createAppStore, initialState } from '../../../src/app/store.ts';

@@ -1,5 +1,5 @@
-import { Equipment, Video } from '../exercises/index.ts';
-import { Sheet, SheetClose, useText } from '../shared/index.ts';
+import { Equipment, Video } from '../exercises/ui.ts';
+import { Sheet, SheetClose, useText } from '../shared/ui.ts';
 import type { WarmupItem } from './rr.ts';
 
 // WHY: the sheet of one warm-up item: how much, how to do it and its video.

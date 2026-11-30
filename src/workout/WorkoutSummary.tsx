@@ -1,5 +1,5 @@
 import { SLOT_ORDER } from '../programs/index.ts';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import type { WorkoutShell } from './WorkoutParts.tsx';
 import { summaryMinutes } from './screen.ts';
 import type { Summary } from './types.ts';

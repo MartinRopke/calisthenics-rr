@@ -1,4 +1,4 @@
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 
 // WHY: Lucide "dumbbell" icon (ISC license), inlined to avoid external dependencies.
 const EquipmentIcon = () => (

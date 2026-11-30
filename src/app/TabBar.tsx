@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import type { Tab } from './store.ts';
 
 // WHY: Lucide icons (ISC license), inlined to avoid external dependencies.

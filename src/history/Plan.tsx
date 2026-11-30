@@ -1,17 +1,11 @@
 import type { ReactNode } from 'react';
-import {
-  Equipment,
-  LevelBars,
-  SLOTS,
-  currentLevel,
-  ladderOf,
-  namesItsExercise,
-} from '../exercises/index.ts';
+import { SLOTS, currentLevel, ladderOf, namesItsExercise } from '../exercises/index.ts';
+import { Equipment, LevelBars } from '../exercises/ui.ts';
 import type { Level, Slot } from '../exercises/index.ts';
 import { prescribe } from '../progression/index.ts';
 import { CORE, PAIRS, isActive, warmupItems } from '../programs/index.ts';
 import type { WarmupStep } from '../programs/index.ts';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import type { ProjectedItem, ProjectedWorkout } from './projection.ts';
 import type { State } from './sessions.ts';
 

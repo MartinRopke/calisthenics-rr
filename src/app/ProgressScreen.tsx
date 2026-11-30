@@ -1,5 +1,5 @@
-import { Progress } from '../history/index.ts';
-import type { ProgressShell } from '../history/index.ts';
+import { Progress } from '../history/ui.ts';
+import type { ProgressShell } from '../history/ui.ts';
 import { isoDate } from '../shared/index.ts';
 import { useAppState } from './AppStore.tsx';
 

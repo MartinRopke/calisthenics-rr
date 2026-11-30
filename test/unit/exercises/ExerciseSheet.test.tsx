@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { ExerciseSheet } from '../../../src/exercises/index.ts';
-import type { ExerciseRecord, ExerciseSheetShell, Slot } from '../../../src/exercises/index.ts';
+import { ExerciseSheet } from '../../../src/exercises/ui.ts';
+import type { Slot } from '../../../src/exercises/index.ts';
+import type { ExerciseRecord, ExerciseSheetShell } from '../../../src/exercises/ui.ts';
 import { defaultState } from '../../../src/history/index.ts';
 
 // WHY: a stand in for the app shell, which changes the level in the history and closes the sheet. It

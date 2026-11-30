@@ -2,7 +2,8 @@ import { SLOTS } from '../exercises/index.ts';
 import type { Slot, SlotInfo } from '../exercises/index.ts';
 import { warmupItems } from '../programs/index.ts';
 import { hasLoggedSets, isOver, isTicking, start } from '../workout/index.ts';
-import type { Workout, WorkoutEvent, WorkoutShell } from '../workout/index.ts';
+import type { Workout, WorkoutEvent } from '../workout/index.ts';
+import type { WorkoutShell } from '../workout/ui.ts';
 import {
   causedLevelUp,
   deleteSession,
@@ -10,7 +11,7 @@ import {
   swapWarmup,
   todayProjection,
 } from '../history/index.ts';
-import type { ProgressShell, TodayShell } from '../history/index.ts';
+import type { ProgressShell, TodayShell } from '../history/ui.ts';
 import { en, isoDate } from '../shared/index.ts';
 import type { SoundName } from '../shared/index.ts';
 import type { SettingsShell } from './Settings.tsx';

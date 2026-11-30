@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { WARMUP, WARMUP_EXTRAS, WarmupSheet } from '../../../src/programs/index.ts';
+import { WARMUP, WARMUP_EXTRAS } from '../../../src/programs/index.ts';
+import { WarmupSheet } from '../../../src/programs/ui.ts';
 import type { WarmupItem } from '../../../src/programs/index.ts';
 
 const item = (list: readonly WarmupItem[], id: string): WarmupItem => {

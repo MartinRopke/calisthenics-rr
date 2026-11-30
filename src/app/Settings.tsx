@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { LADDERS, SLOTS } from '../exercises/index.ts';
 import { CORE } from '../programs/index.ts';
 import { adjustRest, backupText, mergeBackup, pickPath, toggleSetting } from '../history/index.ts';
-import { useText } from '../shared/index.ts';
+import { useText } from '../shared/ui.ts';
 import { useAppState } from './AppStore.tsx';
 import type { History } from './store.ts';
 

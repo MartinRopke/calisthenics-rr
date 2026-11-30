@@ -12,5 +12,3 @@ export {
   summaryMinutes,
   swapChoices,
 } from './screen.ts';
-export { WorkoutScreen } from './WorkoutScreen.tsx';
-export type { WorkoutShell } from './WorkoutParts.tsx';

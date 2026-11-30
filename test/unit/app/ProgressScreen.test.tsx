@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { defaultState } from '../../../src/history/index.ts';
-import type { ProgressShell } from '../../../src/history/index.ts';
+import type { ProgressShell } from '../../../src/history/ui.ts';
 import { AppStoreProvider } from '../../../src/app/AppStore.tsx';
 import { ProgressScreen } from '../../../src/app/ProgressScreen.tsx';
 import { createAppStore, initialState } from '../../../src/app/store.ts';

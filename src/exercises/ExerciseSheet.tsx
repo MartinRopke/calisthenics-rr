@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Sheet, SheetClose, shortDate, useText } from '../shared/index.ts';
+import { shortDate } from '../shared/index.ts';
+import { Sheet, SheetClose, useText } from '../shared/ui.ts';
 import { LADDERS, SLOTS, WIKI_BASE, ytUrl } from './catalog.ts';
 import type { Ladder, Level, Slot, SlotInfo } from './catalog.ts';
 import { Equipment } from './Equipment.tsx';

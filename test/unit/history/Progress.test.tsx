@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Progress, defaultState } from '../../../src/history/index.ts';
-import type { ProgressSection, ProgressShell, State } from '../../../src/history/index.ts';
+import { defaultState } from '../../../src/history/index.ts';
+import { Progress } from '../../../src/history/ui.ts';
+import type { State } from '../../../src/history/index.ts';
+import type { ProgressSection, ProgressShell } from '../../../src/history/ui.ts';
 import { finish, mkW } from '../finished-workouts.ts';
 
 const TODAY = '2026-03-04'; // WHY: a Wednesday.

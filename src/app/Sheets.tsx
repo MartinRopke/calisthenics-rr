@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { ExerciseSheet } from '../exercises/index.ts';
-import type { ExerciseSheetShell } from '../exercises/index.ts';
-import { WarmupSheet } from '../programs/index.ts';
+import { ExerciseSheet } from '../exercises/ui.ts';
+import type { ExerciseSheetShell } from '../exercises/ui.ts';
+import { WarmupSheet } from '../programs/ui.ts';
 import { changeLevelEvent, levelLocked } from '../workout/index.ts';
 import type { WorkoutEvent } from '../workout/index.ts';
 import { pickLevel, pickPath, recentRecords, todayProjection } from '../history/index.ts';
-import { Sheet, isoDate, useText } from '../shared/index.ts';
+import { isoDate } from '../shared/index.ts';
+import { Sheet, useText } from '../shared/ui.ts';
 import { useAppState } from './AppStore.tsx';
 import type { Ask, History, OpenSheet } from './store.ts';
 

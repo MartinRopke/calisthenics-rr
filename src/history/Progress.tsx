@@ -1,8 +1,10 @@
-import { LevelBars, SLOTS, currentLevel, ladderOf } from '../exercises/index.ts';
+import { SLOTS, currentLevel, ladderOf } from '../exercises/index.ts';
+import { LevelBars } from '../exercises/ui.ts';
 import type { Slot } from '../exercises/index.ts';
 import { SLOT_ORDER, WEEK_GOAL, isActive, weekCalendar } from '../programs/index.ts';
 import type { CalendarDay, CalendarWeek } from '../programs/index.ts';
-import { BarChart, shortDate, useText } from '../shared/index.ts';
+import { shortDate } from '../shared/index.ts';
+import { BarChart, useText } from '../shared/ui.ts';
 import { levelUps, seriesFor, sessionMinutes } from './sessions.ts';
 import type { State } from './sessions.ts';
 import { weekStreak } from './weeks.ts';

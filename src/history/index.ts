@@ -30,9 +30,5 @@ export {
   mergeBackup,
   createHistoryStore,
 } from './storage.ts';
-export { Progress } from './Progress.tsx';
-export type { ProgressSection, ProgressShell } from './Progress.tsx';
-export { Today } from './Today.tsx';
-export type { TodayShell } from './Today.tsx';
 export type { State } from './sessions.ts';
 export type { SyncStatus } from './storage.ts';

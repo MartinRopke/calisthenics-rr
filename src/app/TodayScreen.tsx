@@ -1,5 +1,5 @@
-import { Today } from '../history/index.ts';
-import type { TodayShell } from '../history/index.ts';
+import { Today } from '../history/ui.ts';
+import type { TodayShell } from '../history/ui.ts';
 import { isoDate } from '../shared/index.ts';
 import { useAppState } from './AppStore.tsx';
 
