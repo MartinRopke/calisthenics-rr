@@ -46,8 +46,8 @@ type Context = {
   createGain?: () => Gain;
 };
 type SoundsOptions = Readonly<{
-  AudioContextClass?: new () => Context;
-  vibrate?: (ms: number) => unknown;
+  AudioContextClass?: (new () => Context) | undefined;
+  vibrate?: ((ms: number) => unknown) | undefined;
 }>;
 type Sounds = Readonly<{
   play: (name: string) => void;

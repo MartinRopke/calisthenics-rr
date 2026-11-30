@@ -2,15 +2,17 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { createSounds } from '../../../src/shared/index.ts';
 
+type Started = { freq: number; at: number };
+
 const fakeAudio = (initialState = 'running') => {
-  const made = [];
-  const started = [];
+  const made: Fake[] = [];
+  const started: Started[] = [];
   const clock = { t: 10 };
   class Fake {
+    state = initialState;
+    resumed = 0;
+    destination = {};
     constructor() {
-      this.state = initialState;
-      this.resumed = 0;
-      this.destination = {};
       made.push(this);
     }
     get currentTime() {
@@ -24,7 +26,7 @@ const fakeAudio = (initialState = 'running') => {
       const o = {
         frequency: { value: 0 },
         connect() {},
-        start: (at) => started.push({ freq: o.frequency.value, at }),
+        start: (at: number) => started.push({ freq: o.frequency.value, at }),
         stop() {},
       };
       return o;
@@ -35,8 +37,8 @@ const fakeAudio = (initialState = 'running') => {
   }
   return { Fake, made, started, clock };
 };
-const near = (a, b) => Math.abs(a - b) < 1e-9;
-const starts = (started) => started.map((s) => [s.freq, Math.round(s.at * 1000) / 1000]);
+const near = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) < 1e-9;
+const starts = (started: Started[]) => started.map((s) => [s.freq, Math.round(s.at * 1000) / 1000]);
 
 describe('sound context', () => {
   it('creates the context on first use and leaves a running one alone', () => {
@@ -45,27 +47,29 @@ describe('sound context', () => {
     sounds.wake();
     sounds.play('tick');
     assert.equal(made.length, 1);
-    assert.equal(made[0].resumed, 0);
+    assert.equal(made[0]?.resumed, 0);
     assert.equal(sounds.state(), 'running');
   });
 
   it('resumes a suspended context', () => {
     const { Fake, made } = fakeAudio('suspended');
     createSounds({ AudioContextClass: Fake }).wake();
-    assert.equal(made[0].resumed, 1);
+    assert.equal(made[0]?.resumed, 1);
   });
 
   it('resumes an interrupted context, which is what iOS leaves after the screen locks', () => {
     const { Fake, made } = fakeAudio('interrupted');
     createSounds({ AudioContextClass: Fake }).wake();
-    assert.equal(made[0].resumed, 1);
+    assert.equal(made[0]?.resumed, 1);
   });
 
   it('replaces a closed context with a new one', () => {
     const { Fake, made } = fakeAudio('running');
     const sounds = createSounds({ AudioContextClass: Fake });
     sounds.wake();
-    made[0].state = 'closed';
+    const [first] = made;
+    assert.ok(first);
+    first.state = 'closed';
     sounds.wake();
     assert.equal(made.length, 2);
     assert.equal(sounds.state(), 'running');
@@ -80,24 +84,32 @@ describe('sound context', () => {
     }
     const sounds = createSounds({ AudioContextClass: Rejecting });
     assert.doesNotThrow(() => sounds.wake());
-    assert.doesNotThrow(() => sounds.play('chime'));
+    assert.doesNotThrow(() => {
+      sounds.play('chime');
+    });
     await Promise.resolve(); // WHY: Vitest fails the run on an unhandled rejection, so let it surface here.
   });
 
   it('has no state and plays nothing when the browser has no audio support', () => {
     const sounds = createSounds({ AudioContextClass: undefined });
-    assert.doesNotThrow(() => sounds.play('go'));
+    assert.doesNotThrow(() => {
+      sounds.play('go');
+    });
     assert.equal(sounds.state(), null);
   });
 
   it('a throwing context never breaks the caller', () => {
     class Broken {
+      state = 'suspended';
+      resume = () => undefined;
       constructor() {
         throw new Error('no');
       }
     }
     const sounds = createSounds({ AudioContextClass: Broken });
-    assert.doesNotThrow(() => sounds.play('chime'));
+    assert.doesNotThrow(() => {
+      sounds.play('chime');
+    });
     assert.doesNotThrow(() => sounds.wake());
   });
 });
@@ -126,8 +138,11 @@ describe('sound cues', () => {
 
   it('go vibrates where vibration exists, tick and chime do not', () => {
     const { Fake } = fakeAudio();
-    const buzz = [];
-    const sounds = createSounds({ AudioContextClass: Fake, vibrate: (ms) => buzz.push(ms) });
+    const buzz: number[] = [];
+    const sounds = createSounds({
+      AudioContextClass: Fake,
+      vibrate: (ms: number) => buzz.push(ms),
+    });
     sounds.play('tick');
     sounds.play('chime');
     sounds.play('go');
@@ -135,8 +150,10 @@ describe('sound cues', () => {
   });
 
   it('go still vibrates without audio support, and a throwing vibrate is ignored', () => {
-    const buzz = [];
-    createSounds({ AudioContextClass: undefined, vibrate: (ms) => buzz.push(ms) }).play('go');
+    const buzz: number[] = [];
+    createSounds({ AudioContextClass: undefined, vibrate: (ms: number) => buzz.push(ms) }).play(
+      'go'
+    );
     assert.deepEqual(buzz, [120]);
     const sounds = createSounds({
       AudioContextClass: undefined,
@@ -144,7 +161,9 @@ describe('sound cues', () => {
         throw new Error('x');
       },
     });
-    assert.doesNotThrow(() => sounds.play('go'));
+    assert.doesNotThrow(() => {
+      sounds.play('go');
+    });
   });
 
   it('ignores unknown cue names', () => {
@@ -160,7 +179,7 @@ describe('sound queue', () => {
     const sounds = createSounds({ AudioContextClass: Fake });
     sounds.play('chime');
     sounds.play('chime');
-    assert.ok(near(started[3].at, 10.6));
+    assert.ok(near(started[3]?.at, 10.6));
   });
 
   it('plays a chime at once when the last one has ended', () => {
@@ -169,7 +188,7 @@ describe('sound queue', () => {
     sounds.play('chime');
     clock.t = 11;
     sounds.play('chime');
-    assert.ok(near(started[3].at, 11));
+    assert.ok(near(started[3]?.at, 11));
   });
 
   it('drops a chime that would start more than 1.2 s late', () => {
@@ -201,7 +220,7 @@ describe('sound queue', () => {
     sounds.play('chime');
     sounds.play('tick');
     sounds.play('chime');
-    assert.ok(near(started[4].at, 10.6));
+    assert.ok(near(started[4]?.at, 10.6));
   });
 
   it('a chime waits behind a go beep', () => {
@@ -209,6 +228,6 @@ describe('sound queue', () => {
     const sounds = createSounds({ AudioContextClass: Fake });
     sounds.play('go');
     sounds.play('chime');
-    assert.ok(near(started[1].at, 10.51));
+    assert.ok(near(started[1]?.at, 10.51));
   });
 });
