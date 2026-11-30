@@ -1,4 +1,4 @@
-import { SLOTS, LADDERS, PAIRS, CORE, SLOT_ORDER } from '../domain/data.js';
+import { SLOTS, LADDERS, PAIRS, CORE, SLOT_ORDER } from '../exercises/catalog.js';
 import {
   ladderOf,
   currentLevel,

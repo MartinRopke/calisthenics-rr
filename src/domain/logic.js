@@ -1,4 +1,4 @@
-import * as D from './data.js';
+import * as D from '../exercises/catalog.js';
 
 export const SIDE_SWITCH_SECS = 15;
 

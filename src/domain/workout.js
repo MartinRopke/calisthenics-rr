@@ -11,7 +11,7 @@ import {
   setResult,
   finishWorkout,
 } from './logic.js';
-import { SLOT_ORDER } from './data.js';
+import { SLOT_ORDER } from '../exercises/catalog.js';
 
 export const WORKOUT_VERSION = 2;
 

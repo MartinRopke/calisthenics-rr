@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import * as D from '../../../src/domain/data.js';
+import * as D from '../../../src/exercises/catalog.js';
 import * as L from '../../../src/domain/logic.js';
 import { VIDEOS } from '../../../src/domain/videos.js';
 
