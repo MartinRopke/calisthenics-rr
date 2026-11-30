@@ -23,3 +23,4 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0019 One app store holds the shell state and the workout delegates to advance](0019-one-app-store-holds-the-shell-state-and-the-workout-delegates-to-advance.md)
 - [0020 Zod checks the stored history, the backup and the draft](0020-zod-checks-the-stored-history-the-backup-and-the-draft.md)
 - [0021 React screens replace the old shell one at a time and take their texts from a typed dictionary](0021-react-screens-replace-the-old-shell-one-at-a-time-and-take-their-texts-from-a-typed-dictionary.md)
+- [0022 Every screen is React, so the visual comparison and the pre-push hook go and CI is the only full gate](0022-every-screen-is-react-so-the-visual-comparison-and-the-pre-push-hook-go-and-ci-is-the-only-full-gate.md)

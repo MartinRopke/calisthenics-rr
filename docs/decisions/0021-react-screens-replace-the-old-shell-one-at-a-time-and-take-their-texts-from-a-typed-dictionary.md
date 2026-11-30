@@ -21,7 +21,7 @@ ADR 0016 chose React, but `src/app/app.js` and `src/app/views.js` still draw eve
 ## Consequences
 
 - Each converted screen deletes its builder from `views.js`, its handlers from `app.js` and its HTML string tests. `app.js` and `views.js` go away after the workout screen.
-- A converted screen keeps the markup and class names of `style.css`, so the visual baselines still matched. They were removed once the workout, the last screen, matched them (ADR 0016).
+- A converted screen keeps the markup and class names of `style.css`, so the visual baselines still matched. They were removed once the workout, the last screen, matched them (ADR 0022).
 - The old shell must never redraw the area a React root owns. Since the Today screen, `app.js` no longer draws `#app` at all, and since the exercise sheet it no longer draws `#sheet`.
 - Whether a draft waits to be resumed lives in the app store (`hasDraft`), since the Today screen cannot read the browser storage on each draw. The shell reports it when it saves or clears the draft, and checks again on start, on returning to the app or to Today, and when another browser tab changes the storage, since an old draft expires on its own.
 - Profiles add a provider for the dictionary of the profile's language. The screens keep calling `useText()`. The few texts the shell writes itself, its toasts, read `en` directly and must move to the chosen language with it. A check (`scripts/checks/ui-text.ts`) fails on text written in a component instead of the dictionary.
