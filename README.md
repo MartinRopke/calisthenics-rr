@@ -68,7 +68,7 @@ Notes:
 | `src/shared/`      | Generic helpers: dates (`isoDate`, week starts) and sounds (`createSounds`: keeps the `AudioContext` alive after screen locks, queues chimes, plays countdown beeps on time, vibrates).       |
 | `src/exercises/`   | The exercise catalog and ladders (`catalog.ts`), the videos, and the level of an exercise (`ladderOf`, `currentLevel`).                                                                       |
 | `src/progression/` | The target rule (ADR 0011): `targetsFor`, `setResult` and `prescribe`.                                                                                                                        |
-| `src/programs/`    | The RR program (`rr.js`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                   |
+| `src/programs/`    | The RR program (`rr.ts`: pairs, core, starting levels, warmup), the steps and rest of a workout, the warmup items, the schedule hint and the week calendar.                                   |
 | `src/workout/`     | The guided workout: `start`, `advance` (events in, next workout and sound cues out) and `readout` (ADR 0012), and `finishWorkout`.                                                            |
 | `src/history/`     | Sessions and stats (`applyFinish`, `seriesFor`, `weeklyCounts`, `weekStreak`, `projectWorkouts`) and the history store (`storage.js`): the server file wins over the browser copy (ADR 0013). |
 | `src/app/`         | Imperative shell: `app.js` maps clicks to events, runs the timer loop and renders, and `views.js` builds HTML strings as pure functions. With `src/index.html` and `src/style.css`.           |

@@ -113,7 +113,7 @@ describe('public index', () => {
   });
 
   test('files inside a module import each other freely', async () => {
-    assert.deepEqual(await boundaryErrors(importing('./rr.js'), 'src/programs/sample.js'), []);
+    assert.deepEqual(await boundaryErrors(importing('./rr.ts'), 'src/programs/sample.js'), []);
   });
 });
 

@@ -1,5 +1,5 @@
 import { SLOTS, ladderOf } from '../exercises/index.ts';
-import { PAIRS, CORE, WARMUP, WARMUP_EXTRAS } from './rr.js';
+import { PAIRS, CORE, WARMUP, WARMUP_EXTRAS } from './rr.ts';
 
 export const isActive = (state, slot) => {
   if (SLOTS[slot].needsBar && !state.settings.hasBar) return false;
