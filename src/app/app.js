@@ -1,4 +1,4 @@
-import { createSounds, en } from '../shared/index.ts';
+import { createSounds, isoDate, en } from '../shared/index.ts';
 import {
   SLOTS,
   VIDEOS,
@@ -18,6 +18,7 @@ import {
   deleteSession,
   causedLevelUp,
   startOver,
+  todayProjection,
 } from '../history/index.ts';
 import { amountText, countText, esc } from './views.js';
 import { createAppStore, initialState } from './store.ts';
@@ -135,7 +136,10 @@ const todayShell = {
     openSheet(slot, 'home', levelId);
   },
   openWarmup: (id) => {
-    app.dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
+    // WHY: a future day picked on Today shows the warm-up of that day.
+    const { data, dayIdx } = appState();
+    if (todayProjection(data, isoDate(), dayIdx).warmup.some((w) => w.id === id))
+      app.dispatch({ type: 'sheet', sheet: { kind: 'warm', id } });
   },
 };
 const sheetShell = {
@@ -151,6 +155,10 @@ const sheetShell = {
   },
   confirm: (button) => {
     CONFIRM[button.act](button);
+  },
+  lockPage: (locked) => {
+    document.documentElement.classList.toggle('no-scroll', locked);
+    document.body.classList.toggle('no-scroll', locked);
   },
 };
 const shells = {

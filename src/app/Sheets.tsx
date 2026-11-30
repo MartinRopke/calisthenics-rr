@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { ExerciseSheet } from '../exercises/index.ts';
 import type { ExerciseSheetShell } from '../exercises/index.ts';
-import { prescribe } from '../progression/index.ts';
 import { WarmupSheet } from '../programs/index.ts';
+import { changeLevelEvent, levelLocked } from '../workout/index.ts';
 import type { WorkoutEvent } from '../workout/index.ts';
 import { pickLevel, pickPath, recentRecords, todayProjection } from '../history/index.ts';
 import { Sheet, isoDate } from '../shared/index.ts';
@@ -10,13 +10,14 @@ import { useAppState } from './AppStore.tsx';
 import type { ConfirmButton, History, OpenSheet } from './store.ts';
 
 // WHY: what the sheets ask of app.js: saving a change to the history, passing an event to the
-// workout in progress, closing the sheet and running the button of a confirmation, whose handlers
-// still live in app.js.
+// workout in progress, closing the sheet, running the button of a confirmation, whose handlers
+// still live in app.js, and stopping the page under a sheet from scrolling.
 export interface SheetShell {
   readonly change: (change: (data: History) => History) => History;
   readonly send: (event: WorkoutEvent) => void;
   readonly close: () => void;
   readonly confirm: (button: ConfirmButton) => void;
+  readonly lockPage: (locked: boolean) => void;
 }
 type ExerciseOpen = Extract<OpenSheet, { kind: 'exercise' }>;
 
@@ -33,23 +34,22 @@ const ExerciseSheetScreen = ({
   const { data, workout } = useAppState();
   const slot = sheet.slot;
   const inWorkout = sheet.ctx === 'workout';
-  const running = Boolean(workout);
-  const locked = inWorkout && Boolean(workout?.logged[slot]?.sets.length);
+  // WHY: the workout the sheet was opened from, if it is still in progress.
+  const during = inWorkout ? workout : null;
+  const running = Boolean(during);
   const records = useMemo(() => recentRecords(data, slot), [data, slot]);
   const sheetShell = useMemo<ExerciseSheetShell>(
     () => ({
       pickLevel: (picked, idx) => {
         const changed = shell.change((d) => pickLevel(d, picked, idx));
-        if (!inWorkout || !running) return;
-        const { level, targets } = prescribe(changed, picked);
-        shell.send({ type: 'changeLevel', slot: picked, idx, prescription: { level, targets } });
+        if (running) shell.send(changeLevelEvent(changed, picked, idx));
       },
       pickPath: (picked, path) => {
         shell.change((d) => pickPath(d, picked, path));
       },
       close: shell.close,
     }),
-    [shell, inWorkout, running]
+    [shell, running]
   );
   return (
     <ExerciseSheet
@@ -57,7 +57,7 @@ const ExerciseSheetScreen = ({
       slot={slot}
       previewId={sheet.lvlId}
       inWorkout={inWorkout}
-      locked={locked}
+      locked={during ? levelLocked(during, slot) : false}
       records={records}
       shell={sheetShell}
     />
@@ -110,21 +110,13 @@ const OneSheet = ({ sheet, shell }: { readonly sheet: OpenSheet; readonly shell:
   }
 };
 
-const lockPage = (on: boolean) => {
-  document.documentElement.classList.toggle('no-scroll', on);
-  document.body.classList.toggle('no-scroll', on);
-};
-
 // WHY: the sheet the store holds, over the screen and the workout. The page under it does not
 // scroll while a sheet or a workout is open.
 export const Sheets = ({ shell }: { readonly shell: SheetShell }) => {
   const { sheet, workout } = useAppState();
   const locked = Boolean(sheet) || Boolean(workout);
   useEffect(() => {
-    lockPage(locked);
-    return () => {
-      lockPage(false);
-    };
-  }, [locked]);
+    shell.lockPage(locked);
+  }, [shell, locked]);
   return sheet ? <OneSheet sheet={sheet} shell={shell} /> : null;
 };

@@ -36,6 +36,7 @@ const renderScreens = () => {
       send: NOTHING,
       close: NOTHING,
       confirm: NOTHING,
+      lockPage: NOTHING,
     },
   };
   render(

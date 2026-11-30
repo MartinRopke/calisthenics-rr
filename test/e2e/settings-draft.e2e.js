@@ -58,7 +58,10 @@ test.describe('settings, draft and backup', () => {
     await pg.click('[data-act=w-info]');
     await expect(pg.locator('#sheet'), 'sheet opens in workout').toContainText('How to');
     await settle(pg);
-    await pg.click('.ladder button >> nth=2');
+    await pg
+      .getByRole('group', { name: 'Progression ladder' })
+      .getByRole('button', { name: 'Split squat', exact: true })
+      .click();
     await settle(pg);
     await pg.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     ok((await text('.w-name')).includes('Split'), 'level switch in workout');

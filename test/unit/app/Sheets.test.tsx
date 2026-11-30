@@ -15,6 +15,7 @@ import type { AppStore, ConfirmButton } from '../../../src/app/store.ts';
 const renderSheets = () => {
   const store = createAppStore(initialState(defaultState()));
   const confirmed: ConfirmButton[] = [];
+  const page = { locked: false };
   const shell: SheetShell = {
     change: (change) => {
       store.dispatch({ type: 'historyChanged', data: change(store.getState().data) });
@@ -29,13 +30,16 @@ const renderSheets = () => {
     confirm: (button) => {
       confirmed.push(button);
     },
+    lockPage: (locked) => {
+      page.locked = locked;
+    },
   };
   render(
     <AppStoreProvider store={store}>
       <Sheets shell={shell} />
     </AppStoreProvider>
   );
-  return { store, confirmed, user: userEvent.setup() };
+  return { store, confirmed, page, user: userEvent.setup() };
 };
 const startWorkout = (store: AppStore) => {
   act(() => {
@@ -55,7 +59,6 @@ const openExercise = (store: AppStore, slot: 'pushup' | 'squat', ctx: 'home' | '
 };
 const ladderButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Progression ladder' })).getByRole('button', { name });
-const pageLocked = () => document.documentElement.classList.contains('no-scroll');
 
 describe('the sheets of the app', () => {
   // WHY: the first test of a file also pays for loading React and jsdom, so it asks the cheapest
@@ -149,27 +152,27 @@ describe('the sheets of the app', () => {
   });
 
   it('lock the page under an open sheet', () => {
-    const { store } = renderSheets();
+    const { store, page } = renderSheets();
     openExercise(store, 'pushup', 'home');
-    expect(pageLocked()).toBe(true);
+    expect(page.locked).toBe(true);
   });
 
   it('free the page once the sheet closes', () => {
-    const { store } = renderSheets();
+    const { store, page } = renderSheets();
     openExercise(store, 'pushup', 'home');
     act(() => {
       store.dispatch({ type: 'sheet', sheet: null });
     });
-    expect(pageLocked()).toBe(false);
+    expect(page.locked).toBe(false);
   });
 
   it('keep the page locked when the sheet closes over a workout', () => {
-    const { store } = renderSheets();
+    const { store, page } = renderSheets();
     startWorkout(store);
     openExercise(store, 'pushup', 'workout');
     act(() => {
       store.dispatch({ type: 'sheet', sheet: null });
     });
-    expect(pageLocked()).toBe(true);
+    expect(page.locked).toBe(true);
   });
 });
