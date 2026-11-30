@@ -240,7 +240,7 @@ export default [
   },
   {
     // WHY: pure data files are exempt from the size warning: their length is content, not logic.
-    files: ['src/exercises/catalog.js', 'src/exercises/videos.js'],
+    files: ['src/exercises/catalog.ts', 'src/exercises/videos.js'],
     rules: { 'max-lines': 'off' },
   },
   {

@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'src/exercises/catalog.js'
+  - 'src/exercises/catalog.ts'
   - 'src/exercises/videos.js'
   - 'src/programs/rr.js'
   - 'src/app/**'
@@ -23,7 +23,7 @@ paths:
 
 - Short sentences. Buttons use imperative verbs ("Set done", "Skip").
 - Exercise names follow the guide (Pull-up, Hinge, Copenhagen plank).
-- An exercise that needs equipment shows "Needs: ..." with the dumbbell icon (`ICON_EQUIP` in `src/app/views.js`, Lucide, ISC license) and the options from the level's `equip` field in `src/exercises/catalog.js`. A level without equipment leaves `equip` empty and shows nothing.
+- An exercise that needs equipment shows "Needs: ..." with the dumbbell icon (`ICON_EQUIP` in `src/app/views.js`, Lucide, ISC license) and the options from the level's `equip` field in `src/exercises/catalog.ts`. A level without equipment leaves `equip` empty and shows nothing.
 
 ## Screens
 

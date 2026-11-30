@@ -1,4 +1,4 @@
-import { LADDERS } from './catalog.js';
+import { LADDERS } from './catalog.ts';
 
 export const ladderOf = (state, slot) => {
   const L = state.levels[slot];
