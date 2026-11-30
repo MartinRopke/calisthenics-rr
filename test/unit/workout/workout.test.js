@@ -1,7 +1,7 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { prescribe } from '../../../src/progression/index.js';
-import { warmupItems } from '../../../src/programs/index.js';
+import { prescribe } from '../../../src/progression/index.ts';
+import { warmupItems } from '../../../src/programs/index.ts';
 import { applyFinish, defaultState } from '../../../src/history/index.js';
 import {
   start,

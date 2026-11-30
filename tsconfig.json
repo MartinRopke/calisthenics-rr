@@ -9,6 +9,7 @@
     "types": [],
     "noEmit": true,
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "skipLibCheck": true,
 

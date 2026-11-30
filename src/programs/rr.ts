@@ -1,12 +1,28 @@
-import { EQ_BAR, EQ_DIP } from '../exercises/index.js';
+import { EQ_BAR, EQ_DIP } from '../exercises/index.ts';
+import type { Slot } from '../exercises/index.ts';
+
+export type WarmupItem = Readonly<{
+  id: string;
+  name: string;
+  n: string;
+  unit: string;
+  how: readonly string[];
+  label?: string;
+  equip?: string;
+  q?: string;
+  secs?: number;
+  alts?: readonly WarmupItem[];
+}>;
+export type WarmupExtra = WarmupItem &
+  Readonly<{ slot: Slot; minIdx: number; prevLevel?: boolean }>;
 
 export const PAIRS = [
   ['pullup', 'squat'],
   ['dip', 'hinge'],
   ['row', 'pushup'],
-];
-export const CORE = ['core_ae', 'core_ar', 'core_ex'];
-export const SLOT_ORDER = [].concat.apply([], PAIRS).concat(CORE);
+] as const satisfies readonly (readonly [Slot, Slot])[];
+export const CORE = ['core_ae', 'core_ar', 'core_ex'] as const satisfies readonly Slot[];
+export const SLOT_ORDER: readonly Slot[] = [...PAIRS.flat(), ...CORE];
 
 export const START_LEVELS = {
   pushup: 3,
@@ -18,7 +34,7 @@ export const START_LEVELS = {
   core_ae: 0,
   core_ar: 0,
   core_ex: 0,
-};
+} as const satisfies Readonly<Record<Slot, number>>;
 
 export const WARMUP = [
   {
@@ -100,7 +116,7 @@ export const WARMUP = [
       'Extend one arm and the opposite leg, come back and switch',
     ],
   },
-];
+] as const satisfies readonly WarmupItem[];
 export const WARMUP_EXTRAS = [
   {
     id: 'x_arch',
@@ -159,4 +175,4 @@ export const WARMUP_EXTRAS = [
       'Do it with clean technique, without rushing',
     ],
   },
-];
+] as const satisfies readonly WarmupExtra[];

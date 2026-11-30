@@ -1,7 +1,7 @@
 import { createSounds, isoDate } from '../shared/index.js';
-import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from '../exercises/index.js';
-import { prescribe } from '../progression/index.js';
-import { SLOT_ORDER, WARMUP, warmupItems } from '../programs/index.js';
+import { SLOTS, LADDERS, VIDEOS, WIKI_BASE, ytUrl, ladderOf } from '../exercises/index.ts';
+import { prescribe } from '../progression/index.ts';
+import { SLOT_ORDER, WARMUP, warmupItems } from '../programs/index.ts';
 import { start, advance, readout } from '../workout/index.js';
 import {
   defaultState,

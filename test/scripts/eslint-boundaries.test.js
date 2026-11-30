@@ -41,7 +41,7 @@ const importing = (from) => `import * as m from '${from}';\nexport const used = 
 describe('module order', () => {
   test('a module imports a module on its left through its index', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../exercises/index.js'), 'src/programs/sample.js'),
+      await boundaryErrors(importing('../exercises/index.ts'), 'src/programs/sample.js'),
       []
     );
     assert.deepEqual(
@@ -52,7 +52,7 @@ describe('module order', () => {
 
   test('a module never imports a module on its right', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../programs/index.js'), 'src/exercises/sample.js'),
+      await boundaryErrors(importing('../programs/index.ts'), 'src/exercises/sample.js'),
       ['boundaries/dependencies']
     );
     assert.deepEqual(
@@ -63,7 +63,7 @@ describe('module order', () => {
 
   test('shared imports no other module', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../exercises/index.js'), 'src/shared/sample.js'),
+      await boundaryErrors(importing('../exercises/index.ts'), 'src/shared/sample.js'),
       ['boundaries/dependencies']
     );
   });
@@ -80,11 +80,16 @@ describe('module order', () => {
   });
 
   test('the app imports every module through its index', async () => {
-    for (const mod of ['shared', 'exercises', 'progression', 'programs', 'workout', 'history']) {
-      assert.deepEqual(
-        await boundaryErrors(importing(`../${mod}/index.js`), 'src/app/sample.js'),
-        []
-      );
+    const indexes = [
+      'shared/index.js',
+      'exercises/index.ts',
+      'progression/index.ts',
+      'programs/index.ts',
+      'workout/index.js',
+      'history/index.js',
+    ];
+    for (const index of indexes) {
+      assert.deepEqual(await boundaryErrors(importing(`../${index}`), 'src/app/sample.js'), []);
     }
   });
 
@@ -98,7 +103,7 @@ describe('module order', () => {
 describe('public index', () => {
   test('another module is reached only through its index', async () => {
     assert.deepEqual(
-      await boundaryErrors(importing('../exercises/levels.js'), 'src/programs/sample.js'),
+      await boundaryErrors(importing('../exercises/levels.ts'), 'src/programs/sample.js'),
       ['boundaries/dependencies']
     );
     assert.deepEqual(
@@ -108,7 +113,7 @@ describe('public index', () => {
   });
 
   test('files inside a module import each other freely', async () => {
-    assert.deepEqual(await boundaryErrors(importing('./rr.js'), 'src/programs/sample.js'), []);
+    assert.deepEqual(await boundaryErrors(importing('./rr.ts'), 'src/programs/sample.js'), []);
   });
 });
 

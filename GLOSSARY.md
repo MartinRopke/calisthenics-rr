@@ -10,7 +10,7 @@ Words used the same way in the code, the docs and conversations. A word on an `_
 
   _Avoid_: past workout, saved workout, logged workout, workout log, history entry
 
-- **Level**: one exercise variation on a ladder (`LADDERS` in `src/exercises/catalog.js`), from easiest to hardest. Each exercise is at one level at a time (`state.levels`).
+- **Level**: one exercise variation on a ladder (`LADDERS` in `src/exercises/catalog.ts`), from easiest to hardest. Each exercise is at one level at a time (`state.levels`).
 
   _Avoid_: rung, tier, ladder step, progression step
 

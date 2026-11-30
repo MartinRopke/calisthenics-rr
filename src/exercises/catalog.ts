@@ -1,22 +1,62 @@
+type Kind = 'reps' | 'hold';
+type SetupOption = Readonly<{ label: string; k?: string; q?: string }>;
+export type Level = Readonly<{
+  id: string;
+  name: string;
+  kind: Kind;
+  perSide: boolean;
+  cues: readonly string[];
+  equip: string;
+  setup: readonly SetupOption[];
+  std: string;
+  note: string;
+  q: string;
+  lo: number;
+  hi: number;
+  step: number;
+}>;
+export type Levels = readonly [Level, ...Level[]];
+type LadderPath = Readonly<{ label: string; levels: Levels }>;
+export type Ladder = Readonly<{ defaultPath: string; paths: Readonly<Record<string, LadderPath>> }>;
+export type SlotInfo = Readonly<{
+  label: string;
+  group: string;
+  wiki: string;
+  needsBar?: boolean;
+  needsDip?: boolean;
+  core?: boolean;
+  muscles: string;
+  general: readonly string[];
+}>;
+type LevelOptions = Readonly<{
+  core?: boolean;
+  perSide?: boolean;
+  cues?: readonly string[];
+  equip?: string;
+  setup?: readonly SetupOption[];
+  std?: string;
+  note?: string;
+  q?: string;
+}>;
+
 export const WIKI_BASE = 'https://www.reddit.com/r/bodyweightfitness/wiki/exercises/';
-export const ytUrl = (q) => {
+export const ytUrl = (q: string): string => {
   return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
 };
 
-const mk = (id, name, kind, options) => {
-  const opts = options || {};
-  const core = !!opts.core;
+const mk = (id: string, name: string, kind: Kind, opts: LevelOptions = {}): Level => {
+  const core = opts.core ?? false;
   const lvl = {
     id: id,
     name: name,
     kind: kind,
-    perSide: !!opts.perSide,
-    cues: opts.cues || [],
-    equip: opts.equip || '',
-    setup: opts.setup || [],
-    std: opts.std || 'Standard',
-    note: opts.note || '',
-    q: opts.q || name,
+    perSide: opts.perSide ?? false,
+    cues: opts.cues ?? [],
+    equip: opts.equip ?? '',
+    setup: opts.setup ?? [],
+    std: opts.std ?? 'Standard',
+    note: opts.note ?? '',
+    q: opts.q ?? name,
     lo: kind === 'hold' ? 10 : core ? 8 : 5,
     hi: kind === 'hold' ? 30 : core ? 12 : 8,
     step: kind === 'hold' ? 5 : 1,
@@ -119,7 +159,8 @@ export const SLOTS = {
     muscles: 'Lower back and glutes',
     general: [],
   },
-};
+} as const satisfies Readonly<Record<string, SlotInfo>>;
+export type Slot = keyof typeof SLOTS;
 
 const EQ_ROW = 'low bar, rings or a sturdy table';
 export const EQ_BAR = 'pull-up bar, monkey bars or rings';
@@ -127,12 +168,12 @@ export const EQ_DIP = 'parallel bars, two sturdy chairs or a counter corner';
 const ROW_SETUP = [
   { k: 'eq.row.table', label: 'Table' },
   { k: 'eq.row.sheet', label: 'Bedsheet and door' },
-];
-const BAR_SETUP = [{ label: 'Rings', q: 'rings' }];
+] as const satisfies readonly SetupOption[];
+const BAR_SETUP = [{ label: 'Rings', q: 'rings' }] as const satisfies readonly SetupOption[];
 const DIP_SETUP = [
   { label: 'Two chairs', q: 'two chairs' },
   { label: 'Counter corner', q: 'counter corner' },
-];
+] as const satisfies readonly SetupOption[];
 const EQ_COP = 'bench, couch, counter or sturdy chair';
 export const LADDERS = {
   pushup: {
@@ -603,4 +644,4 @@ export const LADDERS = {
       },
     },
   },
-};
+} as const satisfies Readonly<Record<Slot, Ladder>>;

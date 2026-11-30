@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { scheduleHint, weekCalendar } from '../../../src/programs/index.js';
+import { scheduleHint, weekCalendar } from '../../../src/programs/index.ts';
 
 describe('schedule', () => {
   it('gives the right hint for the day', () => {
@@ -8,6 +8,47 @@ describe('schedule', () => {
     assert.equal(scheduleHint([], '2026-11-17').kind, 'off'); // WHY: a Tuesday.
     assert.equal(scheduleHint([{ date: '2026-11-16' }], '2026-11-17').kind, 'rest');
     assert.equal(scheduleHint([{ date: '2026-11-16' }], '2026-11-16').kind, 'done');
+  });
+});
+
+describe('schedule hint', () => {
+  it('counts from the latest workout whatever the order of the list', () => {
+    const sessions = [{ date: '2026-11-16' }, { date: '2026-11-12' }];
+    assert.deepEqual(
+      [sessions, sessions.toReversed()].map((list) => scheduleHint(list, '2026-11-17').kind),
+      ['rest', 'rest']
+    );
+  });
+
+  it('makes Monday, Wednesday and Friday full routine days', () => {
+    assert.deepEqual(
+      ['2026-11-16', '2026-11-18', '2026-11-20'].map((d) => scheduleHint([], d).kind),
+      ['go', 'go', 'go']
+    );
+  });
+
+  it('makes the weekend a day off', () => {
+    assert.deepEqual(
+      ['2026-11-21', '2026-11-22'].map((d) => scheduleHint([], d).kind),
+      ['off', 'off']
+    );
+  });
+
+  it('explains each hint in words', () => {
+    assert.deepEqual(
+      [
+        scheduleHint([{ date: '2026-11-16' }], '2026-11-16'),
+        scheduleHint([{ date: '2026-11-16' }], '2026-11-17'),
+        scheduleHint([], '2026-11-18'),
+        scheduleHint([], '2026-11-19'),
+      ].map((h) => h.text),
+      [
+        'You already trained today.',
+        'You trained yesterday. The guide asks for at least one day between workouts.',
+        'Today is a full routine day.',
+        'Today is a skill, mobility or rest day. You can still train if you want.',
+      ]
+    );
   });
 });
 
@@ -62,5 +103,13 @@ describe('week calendar', () => {
     const three = weekCalendar(sess('2026-11-16', '2026-11-18', '2026-11-20'), 1, TODAY, 3)[0];
     assert.equal(two.goalMet, false);
     assert.equal(three.goalMet, true);
+  });
+
+  it('marks only the week of today as the current one', () => {
+    const weeks = weekCalendar([], 3, TODAY, 3);
+    assert.deepEqual(
+      weeks.map((w) => w.current),
+      [false, false, true]
+    );
   });
 });

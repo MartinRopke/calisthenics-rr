@@ -1,3 +1,5 @@
+type Video = Readonly<{ id: string; t: string; c: string }>;
+
 export const VIDEOS = {
   'pushup.vert': {
     id: 'wIPJvBQs7RA',
@@ -215,4 +217,4 @@ export const VIDEOS = {
     c: 'Restore Physical Therapy, LLC',
   },
   'eq.cop': { id: '4Gi4tFwe29o', t: 'Copenhagen Plank on Couch', c: 'Christian Kloot' },
-};
+} as const satisfies Readonly<Record<string, Video>>;

@@ -1,14 +1,35 @@
 import { parseISO, dayDiff, utcIso, weekStartISO, weekStarts } from '../shared/index.js';
 
-export const weekCalendar = (sessions, nWeeks, todayStr, goal) => {
+type Dated = Readonly<{ date: string }>;
+type CalendarDay = Readonly<{
+  date: string;
+  trained: boolean;
+  state: 'past' | 'today' | 'future';
+}>;
+export type CalendarWeek = Readonly<{
+  start: string;
+  days: readonly CalendarDay[];
+  n: number;
+  goalMet: boolean;
+  current: boolean;
+}>;
+export type Hint = Readonly<{ kind: 'done' | 'rest' | 'go' | 'off'; text: string }>;
+
+export const weekCalendar = (
+  sessions: readonly Dated[],
+  nWeeks: number,
+  todayStr: string,
+  goal: number
+): readonly CalendarWeek[] => {
   const trained = new Set(sessions.map((s) => s.date));
-  const thisWeek = weekStartISO(todayStr);
-  return weekStarts(nWeeks, todayStr).map((start) => {
-    const days = [];
+  const thisWeek: string = weekStartISO(todayStr);
+  const starts: string[] = weekStarts(nWeeks, todayStr);
+  return starts.map((start) => {
+    const days: CalendarDay[] = [];
     for (let i = 0; i < 7; i++) {
-      const p = parseISO(start);
+      const p: Date = parseISO(start);
       p.setUTCDate(p.getUTCDate() + i);
-      const date = utcIso(p);
+      const date: string = utcIso(p);
       days.push({
         date: date,
         trained: trained.has(date),
@@ -20,13 +41,13 @@ export const weekCalendar = (sessions, nWeeks, todayStr, goal) => {
   });
 };
 
-export const scheduleHint = (sessions, todayStr) => {
-  let last = null;
-  sessions.forEach((s) => {
+export const scheduleHint = (sessions: readonly Dated[], todayStr: string): Hint => {
+  let last: string | null = null;
+  for (const s of sessions) {
     if (!last || s.date > last) last = s.date;
-  });
+  }
   const dow = (parseISO(todayStr).getUTCDay() + 6) % 7; // WHY: shifts the week so Monday is 0.
-  const gap = last ? dayDiff(todayStr, last) : null;
+  const gap: number | null = last ? dayDiff(todayStr, last) : null;
   if (gap === 0) return { kind: 'done', text: 'You already trained today.' };
   if (gap === 1)
     return {

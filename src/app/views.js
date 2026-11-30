@@ -1,5 +1,5 @@
-import { SLOTS, LADDERS, ladderOf, currentLevel } from '../exercises/index.js';
-import { prescribe } from '../progression/index.js';
+import { SLOTS, LADDERS, ladderOf, currentLevel } from '../exercises/index.ts';
+import { prescribe } from '../progression/index.ts';
 import {
   PAIRS,
   CORE,
@@ -8,7 +8,7 @@ import {
   warmupItems,
   weekCalendar,
   scheduleHint,
-} from '../programs/index.js';
+} from '../programs/index.ts';
 import {
   weeklyCounts,
   weekStreak,

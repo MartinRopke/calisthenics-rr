@@ -1,7 +1,7 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { currentLevel, ladderOf } from '../../../src/exercises/index.js';
-import { prescribe } from '../../../src/progression/index.js';
+import { currentLevel, ladderOf } from '../../../src/exercises/index.ts';
+import { prescribe } from '../../../src/progression/index.ts';
 import { finishWorkout } from '../../../src/workout/index.js';
 import { applyFinish, defaultState } from '../../../src/history/index.js';
 
