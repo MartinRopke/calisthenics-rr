@@ -40,6 +40,31 @@ describe('projected workouts', () => {
   });
 });
 
+describe('projected workouts: which days and exercises', () => {
+  it('does not simulate today once a workout is done today', () => {
+    const s = { ...defaultState(), sessions: [{ id: 'a', date: '2026-11-18', entries: {} }] };
+    const out = projectWorkouts(s, '2026-11-18', 1);
+    assert.deepEqual(itemAt(out, 0, 'row').targets, [5, 5, 5]);
+  });
+
+  it('lists only the exercises in the workout', () => {
+    const out = projectWorkouts(defaultState(), '2026-11-17', 1);
+    assert.equal(
+      out[0]?.items.some((x) => x.slot === 'pullup'),
+      false
+    );
+  });
+
+  it('flags the level up only on the exercise that moved up', () => {
+    const s = defaultState();
+    finish(s, mkW(s, { pushup: [5, 5, 5] }), '2026-11-09', 0);
+    finish(s, mkW(s, { pushup: [6, 6, 6] }), '2026-11-11', 0);
+    finish(s, mkW(s, { pushup: [7, 7, 7] }), '2026-11-13', 0); // WHY: targets are now 8, 8, 8.
+    const out = projectWorkouts(s, '2026-11-17', 1);
+    assert.equal(itemAt(out, 0, 'row').promotedTo, undefined);
+  });
+});
+
 describe('projected workouts: what changed', () => {
   const TODAY = '2026-11-18'; // WHY: a Wednesday, so today's workout is planned and the next one is Friday.
 

@@ -2,7 +2,13 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { currentLevel } from '../../../src/exercises/index.ts';
 import { finishWorkout } from '../../../src/workout/index.ts';
-import { applyFinish, defaultState } from '../../../src/history/index.ts';
+import {
+  applyFinish,
+  defaultState,
+  seriesFor,
+  sessionSummaryText,
+} from '../../../src/history/index.ts';
+import type { State } from '../../../src/history/index.ts';
 import { mkW } from '../finished-workouts.ts';
 
 describe('starting state', () => {
@@ -45,5 +51,99 @@ describe('applying a finished workout to a state that changed meanwhile', () => 
     const after = applyFinish(changed, r);
     assert.equal(after.levels.squat.idx, 4);
     assert.equal(after.levels.pushup.idx, s.levels.pushup.idx + 1);
+  });
+});
+
+type Session = State['sessions'][number];
+type Entries = Session['entries'];
+const at = (id: string, date: string, entries: Entries = {}): Session => ({ id, date, entries });
+const noResult = { session: null, levels: defaultState().levels, promotions: [] };
+
+describe('order of the history', () => {
+  it('sorts the workouts by date', () => {
+    const s = { ...defaultState(), sessions: [at('b', '2026-11-18'), at('a', '2026-11-16')] };
+    assert.deepEqual(
+      applyFinish(s, noResult).sessions.map((x) => x.id),
+      ['a', 'b']
+    );
+  });
+
+  it('sorts two workouts on the same day by id', () => {
+    const s = { ...defaultState(), sessions: [at('y', '2026-11-16'), at('x', '2026-11-16')] };
+    assert.deepEqual(
+      applyFinish(s, noResult).sessions.map((x) => x.id),
+      ['x', 'y']
+    );
+  });
+
+  it('keeps two workouts on the same day in id order', () => {
+    const s = { ...defaultState(), sessions: [at('x', '2026-11-16'), at('y', '2026-11-16')] };
+    assert.deepEqual(
+      applyFinish(s, noResult).sessions.map((x) => x.id),
+      ['x', 'y']
+    );
+  });
+
+  it('leaves the order of the given history untouched', () => {
+    const s = { ...defaultState(), sessions: [at('b', '2026-11-18'), at('a', '2026-11-16')] };
+    applyFinish(s, noResult);
+    assert.deepEqual(
+      s.sessions.map((x) => x.id),
+      ['b', 'a']
+    );
+  });
+});
+
+describe('series of an exercise', () => {
+  const squat = (sets: (number | null)[], promotedTo?: string): NonNullable<Entries> => ({
+    squat: {
+      levelId: 'squat.full',
+      name: 'Squat',
+      kind: 'reps',
+      sets,
+      ...(promotedTo ? { promotedTo } : {}),
+    },
+  });
+
+  it('adds up the sets of each workout, counting an empty set as 0', () => {
+    const s = { sessions: [at('a', '2026-11-16', squat([5, null, 4]))] };
+    assert.equal(seriesFor(s, 'squat')[0]?.total, 9);
+  });
+
+  it('skips workouts without the exercise or without sets', () => {
+    const s = {
+      sessions: [
+        at('a', '2026-11-16'),
+        at('b', '2026-11-18', squat([])),
+        at('c', '2026-11-20', squat([5])),
+      ],
+    };
+    assert.deepEqual(
+      seriesFor(s, 'squat').map((x) => x.date),
+      ['2026-11-20']
+    );
+  });
+
+  it('marks the workout that moved up a level and names the new level', () => {
+    const s = {
+      sessions: [at('a', '2026-11-16', squat([8, 8, 8], 'Split squat'))],
+    };
+    const [point] = seriesFor(s, 'squat');
+    assert.deepEqual([point?.promoted, point?.promotedTo], [true, 'Split squat']);
+  });
+
+  it('leaves a workout without a level up unmarked', () => {
+    const [point] = seriesFor({ sessions: [at('a', '2026-11-16', squat([5]))] }, 'squat');
+    assert.deepEqual([point?.promoted, point?.promotedTo], [false, '']);
+  });
+});
+
+describe('summary of the sets', () => {
+  it('joins the reps with a dot', () => {
+    assert.equal(sessionSummaryText({ kind: 'reps', sets: [5, 5, 4] }), '5 · 5 · 4');
+  });
+
+  it('adds seconds to a hold', () => {
+    assert.equal(sessionSummaryText({ kind: 'hold', sets: [20, 20] }), '20 · 20 s');
   });
 });
