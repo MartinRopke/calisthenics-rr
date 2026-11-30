@@ -1,10 +1,11 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { LADDERS, ladderOf, currentLevel } from '../../../src/exercises/index.ts';
+import type { LevelChoice } from '../../../src/exercises/index.ts';
 
 const PATH = LADDERS.pushup.defaultPath;
 const LEVELS = LADDERS.pushup.paths[PATH].levels;
-const stateAt = (level) => ({ levels: { pushup: level } });
+const stateAt = (level: LevelChoice) => ({ levels: { pushup: level } });
 
 describe('levels', () => {
   it('reads the ladder of the chosen path', () => {

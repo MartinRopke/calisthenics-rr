@@ -228,7 +228,7 @@ export default [
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ['test/**/*.js'],
+    files: ['test/**/*.{js,ts,tsx}'],
     rules: { 'local/test-focus': 'error' },
   },
   { files: UNIT_TESTS, plugins: { vitest }, rules: UNIT_TEST_RULES },

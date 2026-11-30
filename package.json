@@ -15,7 +15,7 @@
     "dev": "node scripts/dev.ts",
     "check": "node scripts/check.ts full",
     "check:fast": "node scripts/check.ts fast",
-    "typecheck": "tsc -p tsconfig.json && tsc -p server && tsc -p scripts && tsc -p .claude/hooks",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/unit && tsc -p server && tsc -p scripts && tsc -p .claude/hooks",
     "test": "vitest run",
     "e2e:install": "playwright install chromium",
     "e2e:update": "vite build && playwright test -u",
