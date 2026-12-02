@@ -36,6 +36,8 @@ export type Workout = {
   holdTotal: number;
   pausedAt: number | null;
   cue: string | null;
+  // WHY: optional, so a draft saved before the rings setting still loads. Missing means no rings.
+  hasRings?: boolean;
 };
 export type WorkoutEvent =
   | Readonly<{ type: 'begin' }>

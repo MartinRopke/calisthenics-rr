@@ -228,6 +228,12 @@ export const en = {
       on: 'Dip added to your workout',
       off: 'Dip left out of your workout',
     },
+    hasRings: {
+      label: 'I have gymnastic rings',
+      hint: 'Without rings, the anti-extension stays on the plank. With rings, it moves on to the ring ab rollouts.',
+      on: 'Rings on: the ring ab rollouts come after the plank',
+      off: 'Rings off: the anti-extension stays on the plank',
+    },
     restMain: {
       label: 'Rest for strength',
       hint: 'Between sets of the pairs',

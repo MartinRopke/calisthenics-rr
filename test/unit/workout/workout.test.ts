@@ -77,6 +77,13 @@ describe('starting a workout', () => {
     assert.equal(w.logged.pullup, undefined);
   });
 
+  it('remembers whether there are rings, so finishing knows if the rollouts may come', () => {
+    const s = fresh();
+    assert.equal(start(s, T0).hasRings, false);
+    s.settings.hasRings = true;
+    assert.equal(start(s, T0).hasRings, true);
+  });
+
   it('does not depend on the state once started', () => {
     const s = fresh();
     const w = start(s, T0);

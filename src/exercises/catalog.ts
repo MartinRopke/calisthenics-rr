@@ -10,6 +10,7 @@ export type Level = Readonly<{
   setup: readonly SetupOption[];
   std: string;
   note: string;
+  needsRings: boolean;
   q: string;
   lo: number;
   hi: number;
@@ -36,6 +37,7 @@ type LevelOptions = Readonly<{
   setup?: readonly SetupOption[];
   std?: string;
   note?: string;
+  needsRings?: boolean;
   q?: string;
 }>;
 
@@ -56,6 +58,7 @@ const mk = (id: string, name: string, kind: Kind, opts: LevelOptions = {}): Leve
     setup: opts.setup ?? [],
     std: opts.std ?? 'Standard',
     note: opts.note ?? '',
+    needsRings: opts.needsRings ?? false,
     q: opts.q ?? name,
     lo: kind === 'hold' ? 10 : core ? 8 : 5,
     hi: kind === 'hold' ? 30 : core ? 12 : 8,
@@ -484,6 +487,7 @@ export const LADDERS = {
             core: true,
             q: 'ring ab rollout',
             equip: 'gymnastic rings',
+            needsRings: true,
             cues: [
               'Elbows straight',
               'Stay hollow: ribs down and hips tucked',

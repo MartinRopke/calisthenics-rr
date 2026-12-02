@@ -10,6 +10,7 @@ import type { StoredSession } from './schemas.ts';
 export type Settings = {
   hasBar: boolean;
   hasDip: boolean;
+  hasRings: boolean;
   restMain: number;
   restCore: number;
   warmAlt?: Record<string, string>;
@@ -47,7 +48,7 @@ const level = (slot: Slot): StoredLevel => ({
 export const defaultState = (): State => {
   return {
     v: 1,
-    settings: { hasBar: false, hasDip: false, restMain: 90, restCore: 60 },
+    settings: { hasBar: false, hasDip: false, hasRings: false, restMain: 90, restCore: 60 },
     levels: {
       pushup: level('pushup'),
       row: level('row'),

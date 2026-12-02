@@ -37,6 +37,28 @@ describe('level promotion', () => {
     assert.equal(r.promotions.length, 1);
   });
 
+  it('stays on the plank at 30 s when there are no rings', () => {
+    const s = defaultState();
+    s.levels.core_ae.idx = 0;
+    [10, 15, 20, 25].forEach((secs, i) => {
+      finish(s, mkW(s, { core_ae: [secs, secs, secs] }), '2026-11-1' + String(i), 0);
+    });
+    assert.deepEqual(prescribe(s, 'core_ae').targets, [30, 30, 30]);
+    const r = finish(s, mkW(s, { core_ae: [30, 30, 30] }), '2026-11-25', 0);
+    assert.equal(r.promotions.length, 0);
+    assert.equal(currentLevel(s, 'core_ae').name, 'Plank');
+    assert.equal(r.session?.entries.core_ae?.promotedTo, undefined);
+    assert.deepEqual(prescribe(s, 'core_ae').targets, [30, 30, 30]);
+  });
+
+  it('moves from the plank to the ring ab rollouts at 30 s when there are rings', () => {
+    const s = defaultState();
+    s.levels.core_ae.idx = 0;
+    const r = finish(s, { ...mkW(s, { core_ae: [30, 30, 30] }), hasRings: true }, '2026-11-16', 0);
+    assert.equal(r.promotions.length, 1);
+    assert.equal(currentLevel(s, 'core_ae').name, 'Ring ab rollouts');
+  });
+
   it('uses a rep range of 8 to 12 for core and promotes at 12', () => {
     const s = defaultState();
     s.levels.core_ex.idx = 0;

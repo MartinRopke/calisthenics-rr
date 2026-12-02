@@ -68,6 +68,13 @@ describe('the Settings screen', () => {
     expect(store.getState().data.settings.hasBar).toBe(true);
   });
 
+  it('turns the rings on and says the rollouts can come', async () => {
+    const { user, toasts, store } = renderSettings();
+    await user.click(screen.getByRole('switch', { name: 'I have gymnastic rings' }));
+    expect(toasts).toStrictEqual(['Rings on: the ring ab rollouts come after the plank']);
+    expect(store.getState().data.settings.hasRings).toBe(true);
+  });
+
   it('says the dip leaves the workout when the dip setup is turned off', async () => {
     const data = { ...defaultState(), settings: { ...defaultState().settings, hasDip: true } };
     const { user, toasts } = renderSettings({ data });
