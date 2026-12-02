@@ -6,6 +6,7 @@ import type { WarmupExtra, WarmupItem } from './rr.ts';
 type Settings = Readonly<{
   hasBar: boolean;
   hasDip: boolean;
+  hasRings: boolean;
   restMain: number;
   restCore: number;
   warmAlt?: Readonly<Record<string, string>>;

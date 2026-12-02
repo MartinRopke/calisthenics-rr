@@ -7,7 +7,7 @@ const REST_MIN = 30;
 const REST_MAX = 300;
 const REST_STEP = 15;
 
-type Switch = 'hasBar' | 'hasDip';
+type Switch = 'hasBar' | 'hasDip' | 'hasRings';
 type Rest = 'restMain' | 'restCore';
 
 const withSettings = (state: Readonly<State>, settings: Settings): State => ({
@@ -62,5 +62,6 @@ export const startOver = (state: Readonly<State>): State => {
     ...fresh.settings,
     hasBar: state.settings.hasBar,
     hasDip: state.settings.hasDip,
+    hasRings: state.settings.hasRings,
   });
 };

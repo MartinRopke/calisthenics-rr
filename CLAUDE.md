@@ -38,6 +38,7 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 - Unilateral exercise: one side plus the other count as one set.
 - Target rule (`targetsFor` and `prescribe`, ADR 0011): the first time at a level, all sets start at the minimum. If all sets hit the target, each target goes up one step, capped at the maximum. Otherwise the same targets repeat. What was done above or below a target never changes it. The workout screen only asks "Hit target" or "Missed" (`setResult`), with no stepper.
 - Pull-up only enters the workout with `settings.hasBar` on ("I have a pull-up bar" in Settings). Martin does not have the bar yet.
+- Without `settings.hasRings` ("I have gymnastic rings" in Settings), the anti-extension stays on the plank: at 30 s on all 3 sets it does not move up to the ring ab rollouts (`Level.needsRings`, checked in `finishWorkout`). Martin does not have rings yet.
 - The warmup has one screen per item, with no choices. The extras come in on their own according to level.
 - The starting levels are in `START_LEVELS` and came from Martin's training plan. Changing them changes his workout, so agree first.
 

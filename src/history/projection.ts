@@ -89,7 +89,12 @@ export const projectWorkouts = (
           now[it.slot] = { levelId: it.levelId, name: it.name, targets: it.targets.slice() };
         });
         before = now;
-        const r = finishWorkout(simulated, { startedAt: ++fakeStartedAt, logged: logged }, day, 0);
+        const r = finishWorkout(
+          simulated,
+          { startedAt: ++fakeStartedAt, logged: logged, hasRings: simulated.settings.hasRings },
+          day,
+          0
+        );
         simulated = applyFinish(simulated, r);
         r.promotions.forEach((pr) => {
           items.forEach((it) => {

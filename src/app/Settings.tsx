@@ -53,7 +53,10 @@ const Section = ({
   </>
 );
 
-const EquipmentSwitch = ({ shell, kind }: Props & { readonly kind: 'hasBar' | 'hasDip' }) => {
+const EquipmentSwitch = ({
+  shell,
+  kind,
+}: Props & { readonly kind: 'hasBar' | 'hasDip' | 'hasRings' }) => {
   const words = useText().settings[kind];
   const on = useAppState().data.settings[kind];
   const flip = () => {
@@ -223,6 +226,7 @@ export const Settings = ({ shell }: Props) => {
       </div>
       <EquipmentSwitch shell={shell} kind="hasBar" />
       <EquipmentSwitch shell={shell} kind="hasDip" />
+      <EquipmentSwitch shell={shell} kind="hasRings" />
       <RestStepper shell={shell} kind="restMain" />
       <RestStepper shell={shell} kind="restCore" />
       <SoundTest shell={shell} />

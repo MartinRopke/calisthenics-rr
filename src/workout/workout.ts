@@ -53,6 +53,7 @@ export const start = (state: ProgramState & ProgressState, now: number): Workout
     holdTotal: 0,
     pausedAt: null,
     cue: null,
+    hasRings: state.settings.hasRings,
   };
 };
 
@@ -91,7 +92,7 @@ const finish = (w: Workout, out: Out, now: number) => {
   const warmDone = Object.keys(w.warmed).filter((k) => w.warmed[k]).length;
   const r = finishWorkout(
     { levels: w.levels },
-    { startedAt: w.startedAt, logged: w.logged, warmDone },
+    { startedAt: w.startedAt, logged: w.logged, warmDone, hasRings: w.hasRings ?? false },
     isoDate(new Date(now)),
     dur
   );

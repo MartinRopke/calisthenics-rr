@@ -42,6 +42,10 @@ describe('changes to the history', () => {
     assert.equal(toggleSetting(fresh(), 'hasDip').settings.hasDip, true);
   });
 
+  it('turns the rings switch on', () => {
+    assert.equal(toggleSetting(fresh(), 'hasRings').settings.hasRings, true);
+  });
+
   it('turns a switch off', () => {
     const on = toggleSetting(fresh(), 'hasBar');
     assert.equal(toggleSetting(on, 'hasBar').settings.hasBar, false);
@@ -88,10 +92,10 @@ describe('changes to the history', () => {
 
   it('starts over with fresh data but keeps the equipment switches', () => {
     const changed = adjustRest(withSessions('a'), 'restMain', 2);
-    const s = toggleSetting(toggleSetting(changed, 'hasDip'), 'hasBar');
+    const s = toggleSetting(toggleSetting(toggleSetting(changed, 'hasDip'), 'hasBar'), 'hasRings');
     assert.deepEqual(startOver(s), {
       ...fresh(),
-      settings: { ...fresh().settings, hasDip: true, hasBar: true },
+      settings: { ...fresh().settings, hasDip: true, hasBar: true, hasRings: true },
     });
   });
 });

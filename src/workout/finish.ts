@@ -33,6 +33,7 @@ export type FinishInput = Readonly<{
   startedAt: number;
   logged: Readonly<Partial<Record<Slot, LoggedSets>>>;
   warmDone?: number;
+  hasRings?: boolean;
 }>;
 
 const mastered = (level: Level, sets: readonly (number | null)[]): boolean => {
@@ -66,7 +67,8 @@ export const finishWorkout = (
       targets: l.targets.slice(),
     };
     const next = lad[idx + 1];
-    if (next && mastered(level, e.sets)) {
+    // WHY: without rings the exercise stays on its level, as the plank does until the rollouts.
+    if (next && mastered(level, e.sets) && (W.hasRings || !next.needsRings)) {
       e.promotedTo = next.name;
       levels[slot] = { ...levels[slot], idx: idx + 1 };
       promotions.push({ slot, from: level.name, to: next.name });
