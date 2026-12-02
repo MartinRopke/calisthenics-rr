@@ -23,7 +23,7 @@ characterize(
       await seeText('Monday, November 30');
       await tap('Start workout');
       await seeText('Warm-up · Item 1 of 4', workout());
-      assert.equal(await title(), "Yuri's shoulder band warmup");
+      assert.equal(await title(), 'GMB wrist prep');
       await seeText('1/25', workout());
     });
 
@@ -160,19 +160,21 @@ characterize(
 
     test('moves through the warm-up items, the timer and the swap', async () => {
       await tap('Start workout');
+      assert.equal(await title(), 'GMB wrist prep');
+      await tap('Done', workout());
+      await seeText('Warm-up · Item 2 of 4', workout());
       await tap('Wall slides', workout());
       assert.equal(await title(), 'Wall slides');
       await tap('Band or t-shirt', workout());
       assert.equal(await title(), "Yuri's shoulder band warmup");
 
       await tap('Done', workout());
-      await seeText('Warm-up · Item 2 of 4', workout());
+      await seeText('Warm-up · Item 3 of 4', workout());
       assert.equal(await title(), 'Squat sky reaches');
       await tap('Skip this item', workout());
-      assert.equal(await title(), 'GMB wrist prep');
+      assert.equal(await title(), 'Deadbugs');
       await tap('Back', workout());
       assert.equal(await title(), 'Squat sky reaches');
-      await tap('Done', workout());
       await tap('Done', workout());
 
       assert.equal(await title(), 'Deadbugs');

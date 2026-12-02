@@ -59,7 +59,7 @@ test.describe('full workout', () => {
     await expect(page.locator('#warmTime')).toHaveText(/^(30|29|28) s$/);
     await shot(page, '04b-warmup-timer');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    assert.ok((await text('.w-name')).includes('GMB'));
+    assert.ok((await text('.w-name')).includes('Squat sky reaches'));
     await page.getByRole('button', { name: 'Skip this item', exact: true }).click();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await settle(page);

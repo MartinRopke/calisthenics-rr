@@ -487,7 +487,7 @@ describe('warmup', () => {
     const w = start(s, T0);
     s.settings.warmAlt = { shoulder: 'shoulder_wall' };
     const r = advance(w, { type: 'warmSwap', warmup: warmupItems(s) }, T0);
-    assert.equal(r.workout.warmup[0]?.id, 'shoulder_wall');
+    assert.equal(r.workout.warmup[1]?.id, 'shoulder_wall');
     assert.equal(r.workout.warmI, 0);
   });
 });

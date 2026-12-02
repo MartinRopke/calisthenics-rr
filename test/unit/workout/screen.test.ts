@@ -37,11 +37,11 @@ describe('the sets logged in a workout', () => {
   });
 });
 
-// WHY: the default workout starts with Yuri's shoulder band warm-up, then 3 sets of the squat and
+// WHY: the default workout starts with the wrist prep, then 3 sets of the squat and
 // the Romanian deadlift.
 describe('the video a workout screen shows', () => {
   it('is the video of the warm-up item', () => {
-    assert.equal(screenVideo(start(defaultState(), T0)), 'w.shoulder');
+    assert.equal(screenVideo(start(defaultState(), T0)), 'w.wrist');
   });
 
   it('is the video of the level during a set', () => {
@@ -64,7 +64,7 @@ describe('the video a workout screen shows', () => {
 
 describe('the swaps of a warm-up item', () => {
   it('offer the alternatives of the guide item, with the guide item picked', () => {
-    const [band] = warmupItems(defaultState());
+    const band = warmupItems(defaultState())[1];
     assert.ok(band);
     assert.deepEqual(swapChoices(band), {
       base: 'shoulder',
@@ -77,13 +77,13 @@ describe('the swaps of a warm-up item', () => {
   });
 
   it('mark the alternative in use as picked', () => {
-    const [wall] = warmupItems(swapWarmup(defaultState(), 'shoulder', 'shoulder_wall'));
+    const wall = warmupItems(swapWarmup(defaultState(), 'shoulder', 'shoulder_wall'))[1];
     assert.ok(wall);
     assert.equal(swapChoices(wall)?.picked, 'shoulder_wall');
   });
 
   it('are none for an item without alternatives', () => {
-    const sky = warmupItems(defaultState())[1];
+    const sky = warmupItems(defaultState())[2];
     assert.ok(sky);
     assert.equal(swapChoices(sky), null);
   });

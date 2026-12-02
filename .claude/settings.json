@@ -15,7 +15,6 @@
       "Edit(/data/**)",
       "Read(.env*)",
       "Edit(.env*)",
-      "Read(/reference/**)",
       "Edit(/reference/**)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",

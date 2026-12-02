@@ -40,6 +40,19 @@ export const START_LEVELS = {
 } as const satisfies Readonly<Record<Slot, number>>;
 
 export const WARMUP = [
+  // WHY: the wrists come first because the scapular push-up swap loads them on straight arms.
+  {
+    id: 'wrist',
+    name: 'GMB wrist prep',
+    n: '10 or more',
+    unit: 'of each movement',
+    q: 'GMB wrist prep',
+    how: [
+      'Place your hands on the floor and do smooth wrist movements',
+      'Forward and back, side to side and in circles',
+      'Do not force it. Stop if it hurts',
+    ],
+  },
   {
     id: 'shoulder',
     name: "Yuri's shoulder band warmup",
@@ -92,18 +105,6 @@ export const WARMUP = [
       'Drop into a deep squat, feet shoulder width apart',
       'At the bottom, reach one arm up and open the chest',
       'Bring it back, reach with the other arm, and keep alternating. Stand up when you finish',
-    ],
-  },
-  {
-    id: 'wrist',
-    name: 'GMB wrist prep',
-    n: '10 or more',
-    unit: 'of each movement',
-    q: 'GMB wrist prep',
-    how: [
-      'Place your hands on the floor and do smooth wrist movements',
-      'Forward and back, side to side and in circles',
-      'Do not force it. Stop if it hurts',
     ],
   },
   {

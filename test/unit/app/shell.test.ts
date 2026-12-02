@@ -166,7 +166,7 @@ describe('the workout in progress', () => {
     const s = setup();
     s.shell.today.start();
     s.shell.workout.swapWarmup('shoulder', 'shoulder_wall');
-    assert.equal(state(s).workout?.warmup[0]?.id, 'shoulder_wall');
+    assert.equal(state(s).workout?.warmup[1]?.id, 'shoulder_wall');
   });
 
   it('asks before leaving a workout with sets done', () => {

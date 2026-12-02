@@ -54,17 +54,22 @@ describe('workout structure', () => {
 });
 
 describe('warm-up', () => {
+  it('preps the wrists before any item that puts weight on the hands', () => {
+    const ids = warmupItems(defaultState()).map((w) => w.id);
+    assert.deepEqual(ids, ['wrist', 'shoulder', 'sky', 'deadbug']);
+  });
+
   it('swaps the shoulder drill for wall slides and back to the guide', () => {
     const s = defaultState();
-    assert.equal(warmupItems(s)[0]?.id, 'shoulder');
+    assert.equal(warmupItems(s)[1]?.id, 'shoulder');
     s.settings.warmAlt = { shoulder: 'shoulder_wall' };
     const items = warmupItems(s);
-    assert.equal(items[0]?.name, 'Wall slides');
-    assert.equal(items[0].base, 'shoulder');
-    assert.equal(items[0].fromGuide, false);
+    assert.equal(items[1]?.name, 'Wall slides');
+    assert.equal(items[1].base, 'shoulder');
+    assert.equal(items[1].fromGuide, false);
     assert.equal(items.length, 4);
     s.settings.warmAlt = {};
-    assert.equal(warmupItems(s)[0]?.id, 'shoulder');
+    assert.equal(warmupItems(s)[1]?.id, 'shoulder');
   });
 
   it('adds extras as levels advance', () => {
