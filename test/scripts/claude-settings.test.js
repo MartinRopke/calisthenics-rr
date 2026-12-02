@@ -22,15 +22,14 @@ test('allows the frequent safe commands without a prompt', () => {
   assert.deepEqual(missing(allow, required), []);
 });
 
-test('denies reading or editing the history and env files, and editing the personal reference', () => {
-  const required = [
-    'Read(/data/**)',
-    'Edit(/data/**)',
-    'Read(.env*)',
-    'Edit(.env*)',
-    'Edit(/reference/**)',
-  ];
+test('denies reading or editing env files, and editing the personal reference', () => {
+  const required = ['Read(.env*)', 'Edit(.env*)', 'Edit(/reference/**)'];
   assert.deepEqual(missing(deny, required), []);
+});
+
+test('lets Claude read and edit the history to fix it', () => {
+  assert.ok(!deny.includes('Read(/data/**)'));
+  assert.ok(!deny.includes('Edit(/data/**)'));
 });
 
 test('lets Claude read the personal reference', () => {
