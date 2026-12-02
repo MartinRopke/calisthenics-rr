@@ -35,6 +35,17 @@ describe('content data', () => {
     });
   });
 
+  it('offers a way to do the ring ab rollouts without rings and says it is not from the guide', () => {
+    const roll = allLevels().find(([, l]) => l.id === 'core_ae.roll')?.[1];
+    assert.ok(roll);
+    assert.deepEqual(
+      roll.setup.map((o) => o.label),
+      ['Towel on the floor']
+    );
+    assert.equal(roll.std, 'Rings');
+    assert.ok(roll.cues.some((c) => c.includes('not from the guide')));
+  });
+
   it('keeps the default path of every ladder among its paths', () => {
     slotKeys.forEach((s) => {
       assert.ok(ladders[s].paths[ladders[s].defaultPath], s);

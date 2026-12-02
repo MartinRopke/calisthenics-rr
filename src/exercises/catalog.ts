@@ -483,12 +483,15 @@ export const LADDERS = {
           mk('core_ae.roll', 'Ring ab rollouts', 'reps', {
             core: true,
             q: 'ring ab rollout',
-            equip: 'gymnastic rings',
+            equip: 'gymnastic rings or a towel on a smooth floor',
+            setup: [{ label: 'Towel on the floor', q: 'towel rollout from knees' }],
+            std: 'Rings',
             cues: [
               'Elbows straight',
               'Stay hollow: ribs down and hips tucked',
               'Hands as close as your shoulder mobility allows',
               'Higher rings make it easier, elevated feet make it harder',
+              'No rings? Kneel with your hands on a towel on a smooth floor and slide it forward. Use a wall to shorten the range. This swap is not from the guide',
             ],
           }),
         ],
