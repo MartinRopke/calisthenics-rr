@@ -42,8 +42,8 @@ const renderScreen = (workout: Workout, now = T0, summary: Summary | null = null
 const workout = () => screen.getByRole('region', { name: 'Workout in progress' });
 const button = (name: string) => within(workout()).getByRole('button', { name });
 
-// WHY: the default workout starts with 4 warm-up items, the first being Yuri's shoulder band
-// warm-up and the last the 30 s dead bug, whose timer starts on arrival. Then come 3 sets of the
+// WHY: the default workout starts with 4 warm-up items, the first being the wrist prep
+// and the last the 30 s dead bug, whose timer starts on arrival. Then come 3 sets of the
 // squat (3 × 5), as pair 1 has no pull-up without the bar. Skipping 4 exercises reaches the plank,
 // a 10 s hold that starts after a 3 s count, and one more the Copenhagen plank, done per side.
 describe('the workout screen', () => {
@@ -56,9 +56,7 @@ describe('the workout screen', () => {
 
   it('names the warm-up item in its heading', () => {
     renderScreen(start(defaultState(), T0));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      "Yuri's shoulder band warmup"
-    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('GMB wrist prep');
   });
 
   it('shows how far the workout is', () => {
@@ -99,20 +97,22 @@ describe('the workout screen', () => {
   });
 
   it('swaps a warm-up item for one that needs no equipment', async () => {
-    const { calls, user } = renderScreen(start(defaultState(), T0));
+    const { calls, user } = renderScreen(after(['warmNext']));
     await user.click(button('Wall slides'));
     expect(calls).toStrictEqual([['swapWarmup', 'shoulder', 'shoulder_wall']]);
   });
 
   it('goes back to the guide item from a swap', async () => {
     const swapped = start(swapWarmup(defaultState(), 'shoulder', 'shoulder_wall'), T0);
-    const { calls, user } = renderScreen(swapped);
+    const { calls, user } = renderScreen(after(['warmNext'], T0, swapped));
     await user.click(button('Band or t-shirt'));
     expect(calls).toStrictEqual([['swapWarmup', 'shoulder', '']]);
   });
 
   it('marks the warm-up swap in use', () => {
-    renderScreen(start(swapWarmup(defaultState(), 'shoulder', 'shoulder_wall'), T0));
+    renderScreen(
+      after(['warmNext'], T0, start(swapWarmup(defaultState(), 'shoulder', 'shoulder_wall'), T0))
+    );
     expect(button('Wall slides')).toHaveAttribute('aria-pressed', 'true');
   });
 

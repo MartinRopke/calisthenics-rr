@@ -38,6 +38,7 @@ test.describe('layout on a desktop window', () => {
     test(`keeps the warm-up video clear of the swap chips and the buttons at ${viewport.width}x${viewport.height}`, async () => {
       const { ctx, page } = await open(viewport);
       await page.getByRole('button', { name: 'Start workout', exact: true }).click();
+      await page.getByRole('button', { name: 'Done', exact: true }).click(); // WHY: the shoulder item, with the swap chips, comes after the wrist prep.
       await settle(page);
       await page
         .getByRole('group', { name: 'Swap exercise' })
@@ -141,6 +142,7 @@ test.describe('layout on a desktop window', () => {
   test('centers the -20 / +20 labels and does not clip the chips shadow', async () => {
     const { ctx, page } = await open({ width: 577, height: 827 });
     await page.getByRole('button', { name: 'Start workout', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click(); // WHY: the shoulder item, with the swap chips, comes after the wrist prep.
     await settle(page);
     const chips = await page.evaluate(() => {
       const row = document.querySelector('.swap .pathsel');
@@ -158,7 +160,7 @@ test.describe('layout on a desktop window', () => {
     });
     assert.ok(lifted.top >= 0, `hovered chip sticks ${-lifted.top}px out of the top`);
     assert.ok(lifted.bottom >= 0, `hovered chip shadow is cut by ${-lifted.bottom}px`);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 2; i++)
       await page.getByRole('button', { name: 'Done', exact: true }).click();
     await settle(page);
     const off = [];
