@@ -54,8 +54,10 @@ test.describe('full workout', () => {
     for (let i = 0; i < 3; i++)
       await page.getByRole('button', { name: 'Done', exact: true }).click();
     assert.ok((await text('.w-name')).includes('Deadbugs'));
-    // WHY: moving onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in.
-    await expect(page.locator('#warmTime')).toHaveText(/^[321]$/);
+    // WHY: moving onto a timed item starts its timer by itself, after 10 s to get into position
+    // and a 3, 2, 1.
+    await expect(page.locator('#warmTime')).toHaveText(/^1[321]$/);
+    await expect(page.locator('#warmTime')).toHaveText(/^[321]$/, { timeout: 15_000 });
     await expect(page.locator('#warmTime')).toHaveText(/^(30|29|28) s$/);
     await shot(page, '04b-warmup-timer');
     await page.getByRole('button', { name: 'Back', exact: true }).click();

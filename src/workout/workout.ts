@@ -15,6 +15,8 @@ export const WORKOUT_VERSION = 2;
 export const SIDE_SWITCH_SECS = 15;
 
 const COUNTDOWN_SECS = 3;
+// WHY: a timed warm-up item, like lying down for the Deadbugs, needs time to get into position.
+const WARM_GET_READY_SECS = 10;
 const REST_ADD_SECS = 15;
 
 type Out = { sounds: SoundName[]; finished: Finished | undefined };
@@ -178,7 +180,7 @@ const back = (w: Workout) => {
 };
 
 const startWarmTimer = (w: Workout, now: number, secs: number) => {
-  w.warmEnd = now + (secs + COUNTDOWN_SECS) * 1000;
+  w.warmEnd = now + (secs + WARM_GET_READY_SECS + COUNTDOWN_SECS) * 1000;
   w.warmTotal = secs;
   w.cue = null;
 };
