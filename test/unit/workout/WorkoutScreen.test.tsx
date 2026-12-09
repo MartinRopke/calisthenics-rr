@@ -254,7 +254,15 @@ describe('the workout screen', () => {
     expect(calls).toStrictEqual([{ type: 'miss' }]);
   });
 
-  it('shows the side of an exercise done one side at a time', () => {
+  it('asks once for both sides of an exercise in reps done one side at a time', () => {
+    const state = defaultState();
+    state.levels.squat.idx = 2; // WHY: Split squat, per side
+    renderScreen(after(['begin'], T0, start(state, T0)));
+    expect(screen.getByText('reps per side target')).toBeInTheDocument();
+    expect(screen.queryByText('Right side')).not.toBeInTheDocument();
+  });
+
+  it('shows the side of a hold done one side at a time', () => {
     const copenhagen = after(['begin', ...Array<Tap>(5).fill('skip')]);
     renderScreen(copenhagen);
     expect(screen.getByText('Right side')).toHaveClass('cur');

@@ -35,7 +35,7 @@ Before adding a rule or convention, read `docs/agents/automation.md`. It says wh
 - Workout order: warmup, three strength pairs (pull-up and squat, dip and hinge, row and push-up) with 3 sets and 90 s of rest, and the core trio (anti-extension, anti-rotation, extension) with 3 sets and 60 s.
 - Strength progression: starts at 3x5, adds 1 rep per set each workout up to 3x8, and then moves to the next level at 3x5. Core goes from 8 to 12 reps.
 - Isometrics go from 10 to 30 s, in steps of 5 s, and move up a level on reaching 30 s on all 3 sets. The dip page asks for 1 min, and we use 30 s.
-- Unilateral exercise: one side plus the other count as one set.
+- Unilateral exercise: one side plus the other count as one set. In reps, one screen and one Hit or Missed cover both sides, like the warmup. A hold times each side, with 15 s to switch.
 - Target rule (`targetsFor` and `prescribe`, ADR 0011): the first time at a level, all sets start at the minimum. If all sets hit the target, each target goes up one step, capped at the maximum. Otherwise the same targets repeat. What was done above or below a target never changes it. The workout screen only asks "Hit target" or "Missed" (`setResult`), with no stepper.
 - Pull-up only enters the workout with `settings.hasBar` on ("I have a pull-up bar" in Settings). Martin does not have the bar yet.
 - Without `settings.hasRings` ("I have gymnastic rings" in Settings), the anti-extension stays on the plank: at 30 s on all 3 sets it does not move up to the ring ab rollouts (`Level.needsRings`, checked in `finishWorkout`). Martin does not have rings yet.

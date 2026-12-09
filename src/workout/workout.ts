@@ -136,13 +136,14 @@ const log = (w: Workout, out: Out, now: number, hit: boolean) => {
   let value = setResult(lvl, target(w), hit);
   w.value = value;
   out.sounds.push('chime');
-  if (lvl.perSide) {
+  // WHY: a hold per side times each side and gives the switch time between them. In reps, one
+  // tap answers for both sides, since one side plus the other count as one set.
+  if (lvl.perSide && lvl.kind === 'hold') {
     if (!w.side) {
       w.right = value;
       w.side = 1;
       w.value = target(w);
-      w.holdStart = null;
-      if (lvl.kind === 'hold') autoStartHold(w, now, SIDE_SWITCH_SECS);
+      autoStartHold(w, now, SIDE_SWITCH_SECS);
       return;
     }
     value = Math.min(w.right ?? value, value);
