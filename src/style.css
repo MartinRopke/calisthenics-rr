@@ -913,14 +913,45 @@ textarea {
 }
 .res {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
-.res .r {
-  text-align: right;
-  color: var(--ink2);
+.res-sub {
+  margin-top: 2px;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.res-sub.missed {
+  color: var(--danger);
+}
+.marks {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.85em;
+}
+.mark.hit {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.mark.missed {
+  border: 2px solid var(--danger);
+  color: var(--danger);
+}
+.mark.skipped {
+  border: 2px dashed var(--line);
+  color: var(--muted);
 }
 .up-banner {
   margin: 14px 0 6px;

@@ -195,6 +195,13 @@ export const en = {
       `${String(minutes)} min · ${String(exercises)} ${plural(exercises, 'exercise', 'exercises')}`,
     levelUp: (from: string, to: string) => `Level up: ${from} → ${to}. Next time, start at 3 × 5.`,
     noSets: 'No sets logged.',
+    // WHY: under each exercise of the summary: "Target 3 × 7 · Missed 2 of 3".
+    summaryLine: (kind: string, list: readonly number[], missed: number) =>
+      `Target ${targets(list)}${kind === 'hold' ? ' s' : ''} · ${
+        missed ? `Missed ${String(missed)} of ${String(list.length)}` : 'All hit'
+      }`,
+    setsLabel: (exercise: string, outcomes: readonly string[]) =>
+      `${exercise}: ${outcomes.map((o, i) => `set ${String(i + 1)} ${o}`).join(', ')}`,
     close: 'Close',
     leaveAsk: {
       ask: 'Leave workout?',
