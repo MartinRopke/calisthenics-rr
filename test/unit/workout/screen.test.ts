@@ -9,6 +9,7 @@ import {
   hasLoggedSets,
   isOver,
   isTicking,
+  setOutcomes,
   screenVideo,
   summaryMinutes,
   start,
@@ -148,5 +149,19 @@ describe('the target of a set', () => {
   it('is zero for a set the workout has no target for', () => {
     const logged = { ...start(defaultState(), T0).logged.pushup, targets: [5, 6, 7] };
     assert.equal(targetOf(logged, 4), 0);
+  });
+});
+
+describe('the outcome of each set on the summary', () => {
+  it('is hit when the set reached its target, missed below it and skipped when not done', () => {
+    assert.deepEqual(setOutcomes({ sets: [7, 6, null], targets: [7, 7, 7] }), [
+      'hit',
+      'missed',
+      'skipped',
+    ]);
+  });
+
+  it('is hit above the target too', () => {
+    assert.deepEqual(setOutcomes({ sets: [30], targets: [25] }), ['hit']);
   });
 });

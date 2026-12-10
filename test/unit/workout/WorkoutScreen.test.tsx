@@ -279,6 +279,36 @@ describe('the workout screen', () => {
     expect(screen.getByText('25 min · 1 exercise')).toBeInTheDocument();
   });
 
+  it('tells on the summary which exercises hit every target and which missed', () => {
+    const entry = { kind: 'reps', perSide: false } as const;
+    const summary: Summary = {
+      durationSec: 600,
+      promotions: [],
+      entries: {
+        squat: {
+          ...entry,
+          levelId: 'squat.sq',
+          name: 'Squat',
+          sets: [8, 8, 8],
+          targets: [8, 8, 8],
+        },
+        row: {
+          ...entry,
+          levelId: 'row.hr',
+          name: 'Horizontal row',
+          sets: [6, 7, 6],
+          targets: [7, 7, 7],
+        },
+      },
+    };
+    renderScreen(after(['begin', 'finish']), T0, summary);
+    expect(screen.getByText('Target 3 × 8 · All hit')).toBeInTheDocument();
+    expect(screen.getByText('Target 3 × 7 · Missed 2 of 3')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Horizontal row: set 1 missed, set 2 hit, set 3 missed')
+    ).toBeInTheDocument();
+  });
+
   it('announces a level up on the summary', () => {
     const summary: Summary = {
       durationSec: 60,

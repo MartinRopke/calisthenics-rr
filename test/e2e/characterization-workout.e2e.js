@@ -101,7 +101,11 @@ characterize(
       await seeText('Workout complete', workout());
       // WHY: 126 s passed on the clock, paused time included.
       await seeText('2 min · 1 exercise', workout());
-      await seeText('5 · 4 · 5', workout());
+      // WHY: the summary marks each set as hit or missed instead of the stored numbers (deliberate change).
+      await seeText('Target 3 × 5 · Missed 1 of 3', workout());
+      await workout()
+        .getByLabel('Squat: set 1 hit, set 2 missed, set 3 hit', { exact: true })
+        .waitFor();
       await tap('Close', workout());
       await seeText('Workout done today');
       await button('Repeat workout').waitFor();
@@ -149,13 +153,14 @@ characterize(
       await seeText('Rest · Up next', workout());
       assert.equal(await title(), 'Arch raises');
 
-      // WHY: a missed hold logs one step (5 s) below the target, and a per side set keeps the weaker side.
+      // WHY: the summary marks a missed hold against its target, and a per side set keeps the
+      // weaker side (deliberate change: it showed the stored 5 s before).
       await tap('Finish workout', workout());
       await tap('Save and finish', dialog('Leave workout?'));
       await seeText('Workout complete', workout());
       const rows = await workout().innerText();
-      assert.match(rows, /Plank\s+5 s/);
-      assert.match(rows, /Assisted knee Copenhagen plank\s+5 s/);
+      assert.match(rows, /Plank\s+Target 3 × 10 s · Missed 1 of 3/);
+      assert.match(rows, /Assisted knee Copenhagen plank\s+Target 3 × 10 s · Missed 1 of 3/);
     });
 
     test('moves through the warm-up items, the timer and the swap', async () => {

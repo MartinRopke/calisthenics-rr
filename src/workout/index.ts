@@ -10,6 +10,7 @@ export {
   isOver,
   isTicking,
   screenVideo,
+  setOutcomes,
   summaryMinutes,
   swapChoices,
   targetOf,
