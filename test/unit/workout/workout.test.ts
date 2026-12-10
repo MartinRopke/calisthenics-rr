@@ -118,18 +118,14 @@ describe('logging sets and resting', () => {
     assert.deepEqual(r.workout.logged.squat?.sets, [4]);
   });
 
-  it('a unilateral set counts after both sides and keeps the lower side', () => {
+  it('a unilateral set in reps takes one tap for both sides', () => {
     const s = fresh();
     s.levels.squat.idx = 2; // WHY: Split squat, per side
     let r = advance(inFirstSet(s), { type: 'hit' }, T0);
-    assert.equal(r.workout.phase, 'set');
-    assert.equal(r.workout.side, 1);
-    assert.deepEqual(r.workout.logged.squat?.sets, []);
-    assert.deepEqual(r.sounds, ['chime']);
-    r = advance(r.workout, { type: 'miss' }, T0);
-    assert.deepEqual(r.workout.logged.squat?.sets, [4]);
     assert.equal(r.workout.phase, 'rest');
-    r = run(inFirstSet(s), ['miss', 'hit']);
+    assert.deepEqual(r.workout.logged.squat?.sets, [5]);
+    assert.deepEqual(r.sounds, ['chime']);
+    r = advance(inFirstSet(s), { type: 'miss' }, T0);
     assert.deepEqual(r.workout.logged.squat?.sets, [4]);
   });
 

@@ -229,7 +229,7 @@ const setParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): P
         <span className="unit">{words.target(level)}</span>
       </div>
     ),
-    beforeCue: level.perSide ? <Sides w={w} words={words} /> : null,
+    beforeCue: level.perSide && level.kind === 'hold' ? <Sides w={w} words={words} /> : null,
     cue: level.cues[0] ?? slots[step.slot].general[0] ?? '',
     video: <VideoChoice level={level} />,
     actions: holding ? (

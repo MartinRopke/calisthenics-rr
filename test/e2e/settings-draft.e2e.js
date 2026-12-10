@@ -68,8 +68,7 @@ test.describe('settings, draft and backup', () => {
     await pg.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     ok((await text('.w-name')).includes('Split'), 'level switch in workout');
     ok((await text('.w-body')).includes('per side'), 'per side shows up');
-    await pg.getByRole('button', { name: 'Hit target', exact: true }).click();
-    await pg.getByRole('button', { name: 'Hit target', exact: true }).click(); // WHY: the left side finishes the set.
+    await pg.getByRole('button', { name: 'Hit target', exact: true }).click(); // WHY: one tap answers for both sides.
     await pg.locator(REST_SKIP).click();
     await pg.getByRole('button', { name: 'Skip exercise', exact: true }).click();
     await pg.getByRole('button', { name: 'Leave workout', exact: true }).click();
