@@ -1854,7 +1854,11 @@ details.sess summary:active {
     transform: translateY(-2px);
     box-shadow: 0 5px 0 var(--line);
   }
-  .plan-grp .ex:active {
+  .plan-grp .ex.changed:hover {
+    box-shadow: 0 5px 0 var(--accent-deep);
+  }
+  .plan-grp .ex:active,
+  .plan-grp .ex.changed:active {
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--line);
   }
@@ -2081,9 +2085,21 @@ html.no-scroll {
 }
 
 /* Preview of a future workout: what changed since the workout before */
-.ex.changed {
+/* The stripe is its own element, not an inset shadow: the hover lift changes the shadow, and an
+   inset shadow does not animate into an outer one. */
+.plan-grp .ex.changed {
   border-color: var(--accent);
-  box-shadow: inset 4px 0 0 var(--accent);
+  box-shadow: 0 3px 0 var(--accent-deep);
+}
+.plan-grp .ex.changed::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 10px 0 0 10px;
+  background: var(--accent);
 }
 .chg {
   display: inline-block;
