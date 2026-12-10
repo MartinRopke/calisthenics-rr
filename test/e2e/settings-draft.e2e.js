@@ -41,6 +41,9 @@ test.describe('settings, draft and backup', () => {
   };
 
   test('1) with bar: pull-up, timed hold, skip, leave and continue', async () => {
+    // WHY: it logs sets until it reaches a hold, each clicked only once the button pressed before
+    // has risen back.
+    test.setTimeout(60_000);
     const { ctx, pg } = await newPage();
     const ok = (cond, name) => assert.ok(cond, name);
     const text = (sel) => pg.innerText(sel);

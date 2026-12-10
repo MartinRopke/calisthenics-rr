@@ -1,19 +1,12 @@
 import { SLOT_ORDER } from '../programs/index.ts';
 import { useText } from '../shared/ui.ts';
-import type { WorkoutShell } from './WorkoutParts.tsx';
 import { setOutcomes, summaryMinutes } from './screen.ts';
 import type { Summary } from './types.ts';
 
 const MARKS = { hit: '✓', missed: '✕', skipped: '·' } as const;
 
 // WHY: the last screen of a workout: how long it took, the level ups and the sets of each exercise.
-export const SummaryBody = ({
-  summary,
-  shell,
-}: {
-  readonly summary: Summary | null;
-  readonly shell: WorkoutShell;
-}) => {
+export const SummaryBody = ({ summary }: { readonly summary: Summary | null }) => {
   const text = useText();
   const words = text.workout;
   const entries = summary?.entries ?? {};
@@ -64,11 +57,6 @@ export const SummaryBody = ({
         ) : (
           <p className="empty">{words.noSets}</p>
         )}
-      </div>
-      <div style={{ marginTop: 'auto', paddingTop: 22 }}>
-        <button className="btn tape" onClick={shell.close}>
-          {words.close}
-        </button>
       </div>
     </div>
   );

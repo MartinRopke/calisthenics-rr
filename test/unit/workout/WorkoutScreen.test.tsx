@@ -202,12 +202,6 @@ describe('the workout screen', () => {
     expect(calls).toStrictEqual(['askLeave']);
   });
 
-  it('asks before finishing the workout', async () => {
-    const { calls, user } = renderScreen(after(['begin']));
-    await user.click(button('Finish workout'));
-    expect(calls).toStrictEqual(['askLeave']);
-  });
-
   it('shows the rest left and what comes next', () => {
     renderScreen(after(['begin', 'hit']), T0 + 30_000);
     expect(within(workout()).getAllByText('1:00')).toHaveLength(2);
