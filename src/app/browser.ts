@@ -27,7 +27,8 @@ export const useWorkoutTick = (tick: () => void, running: boolean): void => {
 };
 
 // WHY: the screen stays on during a workout. The browser drops the lock when the page hides, so
-// it is asked for again when the page shows.
+// it is asked for again when the page shows. Safari also drops it on its own and grants it only
+// during a tap, so every tap asks again; a lock already held is not asked for twice.
 export const useWakeLock = (lock: WakeLock, on: boolean): void => {
   useEffect(() => {
     if (!on) return;
@@ -36,8 +37,10 @@ export const useWakeLock = (lock: WakeLock, on: boolean): void => {
       if (!document.hidden) lock.acquire();
     };
     document.addEventListener('visibilitychange', again);
+    document.addEventListener('click', again, true);
     return () => {
       document.removeEventListener('visibilitychange', again);
+      document.removeEventListener('click', again, true);
       lock.release();
     };
   }, [lock, on]);

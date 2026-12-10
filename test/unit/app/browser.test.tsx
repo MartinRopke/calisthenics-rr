@@ -100,12 +100,22 @@ describe('the screen wake lock', () => {
     expect(calls).toStrictEqual(['acquire', 'acquire']);
   });
 
+  it('asks again on a tap, since Safari grants the lock only during a tap', () => {
+    const { calls, lock } = fakeLock();
+    renderHook(() => {
+      useWakeLock(lock, true);
+    });
+    fireEvent.click(document.body);
+    expect(calls).toStrictEqual(['acquire', 'acquire']);
+  });
+
   it('asks for nothing with no workout', () => {
     const { calls, lock } = fakeLock();
     renderHook(() => {
       useWakeLock(lock, false);
     });
     fireEvent(document, new Event('visibilitychange'));
+    fireEvent.click(document.body);
     expect(calls).toStrictEqual([]);
   });
 });
