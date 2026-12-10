@@ -27,6 +27,8 @@ test.describe('full workout', () => {
   });
 
   test('runs a whole workout and keeps the history on the server', async () => {
+    // WHY: 24 sets, each clicked only once its button has risen back after the press before.
+    test.setTimeout(60_000);
     const errors = [];
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();

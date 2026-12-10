@@ -96,7 +96,9 @@ characterize(
       await tap('Hit target', workout());
       await seeText('Romanian deadlift', workout());
 
-      await tap('Finish workout', workout());
+      // WHY: the X finishes the workout; the Finish link left the bar (deliberate change).
+
+      await tap('Leave workout', workout());
       await tap('Save and finish', dialog('Leave workout?'));
       await seeText('Workout complete', workout());
       // WHY: 126 s passed on the clock, paused time included.
@@ -154,8 +156,9 @@ characterize(
       assert.equal(await title(), 'Arch raises');
 
       // WHY: the summary marks a missed hold against its target, and a per side set keeps the
-      // weaker side (deliberate change: it showed the stored 5 s before).
-      await tap('Finish workout', workout());
+      // weaker side (deliberate change: it showed the stored 5 s before). The X finishes the
+      // workout; the Finish link left the bar (deliberate change).
+      await tap('Leave workout', workout());
       await tap('Save and finish', dialog('Leave workout?'));
       await seeText('Workout complete', workout());
       const rows = await workout().innerText();

@@ -48,7 +48,7 @@ test.describe('layout on a desktop window', () => {
       await settle(page);
       const swap = await rect(page, '.swap');
       const box = await rect(page, '.vid-box');
-      const links = await rect(page, '.w-links');
+      const links = await rect(page, '.w-actions');
       assert.ok(
         box.top >= swap.bottom - 1,
         `video starts at ${box.top}, swap chips end at ${swap.bottom}`
@@ -67,7 +67,7 @@ test.describe('layout on a desktop window', () => {
     await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     await settle(page);
     const box = await rect(page, '.vid-box');
-    const links = await rect(page, '.w-links');
+    const links = await rect(page, '.w-actions');
     assert.ok(
       box.bottom <= links.top + 1,
       `video ends at ${box.bottom}, buttons start at ${links.top}`
@@ -88,8 +88,8 @@ test.describe('layout on a desktop window', () => {
           const cap = document.querySelector('.vid-box .vid-cap').getBoundingClientRect();
           const prev = document.querySelector('.vid-box').previousElementSibling;
           const above = prev ? box.top - prev.getBoundingClientRect().bottom : 99;
-          const below = document.querySelector('.w-links')
-            ? document.querySelector('.w-links').getBoundingClientRect().top - box.bottom
+          const below = document.querySelector('.w-actions')
+            ? document.querySelector('.w-actions').getBoundingClientRect().top - box.bottom
             : 99;
           return { empty: box.bottom - cap.bottom, above, below };
         });
@@ -120,7 +120,7 @@ test.describe('layout on a desktop window', () => {
       const check = async (what) => {
         const m = await page.evaluate(() => {
           const b = document.querySelector('.w-body');
-          const links = document.querySelector('.w-links').getBoundingClientRect();
+          const links = document.querySelector('.w-bar').getBoundingClientRect();
           return { scroll: b.scrollHeight - b.clientHeight, bottom: links.bottom };
         });
         assert.ok(m.scroll <= 1, `${what} scrolls by ${m.scroll}px`);

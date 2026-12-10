@@ -32,22 +32,31 @@ const Segments = ({ ro, words }: { readonly ro: Readout; readonly words: Words }
   );
 };
 
+// WHY: the X leaves a workout in progress, asking first, and closes the summary of one that ended.
 const Head = ({
   ro,
   label,
   sub,
+  help,
+  over,
   shell,
   words,
 }: {
   readonly ro: Readout;
   readonly label: string;
   readonly sub?: ReactNode;
+  readonly help?: ReactNode;
+  readonly over?: boolean;
   readonly shell: WorkoutShell;
   readonly words: Words;
 }) => (
   <div className="w-head">
     <div className="w-top">
-      <button className="w-x" aria-label={words.leave} onClick={shell.askLeave}>
+      <button
+        className="w-x"
+        aria-label={over ? words.close : words.leave}
+        onClick={over ? shell.close : shell.askLeave}
+      >
         {words.leaveMark}
       </button>
       <div className="w-bars">
@@ -57,6 +66,7 @@ const Head = ({
         </div>
         {sub}
       </div>
+      {help}
     </div>
   </div>
 );
@@ -87,8 +97,12 @@ const Body = ({ parts }: { readonly parts: Parts }) => (
     </p>
     {parts.afterCue}
     <div className="vid-keep">{parts.video}</div>
-    <div className="w-actions">{parts.actions}</div>
-    <div className="w-links">{parts.links}</div>
+    <div className="w-actions">{parts.more}</div>
+    <div className="w-bar">
+      {parts.left ?? <span className="w-round-gap"></span>}
+      {parts.primary}
+      {parts.right ?? <span className="w-round-gap"></span>}
+    </div>
   </div>
 );
 // WHY: the guided workout over the page. A new screen enters with its animation, except when it
@@ -111,6 +125,7 @@ export const WorkoutScreen = ({ workout: w, summary, now, shell }: Props) => {
             ro={ro}
             label={words.count(Math.min(done + 1, total), total)}
             sub={w.phase === 'rest' ? <RestBar ro={ro} words={words} /> : null}
+            help={parts.help}
             shell={shell}
             words={words}
           />
@@ -118,8 +133,8 @@ export const WorkoutScreen = ({ workout: w, summary, now, shell }: Props) => {
         </>
       ) : (
         <>
-          <Head ro={ro} label="" shell={shell} words={words} />
-          <SummaryBody summary={summary} shell={shell} />
+          <Head ro={ro} label="" over shell={shell} words={words} />
+          <SummaryBody summary={summary} />
         </>
       )}
     </div>

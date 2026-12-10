@@ -46,6 +46,41 @@ export const useWakeLock = (lock: WakeLock, on: boolean): void => {
   }, [lock, on]);
 };
 
+// WHY: a click takes about 100 ms, too short to see a button sink. A pressed button keeps its
+// pressed class at least this long, and the style sinks it slowly and lets it rise slower.
+const PRESS_MIN_MS = 170;
+
+export const usePressFeel = (): void => {
+  useEffect(() => {
+    let held: { button: Element; at: number } | null = null;
+    const down = (e: PointerEvent) => {
+      const button = e.target instanceof Element ? e.target.closest('button') : null;
+      if (!button || button.disabled) return;
+      button.classList.add('pressed');
+      held = { button, at: performance.now() };
+    };
+    const up = () => {
+      if (!held) return;
+      const { button, at } = held;
+      held = null;
+      const wait = PRESS_MIN_MS - (performance.now() - at);
+      if (wait <= 0) button.classList.remove('pressed');
+      else
+        setTimeout(() => {
+          button.classList.remove('pressed');
+        }, wait);
+    };
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+    };
+  }, []);
+};
+
 // WHY: the page under a sheet or a workout does not scroll.
 export const usePageLock = (locked: boolean): void => {
   useEffect(() => {
