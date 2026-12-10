@@ -1,6 +1,20 @@
 # calisthenics-rr
 
-Workout web app for the Recommended Routine (RR) of r/bodyweightfitness. It guides the day's workout, applies progression automatically and keeps the history. Built for one user, on iPhone and Mac.
+A workout app I built for my own training because I didn't like the workout apps I tried. It follows the Recommended Routine (RR) of r/bodyweightfitness, the plan I chose: it guides each workout step by step, with timers and sound cues, raises the targets as I progress and keeps the history.
+
+It runs in the browser on my Mac for now. It has not been tested on an iPhone yet. Next, I want to add a second, different workout program for my girlfriend.
+
+## How it was built
+
+I built it with Claude Code as the coding agent. I decide what the app does and set the limits, the agent writes the code, and tools check the work instead of trusting it. Every rule goes to the most deterministic place that can hold it ([automation guide](docs/agents/automation.md), ADR 0014).
+
+- **Claude Code hooks** (`.claude/hooks/`). Before a shell command runs, a guard blocks force pushes, `git reset --hard`, skipped git hooks and writes into the data folder. After each edit, Prettier and ESLint run and what they cannot fix goes back to the agent. When the agent ends a turn that changed files, the fast check runs, and a failure sends it back to fix it.
+- **Permissions** in `.claude/settings.json` say what the agent may run, read or edit, and a test keeps them.
+- **Tests.** New logic and every bug fix start with a failing test. Unit and component tests run on Vitest and React Testing Library, Playwright covers the main flows, the pure modules keep 90% coverage, and Stryker mutation testing fails a pull request below a score of 80%.
+- **Pull requests.** One branch and one pull request per change. CI runs the full check, the e2e and the mutation tests, and branch protection on `main` requires them. The agent opens the pull request, and I review and merge it.
+- **Context for the agent.** `CLAUDE.md`, path rules in `.claude/rules/`, project skills (`new-adr`, `verify-ui`), a [glossary](GLOSSARY.md) and 24 [architecture decisions](docs/decisions/README.md).
+
+Stack: TypeScript, React, Vite, Zod, Node 24 (a zero dependency server), Vitest, Playwright, Stryker, ESLint, Prettier, GitHub Actions.
 
 ## Commands
 
@@ -42,6 +56,8 @@ with r/bodyweightfitness or its authors.
 Starts at 3x5, adds 1 rep per set each workout up to 3x8, then moves to the next level at 3x5. Isometrics go from 10 to 30 s.
 
 ## Home use
+
+Not tested on an iPhone yet. `npm run home` already serves the app to other devices on the same Wi-Fi.
 
 Use the app on your iPhone while the Mac serves it over the home Wi-Fi.
 
