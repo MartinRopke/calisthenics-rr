@@ -11,7 +11,7 @@ paths:
 - A React component has behavior tests in React Testing Library beside the unit tests (`test/unit/app/Settings.test.tsx` for `src/app/Settings.tsx`). They run in jsdom (the `components` project of `vitest.config.mjs`), render the component inside `AppStoreProvider` with a real store, and pass a stand in for the shell it asks for. A component of a domain module takes the store's values as props, so its test passes them directly (`test/unit/history/Progress.test.tsx`). Query by role and visible text.
 - The flows are covered by the `@playwright/test` specs in `test/e2e/*.e2e.js` (`playwright.config.mjs`). `npm run test:e2e` builds `dist/` first, and they start `server/main.ts` on a free port with a temporary `DATA_DIR`, so they run against the build.
 - The characterization specs (`characterization-*.e2e.js`) pin today's behavior for the rearchitecture: their assertions and selectors do not change, except on purpose: a deliberate change, such as a text fix, says why and lands in the same commit as the behavior it follows (ADR 0015).
-- `test/e2e/layout.e2e.js` guards the layout at 390 px wide and the 44 px touch targets. Extend it when a screen changes.
+- `test/e2e/layout.e2e.js` checks what a person would notice: the video covers no button and the workout screens fit without scrolling (ADR 0024). How a screen looks is checked by eye with the `verify-ui` skill.
 
 ## Judgment
 

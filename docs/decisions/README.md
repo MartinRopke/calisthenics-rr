@@ -25,3 +25,4 @@ Architecture decision records (ADRs). Add a new file for every structural decisi
 - [0021 React screens replace the old shell one at a time and take their texts from a typed dictionary](0021-react-screens-replace-the-old-shell-one-at-a-time-and-take-their-texts-from-a-typed-dictionary.md)
 - [0022 Every screen is React, so the visual comparison and the pre-push hook go and CI is the only full gate](0022-every-screen-is-react-so-the-visual-comparison-and-the-pre-push-hook-go-and-ci-is-the-only-full-gate.md)
 - [0023 Each module keeps its components behind a UI entry, so its index loads no React](0023-each-module-keeps-its-components-behind-a-ui-entry-so-its-index-loads-no-react.md)
+- [0024 The e2e find elements by role and text, and the layout spec checks only what a person would notice](0024-the-e2e-find-elements-by-role-and-text-and-the-layout-spec-checks-only-what-a-person-would-notice.md)
