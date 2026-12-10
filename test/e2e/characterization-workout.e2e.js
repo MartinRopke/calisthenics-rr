@@ -96,12 +96,18 @@ characterize(
       await tap('Hit target', workout());
       await seeText('Romanian deadlift', workout());
 
-      await tap('Finish workout', workout());
+      // WHY: the X finishes the workout; the Finish link left the bar (deliberate change).
+
+      await tap('Leave workout', workout());
       await tap('Save and finish', dialog('Leave workout?'));
       await seeText('Workout complete', workout());
       // WHY: 126 s passed on the clock, paused time included.
       await seeText('2 min · 1 exercise', workout());
-      await seeText('5 · 4 · 5', workout());
+      // WHY: the summary marks each set as hit or missed instead of the stored numbers (deliberate change).
+      await seeText('Target 3 × 5 · Missed 1 of 3', workout());
+      await workout()
+        .getByLabel('Squat: set 1 hit, set 2 missed, set 3 hit', { exact: true })
+        .waitFor();
       await tap('Close', workout());
       await seeText('Workout done today');
       await button('Repeat workout').waitFor();
@@ -149,13 +155,15 @@ characterize(
       await seeText('Rest · Up next', workout());
       assert.equal(await title(), 'Arch raises');
 
-      // WHY: a missed hold logs one step (5 s) below the target, and a per side set keeps the weaker side.
-      await tap('Finish workout', workout());
+      // WHY: the summary marks a missed hold against its target, and a per side set keeps the
+      // weaker side (deliberate change: it showed the stored 5 s before). The X finishes the
+      // workout; the Finish link left the bar (deliberate change).
+      await tap('Leave workout', workout());
       await tap('Save and finish', dialog('Leave workout?'));
       await seeText('Workout complete', workout());
       const rows = await workout().innerText();
-      assert.match(rows, /Plank\s+5 s/);
-      assert.match(rows, /Assisted knee Copenhagen plank\s+5 s/);
+      assert.match(rows, /Plank\s+Target 3 × 10 s · Missed 1 of 3/);
+      assert.match(rows, /Assisted knee Copenhagen plank\s+Target 3 × 10 s · Missed 1 of 3/);
     });
 
     test('moves through the warm-up items, the timer and the swap', async () => {
@@ -178,9 +186,9 @@ characterize(
       await tap('Done', workout());
 
       assert.equal(await title(), 'Deadbugs');
-      await seeText('3', workout());
+      await seeText('13', workout());
       assert.equal(await button('Plus 20 seconds', workout()).isDisabled(), true);
-      await tick(1_000);
+      await tick(11_000);
       await seeText('2', workout());
       await tick(2_000);
       await seeText('30 s', workout());

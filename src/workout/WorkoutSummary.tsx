@@ -1,17 +1,12 @@
 import { SLOT_ORDER } from '../programs/index.ts';
 import { useText } from '../shared/ui.ts';
-import type { WorkoutShell } from './WorkoutParts.tsx';
-import { summaryMinutes } from './screen.ts';
+import { setOutcomes, summaryMinutes } from './screen.ts';
 import type { Summary } from './types.ts';
 
+const MARKS = { hit: '✓', missed: '✕', skipped: '·' } as const;
+
 // WHY: the last screen of a workout: how long it took, the level ups and the sets of each exercise.
-export const SummaryBody = ({
-  summary,
-  shell,
-}: {
-  readonly summary: Summary | null;
-  readonly shell: WorkoutShell;
-}) => {
+export const SummaryBody = ({ summary }: { readonly summary: Summary | null }) => {
   const text = useText();
   const words = text.workout;
   const entries = summary?.entries ?? {};
@@ -34,20 +29,34 @@ export const SummaryBody = ({
       ))}
       <div style={{ marginTop: 14, borderTop: '2px solid var(--ink)' }}>
         {shown.length ? (
-          shown.map(({ slot, entry }) => (
-            <div key={slot} className="res">
-              <span>{entry.name}</span>
-              <span className="r">{text.exercise.sets(entry)}</span>
-            </div>
-          ))
+          shown.map(({ slot, entry }) => {
+            const outcomes = setOutcomes(entry);
+            const missed = outcomes.filter((o) => o === 'missed').length;
+            return (
+              <div key={slot} className="res">
+                <div>
+                  <div>{entry.name}</div>
+                  <div className={missed ? 'res-sub missed' : 'res-sub'}>
+                    {words.summaryLine(entry.kind, entry.targets, missed)}
+                  </div>
+                </div>
+                <span
+                  className="marks"
+                  role="img"
+                  aria-label={words.setsLabel(entry.name, outcomes)}
+                >
+                  {outcomes.map((o, i) => (
+                    <span key={i} className={'mark ' + o} aria-hidden="true">
+                      {MARKS[o]}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            );
+          })
         ) : (
           <p className="empty">{words.noSets}</p>
         )}
-      </div>
-      <div style={{ marginTop: 'auto', paddingTop: 22 }}>
-        <button className="btn tape" onClick={shell.close}>
-          {words.close}
-        </button>
       </div>
     </div>
   );

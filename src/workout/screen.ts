@@ -19,6 +19,18 @@ export const isTicking = (w: Workout): boolean => !isOver(w) && !w.pausedAt;
 export const summaryMinutes = (durationSec: number): number =>
   Math.max(1, Math.round(durationSec / 60));
 
+export type SetOutcome = 'hit' | 'missed' | 'skipped';
+
+// WHY: the summary marks each set as hit or missed. A missed set stores one step below its target
+// (`setResult`), so the stored number alone does not say what was asked.
+export const setOutcomes = (
+  entry: Readonly<{ sets: readonly (number | null)[]; targets: readonly number[] }>
+): readonly SetOutcome[] =>
+  entry.sets.map((done, i) => {
+    if (done === null) return 'skipped';
+    return done >= (entry.targets[i] ?? 0) ? 'hit' : 'missed';
+  });
+
 // WHY: the warm-up item on screen. Past the last item, the last one stays until the sets begin.
 export const warmupIndex = (w: Workout): number => Math.min(w.warmI, w.warmup.length - 1);
 export const currentWarmupItem = (w: Workout): WarmupStep | undefined => w.warmup[warmupIndex(w)];

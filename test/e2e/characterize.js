@@ -98,7 +98,8 @@ export const characterize = (title, defineTests) => {
       const finishOneSetWorkout = async () => {
         await startAndSkipWarmup();
         await tap('Hit target', workout());
-        await tap('Finish workout', workout());
+        // WHY: the X finishes the workout; the Finish link left the bar (deliberate change).
+        await tap('Leave workout', workout());
         await tap('Save and finish', dialog('Leave workout?'));
         await seeText('Workout complete', workout());
         await tap('Close', workout());

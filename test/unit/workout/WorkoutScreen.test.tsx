@@ -122,9 +122,9 @@ describe('the workout screen', () => {
     expect(calls).toStrictEqual([{ type: 'warmTimer' }]);
   });
 
-  it('counts 3, 2, 1 before a warm-up timer starts', () => {
+  it('counts the 10 s to get into position and the 3, 2, 1 before a warm-up timer starts', () => {
     renderScreen(after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']));
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('13')).toBeInTheDocument();
   });
 
   it('keeps the time of a warm-up timer fixed during the 3, 2, 1', () => {
@@ -133,20 +133,20 @@ describe('the workout screen', () => {
   });
 
   it('shows the seconds left once a warm-up timer runs', () => {
-    renderScreen(after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']), T0 + 13_000);
+    renderScreen(after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']), T0 + 23_000);
     expect(screen.getByText('20 s')).toBeInTheDocument();
   });
 
   it('adds 20 seconds to a running warm-up timer', async () => {
     const timed = after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']);
-    const { calls, user } = renderScreen(timed, T0 + 5_000);
+    const { calls, user } = renderScreen(timed, T0 + 15_000);
     await user.click(button('Plus 20 seconds'));
     expect(calls).toStrictEqual([{ type: 'warmAdjust', d: 20 }]);
   });
 
   it('takes 20 seconds off a running warm-up timer', async () => {
     const timed = after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']);
-    const { calls, user } = renderScreen(timed, T0 + 5_000);
+    const { calls, user } = renderScreen(timed, T0 + 15_000);
     await user.click(button('Minus 20 seconds'));
     expect(calls).toStrictEqual([{ type: 'warmAdjust', d: -20 }]);
   });
@@ -202,12 +202,6 @@ describe('the workout screen', () => {
     expect(calls).toStrictEqual(['askLeave']);
   });
 
-  it('asks before finishing the workout', async () => {
-    const { calls, user } = renderScreen(after(['begin']));
-    await user.click(button('Finish workout'));
-    expect(calls).toStrictEqual(['askLeave']);
-  });
-
   it('shows the rest left and what comes next', () => {
     renderScreen(after(['begin', 'hit']), T0 + 30_000);
     expect(within(workout()).getAllByText('1:00')).toHaveLength(2);
@@ -254,7 +248,15 @@ describe('the workout screen', () => {
     expect(calls).toStrictEqual([{ type: 'miss' }]);
   });
 
-  it('shows the side of an exercise done one side at a time', () => {
+  it('asks once for both sides of an exercise in reps done one side at a time', () => {
+    const state = defaultState();
+    state.levels.squat.idx = 2; // WHY: Split squat, per side
+    renderScreen(after(['begin'], T0, start(state, T0)));
+    expect(screen.getByText('reps per side target')).toBeInTheDocument();
+    expect(screen.queryByText('Right side')).not.toBeInTheDocument();
+  });
+
+  it('shows the side of a hold done one side at a time', () => {
     const copenhagen = after(['begin', ...Array<Tap>(5).fill('skip')]);
     renderScreen(copenhagen);
     expect(screen.getByText('Right side')).toHaveClass('cur');
@@ -277,6 +279,36 @@ describe('the workout screen', () => {
     };
     renderScreen(after(['begin', 'finish']), T0, summary);
     expect(screen.getByText('25 min · 1 exercise')).toBeInTheDocument();
+  });
+
+  it('tells on the summary which exercises hit every target and which missed', () => {
+    const entry = { kind: 'reps', perSide: false } as const;
+    const summary: Summary = {
+      durationSec: 600,
+      promotions: [],
+      entries: {
+        squat: {
+          ...entry,
+          levelId: 'squat.sq',
+          name: 'Squat',
+          sets: [8, 8, 8],
+          targets: [8, 8, 8],
+        },
+        row: {
+          ...entry,
+          levelId: 'row.hr',
+          name: 'Horizontal row',
+          sets: [6, 7, 6],
+          targets: [7, 7, 7],
+        },
+      },
+    };
+    renderScreen(after(['begin', 'finish']), T0, summary);
+    expect(screen.getByText('Target 3 × 8 · All hit')).toBeInTheDocument();
+    expect(screen.getByText('Target 3 × 7 · Missed 2 of 3')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Horizontal row: set 1 missed, set 2 hit, set 3 missed')
+    ).toBeInTheDocument();
   });
 
   it('announces a level up on the summary', () => {

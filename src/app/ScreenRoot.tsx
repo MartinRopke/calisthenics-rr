@@ -9,6 +9,7 @@ import { PlayerCaptions } from '../exercises/ui.ts';
 import {
   useBrowserEvents,
   usePageLock,
+  usePressFeel,
   usePlayerCaptions,
   useWakeLock,
   useWorkoutTick,
@@ -100,6 +101,7 @@ export const App = ({
   useWorkoutTick(shells.tick, workout ? isTicking(workout) : false);
   useWakeLock(wakeLock, workout ? !isOver(workout) : false);
   usePageLock(Boolean(sheet) || Boolean(workout));
+  usePressFeel();
   const events = useMemo(
     () => ({
       visible: shells.visible,

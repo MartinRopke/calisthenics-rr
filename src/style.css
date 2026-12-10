@@ -152,7 +152,8 @@ ul {
   color: var(--accent-ink);
   box-shadow: 0 4px 0 var(--accent-deep);
 }
-.btn.tape:active {
+.btn.tape:active,
+.btn.tape.pressed {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--accent-deep);
 }
@@ -841,7 +842,8 @@ textarea {
   font-weight: 700;
   font-size: 16px;
 }
-.w-links button:active {
+.w-links button:active,
+.w-links button.pressed {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--line);
 }
@@ -913,14 +915,45 @@ textarea {
 }
 .res {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
-.res .r {
-  text-align: right;
-  color: var(--ink2);
+.res-sub {
+  margin-top: 2px;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.res-sub.missed {
+  color: var(--danger);
+}
+.marks {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.85em;
+}
+.mark.hit {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.mark.missed {
+  border: 2px solid var(--danger);
+  color: var(--danger);
+}
+.mark.skipped {
+  border: 2px dashed var(--line);
+  color: var(--muted);
 }
 .up-banner {
   margin: 14px 0 6px;
@@ -971,26 +1004,40 @@ textarea {
   }
 }
 .btn.tape:active,
-.btn.ghost:active {
+.btn.tape.pressed,
+.btn.ghost:active,
+.btn.ghost.pressed {
   transform: translateY(3px) !important;
 }
+/* A press sinks a button in 150 ms and lets it rise in 320 ms. The press feel in browser.ts keeps
+   the class `pressed` long enough for a quick click to show. */
 button,
 .btn,
 .w-links button,
 .sides span {
   transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease,
+    transform 0.32s ease,
+    box-shadow 0.32s ease,
     background-color 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease,
     opacity 0.2s ease;
 }
-button:active {
+button:active,
+button.pressed {
   transform: scale(0.97);
 }
+button:active,
+button.pressed,
+.btn:active,
+.btn.pressed {
+  transition-duration: 0.15s;
+  transition-timing-function: ease-out;
+}
 .btn.tape:active,
-.w-links button:active {
+.btn.tape.pressed,
+.w-links button:active,
+.w-links button.pressed {
   transform: translateY(3px);
 }
 .w-segs i,
@@ -1256,7 +1303,8 @@ button:active {
   font-weight: 700;
   font-size: 18px;
 }
-.w-hero.timer button:active {
+.w-hero.timer button:active,
+.w-hero.timer button.pressed {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--line);
 }
@@ -1615,14 +1663,20 @@ button:active {
 
 /* Depth and tap animation on option groups, day buttons, steppers and switches */
 .pathsel button:active,
+.pathsel button.pressed,
 .daysel button:active,
+.daysel button.pressed,
 .stepper button:active,
-.big-stepper button:active {
+.stepper button.pressed,
+.big-stepper button:active,
+.big-stepper button.pressed {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--line);
 }
 .pathsel button[aria-pressed='true']:active,
-.daysel button[aria-pressed='true']:active {
+.pathsel button[aria-pressed='true'].pressed,
+.daysel button[aria-pressed='true']:active,
+.daysel button[aria-pressed='true'].pressed {
   box-shadow: 0 0 0 var(--accent-deep);
 }
 @media (hover: hover) {
@@ -1638,9 +1692,13 @@ button:active {
     box-shadow: 0 5px 0 var(--accent-deep);
   }
   .pathsel button:active,
+  .pathsel button.pressed,
   .daysel button:active,
+  .daysel button.pressed,
   .stepper button:active,
-  .big-stepper button:active {
+  .stepper button.pressed,
+  .big-stepper button:active,
+  .big-stepper button.pressed {
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--line);
   }
@@ -1662,10 +1720,12 @@ button:active {
 .switch[aria-checked='true'] {
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
 }
-.switch:active::after {
+.switch:active::after,
+.switch.pressed::after {
   width: 28px;
 }
-.switch[aria-checked='true']:active::after {
+.switch[aria-checked='true']:active::after,
+.switch[aria-checked='true'].pressed::after {
   transform: translateX(20px);
 }
 
@@ -1725,12 +1785,16 @@ button:active {
 }
 
 .segsel button:active,
-.ladder button:not([disabled]):active {
+.segsel button.pressed,
+.ladder button:not([disabled]):active,
+.ladder button:not([disabled]).pressed {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--line);
 }
 .segsel button[aria-pressed='true']:active,
-.ladder .cur:active {
+.segsel button[aria-pressed='true'].pressed,
+.ladder .cur:active,
+.ladder .cur.pressed {
   box-shadow: 0 0 0 var(--accent-deep);
 }
 @media (hover: hover) {
@@ -1744,7 +1808,9 @@ button:active {
     box-shadow: 0 5px 0 var(--accent-deep);
   }
   .segsel button:active,
-  .ladder button:not([disabled]):active {
+  .segsel button.pressed,
+  .ladder button:not([disabled]):active,
+  .ladder button:not([disabled]).pressed {
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--line);
   }
@@ -1789,7 +1855,8 @@ details.sess summary::after {
   border-top: 2.5px solid var(--accent);
   transform: rotate(45deg);
 }
-.plan-grp .ex:active {
+.plan-grp .ex:active,
+.plan-grp .ex.pressed {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--line);
 }
@@ -1813,7 +1880,8 @@ details.sess[open] summary::after {
 details.sess[open] {
   padding-bottom: 12px;
 }
-details.sess summary:active {
+details.sess summary:active,
+details.sess summary.pressed {
   opacity: 0.7;
 }
 @media (hover: hover) {
@@ -1823,7 +1891,13 @@ details.sess summary:active {
     transform: translateY(-2px);
     box-shadow: 0 5px 0 var(--line);
   }
-  .plan-grp .ex:active {
+  .plan-grp .ex.changed:hover {
+    box-shadow: 0 5px 0 var(--accent-deep);
+  }
+  .plan-grp .ex:active,
+  .plan-grp .ex.pressed,
+  .plan-grp .ex.changed:active,
+  .plan-grp .ex.changed.pressed {
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--line);
   }
@@ -1857,7 +1931,8 @@ details.sess summary:active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
-.tab:active {
+.tab:active,
+.tab.pressed {
   transform: scale(0.94);
 }
 .tab-ico {
@@ -1904,11 +1979,13 @@ html.no-scroll {
 .tab[aria-current='page'] .tab-ico {
   transform: none;
 }
-.tab:active {
+.tab:active,
+.tab.pressed {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--line);
 }
-.tab[aria-current='page']:active {
+.tab[aria-current='page']:active,
+.tab[aria-current='page'].pressed {
   box-shadow: 0 0 0 var(--accent-deep);
 }
 @media (hover: hover) {
@@ -1919,7 +1996,8 @@ html.no-scroll {
   .tab[aria-current='page']:hover {
     box-shadow: 0 5px 0 var(--accent-deep);
   }
-  .tab:active {
+  .tab:active,
+  .tab.pressed {
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--line);
   }
@@ -2050,9 +2128,21 @@ html.no-scroll {
 }
 
 /* Preview of a future workout: what changed since the workout before */
-.ex.changed {
+/* The stripe is its own element, not an inset shadow: the hover lift changes the shadow, and an
+   inset shadow does not animate into an outer one. */
+.plan-grp .ex.changed {
   border-color: var(--accent);
-  box-shadow: inset 4px 0 0 var(--accent);
+  box-shadow: 0 3px 0 var(--accent-deep);
+}
+.plan-grp .ex.changed::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 10px 0 0 10px;
+  background: var(--accent);
 }
 .chg {
   display: inline-block;
@@ -2069,4 +2159,69 @@ html.no-scroll {
   margin-top: 2px;
   font-size: 13px;
   color: var(--muted);
+}
+
+/* The button bar of the workout: the main action as a wide pill between two round buttons, with
+   the other actions in a row above it. */
+.w-actions .btn {
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+.w-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.w-round,
+.w-round-gap {
+  flex: none;
+  width: 60px;
+  height: 60px;
+}
+.w-round {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--line);
+}
+.w-round:active,
+.w-round.pressed {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--line);
+}
+.w-bar .w-primary {
+  flex: 1;
+  min-width: 0;
+  min-height: 68px;
+  border-radius: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--accent-deep);
+}
+.w-bar .w-primary:active,
+.w-bar .w-primary.pressed {
+  transform: translateY(5px) !important;
+  box-shadow: 0 0 0 var(--accent-deep);
+}
+.w-top .w-help {
+  color: var(--accent);
+  font-weight: 900;
+  font-size: 20px;
+}
+@media (hover: hover) {
+  .w-round:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--line);
+  }
+  .w-bar .w-primary:hover {
+    box-shadow: 0 7px 0 var(--accent-deep);
+  }
 }

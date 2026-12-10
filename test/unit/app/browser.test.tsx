@@ -5,6 +5,7 @@ import { PlayerCaptions, Video } from '../../../src/exercises/ui.ts';
 import {
   useBrowserEvents,
   usePageLock,
+  usePressFeel,
   usePlayerCaptions,
   useWakeLock,
   useWorkoutTick,
@@ -100,12 +101,22 @@ describe('the screen wake lock', () => {
     expect(calls).toStrictEqual(['acquire', 'acquire']);
   });
 
+  it('asks again on a tap, since Safari grants the lock only during a tap', () => {
+    const { calls, lock } = fakeLock();
+    renderHook(() => {
+      useWakeLock(lock, true);
+    });
+    fireEvent.click(document.body);
+    expect(calls).toStrictEqual(['acquire', 'acquire']);
+  });
+
   it('asks for nothing with no workout', () => {
     const { calls, lock } = fakeLock();
     renderHook(() => {
       useWakeLock(lock, false);
     });
     fireEvent(document, new Event('visibilitychange'));
+    fireEvent.click(document.body);
     expect(calls).toStrictEqual([]);
   });
 });
@@ -261,5 +272,52 @@ describe('the captions of a video player', () => {
       vi.advanceTimersByTime(20_000);
     });
     expect(unloads(post)).toBe(0);
+  });
+});
+
+describe('the feel of a pressed button', () => {
+  const pressable = () => {
+    renderHook(() => {
+      usePressFeel();
+    });
+    render(<button>Hit target</button>);
+    return screen.getByRole('button', { name: 'Hit target' });
+  };
+
+  it('marks a button pressed while the pointer is down', () => {
+    const button = pressable();
+    fireEvent.pointerDown(button);
+    expect(button).toHaveClass('pressed');
+  });
+
+  it('keeps a quick click pressed for a moment, so the press shows', () => {
+    const button = pressable();
+    fireEvent.pointerDown(button);
+    fireEvent.pointerUp(button);
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(button).toHaveClass('pressed');
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(button).not.toHaveClass('pressed');
+  });
+
+  it('lets go at once of a button held longer than the moment', () => {
+    const button = pressable();
+    fireEvent.pointerDown(button);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    fireEvent.pointerUp(button);
+    expect(button).not.toHaveClass('pressed');
+  });
+
+  it('leaves a disabled button alone', () => {
+    const button = pressable();
+    button.setAttribute('disabled', '');
+    fireEvent.pointerDown(button);
+    expect(button).not.toHaveClass('pressed');
   });
 });

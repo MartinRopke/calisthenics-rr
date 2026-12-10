@@ -27,7 +27,8 @@ export const useWorkoutTick = (tick: () => void, running: boolean): void => {
 };
 
 // WHY: the screen stays on during a workout. The browser drops the lock when the page hides, so
-// it is asked for again when the page shows.
+// it is asked for again when the page shows. Safari also drops it on its own and grants it only
+// during a tap, so every tap asks again; a lock already held is not asked for twice.
 export const useWakeLock = (lock: WakeLock, on: boolean): void => {
   useEffect(() => {
     if (!on) return;
@@ -36,11 +37,48 @@ export const useWakeLock = (lock: WakeLock, on: boolean): void => {
       if (!document.hidden) lock.acquire();
     };
     document.addEventListener('visibilitychange', again);
+    document.addEventListener('click', again, true);
     return () => {
       document.removeEventListener('visibilitychange', again);
+      document.removeEventListener('click', again, true);
       lock.release();
     };
   }, [lock, on]);
+};
+
+// WHY: a click takes about 100 ms, too short to see a button sink. A pressed button keeps its
+// pressed class at least this long, and the style sinks it slowly and lets it rise slower.
+const PRESS_MIN_MS = 170;
+
+export const usePressFeel = (): void => {
+  useEffect(() => {
+    let held: { button: Element; at: number } | null = null;
+    const down = (e: PointerEvent) => {
+      const button = e.target instanceof Element ? e.target.closest('button') : null;
+      if (!button || button.disabled) return;
+      button.classList.add('pressed');
+      held = { button, at: performance.now() };
+    };
+    const up = () => {
+      if (!held) return;
+      const { button, at } = held;
+      held = null;
+      const wait = PRESS_MIN_MS - (performance.now() - at);
+      if (wait <= 0) button.classList.remove('pressed');
+      else
+        setTimeout(() => {
+          button.classList.remove('pressed');
+        }, wait);
+    };
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+    };
+  }, []);
 };
 
 // WHY: the page under a sheet or a workout does not scroll.

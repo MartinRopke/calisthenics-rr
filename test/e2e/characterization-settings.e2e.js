@@ -51,10 +51,9 @@ characterize(
       await tap('Close', dialog('Split squat'));
       assert.equal(await title(), 'Split squat');
       await seeText('reps per side target', workout());
-      await tap('Hit target', workout());
+      // WHY: a set in reps per side now takes one tap for both sides (deliberate change).
       await tap('Hit target', workout());
       await tap('Back', workout());
-      await tap('Hit target', workout());
       await tap('Hit target', workout());
       await tap('Skip', workout());
       await tap('How to', workout());

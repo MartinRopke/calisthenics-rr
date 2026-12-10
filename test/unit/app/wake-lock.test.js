@@ -21,7 +21,77 @@ const fakeApi = () => {
   };
 };
 
+// WHY: a sentinel that the browser can drop, as Safari does, firing its release event.
+const droppableApi = () => {
+  const calls = [];
+  const sentinels = [];
+  return {
+    calls,
+    drop: () => {
+      const s = sentinels.at(-1);
+      s.onRelease?.();
+    },
+    api: {
+      request: (type) => {
+        calls.push(type);
+        const sentinel = {
+          release: () => Promise.resolve(),
+          addEventListener: (name, fn) => {
+            if (name === 'release') sentinel.onRelease = fn;
+          },
+        };
+        sentinels.push(sentinel);
+        return Promise.resolve(sentinel);
+      },
+    },
+  };
+};
+
 describe('the screen wake lock', () => {
+  it('asks only once while it holds the lock', async () => {
+    const { api, calls } = droppableApi();
+    const lock = createWakeLock(api);
+    lock.acquire();
+    lock.acquire();
+    await Promise.resolve();
+    lock.acquire();
+    assert.deepEqual(calls, ['screen']);
+  });
+
+  it('asks again once the browser dropped the lock', async () => {
+    const { api, calls, drop } = droppableApi();
+    const lock = createWakeLock(api);
+    lock.acquire();
+    await Promise.resolve();
+    drop();
+    lock.acquire();
+    assert.deepEqual(calls, ['screen', 'screen']);
+  });
+
+  it('lets go of a lock that arrives after the workout ended', async () => {
+    const { api, calls } = fakeApi();
+    const lock = createWakeLock(api);
+    lock.acquire();
+    lock.release();
+    await Promise.resolve();
+    assert.deepEqual(calls, ['screen', 'release']);
+  });
+
+  it('asks again after a refused request', async () => {
+    const calls = [];
+    const lock = createWakeLock({
+      request: () => {
+        calls.push('screen');
+        return Promise.reject(new Error('needs a tap'));
+      },
+    });
+    lock.acquire();
+    await Promise.resolve();
+    await Promise.resolve();
+    lock.acquire();
+    assert.deepEqual(calls, ['screen', 'screen']);
+  });
+
   it('asks the browser to keep the screen on', () => {
     const { api, calls } = fakeApi();
     createWakeLock(api).acquire();

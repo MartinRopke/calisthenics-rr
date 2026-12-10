@@ -33,8 +33,14 @@ export interface Parts {
   readonly cue: string;
   readonly afterCue?: ReactNode;
   readonly video: ReactNode;
-  readonly actions: ReactNode;
-  readonly links: ReactNode;
+  // WHY: the buttons sit in a bar at the bottom: the main action as a wide pill between two round
+  // buttons (back on the left, skip on the right), with the other actions in a row above it. How
+  // to sits in the top bar, beside the progress.
+  readonly more: ReactNode;
+  readonly primary: ReactNode;
+  readonly left?: ReactNode;
+  readonly right?: ReactNode;
+  readonly help?: ReactNode;
 }
 const Button = ({
   className,
@@ -52,6 +58,54 @@ const Button = ({
   <button className={className} aria-label={label} onClick={onClick} disabled={disabled}>
     {children}
   </button>
+);
+
+const Icon = ({ d, width = 3 }: { readonly d: string; readonly width?: number }) => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={width}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={d} />
+  </svg>
+);
+const BACK = 'M15 5l-7 7 7 7';
+const SKIP = 'M6 5l7 7-7 7M13 5l7 7-7 7';
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+
+const Round = ({
+  label,
+  icon,
+  onClick,
+}: {
+  readonly label: string;
+  readonly icon: string;
+  readonly onClick: () => void;
+}) => (
+  <Button className="w-round" label={label} onClick={onClick}>
+    <Icon d={icon} />
+  </Button>
+);
+
+const Primary = ({
+  onClick,
+  check,
+  children,
+}: {
+  readonly onClick: () => void;
+  readonly check?: boolean;
+  readonly children: ReactNode;
+}) => (
+  <Button className="btn tape w-primary" onClick={onClick}>
+    {check ? <Icon d={CHECK} width={3.5} /> : null}
+    {children}
+  </Button>
 );
 
 const PauseButton = ({
@@ -128,11 +182,6 @@ const warmupParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words)
       {words.adjust(d)}
     </Button>
   );
-  const done = (
-    <Button className="btn tape" onClick={send({ type: 'warmNext' })}>
-      {words.done}
-    </Button>
-  );
   return {
     group: words.warmupItem(index + 1, w.warmup.length),
     title: item.name,
@@ -153,35 +202,30 @@ const warmupParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words)
     cue: item.how.join(' · '),
     afterCue: <WarmupSwap item={item} shell={shell} words={words} />,
     video: item.q ? <Video videoKey={'w.' + item.id} query={item.q} /> : null,
-    actions: running ? (
-      <>
-        <PauseButton workout={w} shell={shell} words={words} />
-        {done}
-      </>
-    ) : item.secs ? (
-      <>
-        <Button className="btn ghost" onClick={send({ type: 'warmTimer' })}>
-          {words.startTimer}
-        </Button>
-        {done}
-      </>
+    more: running ? (
+      <PauseButton workout={w} shell={shell} words={words} />
     ) : (
-      done
-    ),
-    links: (
       <>
-        {index > 0 ? <Button onClick={send({ type: 'warmBack' })}>{words.back}</Button> : null}
-        <Button label={words.skipItem} onClick={send({ type: 'warmSkip' })}>
-          {words.skip}
-        </Button>
-        <Button label={words.skipWarmup} onClick={send({ type: 'begin' })}>
+        {item.secs ? (
+          <Button className="btn ghost" onClick={send({ type: 'warmTimer' })}>
+            {words.startTimer}
+          </Button>
+        ) : null}
+        <Button className="btn ghost" label={words.skipWarmup} onClick={send({ type: 'begin' })}>
           {words.skipAll}
         </Button>
-        <Button label={words.finishWorkout} onClick={shell.askLeave}>
-          {words.finish}
-        </Button>
       </>
     ),
+    primary: (
+      <Primary check onClick={send({ type: 'warmNext' })}>
+        {words.done}
+      </Primary>
+    ),
+    left:
+      index > 0 ? (
+        <Round label={words.back} icon={BACK} onClick={send({ type: 'warmBack' })} />
+      ) : null,
+    right: <Round label={words.skipItem} icon={SKIP} onClick={send({ type: 'warmSkip' })} />,
   };
 };
 
@@ -203,16 +247,6 @@ const setParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): P
   const { step, logged } = stepOf(w, w.i);
   const level: Level = logged.level;
   const send = sender(shell);
-  const hit = (
-    <Button className="btn tape" onClick={send({ type: 'hit' })}>
-      {words.hit}
-    </Button>
-  );
-  const miss = (
-    <Button className="btn ghost" onClick={send({ type: 'miss' })}>
-      {words.miss}
-    </Button>
-  );
   const holding = level.kind === 'hold' && Boolean(w.holdStart);
   return {
     group: words.set(step.group, step.set),
@@ -229,52 +263,52 @@ const setParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): P
         <span className="unit">{words.target(level)}</span>
       </div>
     ),
-    beforeCue: level.perSide ? <Sides w={w} words={words} /> : null,
+    beforeCue: level.perSide && level.kind === 'hold' ? <Sides w={w} words={words} /> : null,
     cue: level.cues[0] ?? slots[step.slot].general[0] ?? '',
     video: <VideoChoice level={level} />,
-    actions: holding ? (
-      <>
-        <PauseButton workout={w} shell={shell} words={words} />
-        <Button className="btn ghost" onClick={send({ type: 'miss' })}>
-          {words.stopMissed}
-        </Button>
-      </>
-    ) : level.kind === 'hold' ? (
-      <>
-        {miss}
-        <Button className="btn ghost" onClick={send({ type: 'holdStart' })}>
-          {words.startTimer}
-        </Button>
-        {hit}
-      </>
+    more: holding ? (
+      <Button className="btn ghost" onClick={send({ type: 'miss' })}>
+        {words.stopMissed}
+      </Button>
     ) : (
       <>
-        {miss}
-        {hit}
+        <Button className="btn ghost" onClick={send({ type: 'miss' })}>
+          {words.miss}
+        </Button>
+        {level.kind === 'hold' ? (
+          <Button className="btn ghost" onClick={send({ type: 'holdStart' })}>
+            {words.startTimer}
+          </Button>
+        ) : null}
       </>
     ),
-    links: (
-      <>
-        <Button onClick={send({ type: 'back' })}>{words.back}</Button>
-        <Button
-          onClick={() => {
-            shell.openExercise(step.slot);
-          }}
-        >
-          {words.howTo}
-        </Button>
-        <Button
-          label={words.skipExercise}
-          onClick={() => {
-            shell.skipExercise(step.slot);
-          }}
-        >
-          {words.skip}
-        </Button>
-        <Button label={words.finishWorkout} onClick={shell.askLeave}>
-          {words.finish}
-        </Button>
-      </>
+    primary: holding ? (
+      <Primary onClick={send({ type: 'pause' })}>{w.pausedAt ? words.resume : words.pause}</Primary>
+    ) : (
+      <Primary check onClick={send({ type: 'hit' })}>
+        {words.hit}
+      </Primary>
+    ),
+    left: <Round label={words.back} icon={BACK} onClick={send({ type: 'back' })} />,
+    right: (
+      <Round
+        label={words.skipExercise}
+        icon={SKIP}
+        onClick={() => {
+          shell.skipExercise(step.slot);
+        }}
+      />
+    ),
+    help: (
+      <button
+        className="w-x w-help"
+        aria-label={words.howTo}
+        onClick={() => {
+          shell.openExercise(step.slot);
+        }}
+      >
+        ?
+      </button>
     ),
   };
 };
@@ -300,25 +334,16 @@ const restParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words): 
         })
       : '',
     video: next ? <VideoChoice level={next.logged.level} /> : null,
-    actions: (
+    more: (
       <>
         <PauseButton workout={w} shell={shell} words={words} />
         <Button className="btn ghost" onClick={send({ type: 'restAdd' })}>
           {words.restMore}
         </Button>
-        <Button className="btn tape" onClick={send({ type: 'restSkip' })}>
-          {words.skip}
-        </Button>
       </>
     ),
-    links: (
-      <>
-        <Button onClick={send({ type: 'back' })}>{words.back}</Button>
-        <Button label={words.finishWorkout} onClick={shell.askLeave}>
-          {words.finish}
-        </Button>
-      </>
-    ),
+    primary: <Primary onClick={send({ type: 'restSkip' })}>{words.skip}</Primary>,
+    left: <Round label={words.back} icon={BACK} onClick={send({ type: 'back' })} />,
   };
 };
 

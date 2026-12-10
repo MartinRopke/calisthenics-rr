@@ -27,6 +27,8 @@ test.describe('full workout', () => {
   });
 
   test('runs a whole workout and keeps the history on the server', async () => {
+    // WHY: 24 sets, each clicked only once its button has risen back after the press before.
+    test.setTimeout(60_000);
     const errors = [];
     const ctx = await newMobileContext(browser);
     const page = await ctx.newPage();
@@ -57,9 +59,10 @@ test.describe('full workout', () => {
     for (let i = 0; i < 3; i++)
       await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(title).toHaveText('Deadbugs');
-    // WHY: moving onto a timed item starts its timer by itself, with a 3, 2, 1 lead-in.
-    await expect(workout.getByText(/^[321]$/)).toBeVisible();
-    await expect(workout.getByText(/^(30|29|28) s$/)).toBeVisible();
+    // WHY: moving onto a timed item starts its count by itself, with 10 s to get into position
+    // before the 3, 2, 1. The characterization spec runs the clock through to the timer, so this
+    // flow does not wait for it in real time.
+    await expect(workout.getByText(/^1[0-3]$/)).toBeVisible();
     await shot(page, '04b-warmup-timer');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(title).toHaveText('Squat sky reaches');
