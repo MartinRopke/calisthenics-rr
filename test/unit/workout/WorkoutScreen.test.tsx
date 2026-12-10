@@ -122,9 +122,9 @@ describe('the workout screen', () => {
     expect(calls).toStrictEqual([{ type: 'warmTimer' }]);
   });
 
-  it('counts 3, 2, 1 before a warm-up timer starts', () => {
+  it('counts the 10 s to get into position and the 3, 2, 1 before a warm-up timer starts', () => {
     renderScreen(after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']));
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('13')).toBeInTheDocument();
   });
 
   it('keeps the time of a warm-up timer fixed during the 3, 2, 1', () => {
@@ -133,20 +133,20 @@ describe('the workout screen', () => {
   });
 
   it('shows the seconds left once a warm-up timer runs', () => {
-    renderScreen(after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']), T0 + 13_000);
+    renderScreen(after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']), T0 + 23_000);
     expect(screen.getByText('20 s')).toBeInTheDocument();
   });
 
   it('adds 20 seconds to a running warm-up timer', async () => {
     const timed = after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']);
-    const { calls, user } = renderScreen(timed, T0 + 5_000);
+    const { calls, user } = renderScreen(timed, T0 + 15_000);
     await user.click(button('Plus 20 seconds'));
     expect(calls).toStrictEqual([{ type: 'warmAdjust', d: 20 }]);
   });
 
   it('takes 20 seconds off a running warm-up timer', async () => {
     const timed = after(['warmNext', 'warmNext', 'warmNext', 'warmTimer']);
-    const { calls, user } = renderScreen(timed, T0 + 5_000);
+    const { calls, user } = renderScreen(timed, T0 + 15_000);
     await user.click(button('Minus 20 seconds'));
     expect(calls).toStrictEqual([{ type: 'warmAdjust', d: -20 }]);
   });

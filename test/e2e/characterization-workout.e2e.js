@@ -178,9 +178,9 @@ characterize(
       await tap('Done', workout());
 
       assert.equal(await title(), 'Deadbugs');
-      await seeText('3', workout());
+      await seeText('13', workout());
       assert.equal(await button('Plus 20 seconds', workout()).isDisabled(), true);
-      await tick(1_000);
+      await tick(11_000);
       await seeText('2', workout());
       await tick(2_000);
       await seeText('30 s', workout());

@@ -432,16 +432,16 @@ describe('warmup', () => {
     assert.equal(r.workout.warmI, 1);
   });
 
-  it('a timed item reached with Done starts its timer after a 3, 2, 1', () => {
+  it('a timed item reached with Done gives 10 s to get into position, then a 3, 2, 1', () => {
     const w = atDeadBug();
     assert.equal(w.warmup[w.warmI]?.secs, 30);
     const ro = readout(w, T0 + 500);
-    assert.equal(ro.countdown, 3);
+    assert.equal(ro.countdown, 13);
     assert.equal(ro.total, 30);
   });
 
   it('a timed item counts down with beeps and moves on by itself', () => {
-    const r = tickRange(atDeadBug(), 0, sec(33));
+    const r = tickRange(atDeadBug(), 0, sec(43));
     assert.deepEqual(
       r.all.map((x) => x[1]),
       ['tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'chime']
@@ -452,7 +452,7 @@ describe('warmup', () => {
 
   it('skip onto a timed item starts its timer, back does not', () => {
     let w = run(start(fresh(), T0), ['warmSkip', 'warmSkip', 'warmSkip']).workout;
-    assert.equal(readout(w, T0).countdown, 3);
+    assert.equal(readout(w, T0).countdown, 13);
     w = advance(w, { type: 'warmBack' }, T0).workout;
     assert.equal(w.warmI, 2);
     assert.equal(readout(w, T0).remaining, null);
@@ -469,24 +469,24 @@ describe('warmup', () => {
       'warmSkip',
     ]).workout;
     const r = advance(w, { type: 'warmTimer' }, T0 + sec(60));
-    assert.equal(readout(r.workout, T0 + sec(60)).countdown, 3);
+    assert.equal(readout(r.workout, T0 + sec(60)).countdown, 13);
   });
 
   it('the adjust is refused during the countdown', () => {
     const w = atDeadBug();
-    const r = advance(w, { type: 'warmAdjust', d: 20 }, T0 + sec(1));
-    assert.equal(readout(r.workout, T0 + sec(1)).total, 30);
+    const r = advance(w, { type: 'warmAdjust', d: 20 }, T0 + sec(11));
+    assert.equal(readout(r.workout, T0 + sec(11)).total, 30);
   });
 
   it('the adjust changes the goal after the countdown, never below what has passed', () => {
     const w = atDeadBug();
-    let r = advance(w, { type: 'warmAdjust', d: 20 }, T0 + sec(5));
-    assert.equal(readout(r.workout, T0 + sec(5)).total, 50);
-    assert.equal(readout(r.workout, T0 + sec(5)).remaining, 48);
-    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(25)); // WHY: 22 s passed: 10 s would be below
-    assert.equal(readout(r.workout, T0 + sec(25)).total, 30);
-    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(8)); // WHY: 5 s passed: 10 s is fine
-    assert.equal(readout(r.workout, T0 + sec(8)).total, 10);
+    let r = advance(w, { type: 'warmAdjust', d: 20 }, T0 + sec(15));
+    assert.equal(readout(r.workout, T0 + sec(15)).total, 50);
+    assert.equal(readout(r.workout, T0 + sec(15)).remaining, 48);
+    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(35)); // WHY: 22 s passed: 10 s would be below
+    assert.equal(readout(r.workout, T0 + sec(35)).total, 30);
+    r = advance(w, { type: 'warmAdjust', d: -20 }, T0 + sec(18)); // WHY: 5 s passed: 10 s is fine
+    assert.equal(readout(r.workout, T0 + sec(18)).total, 10);
   });
 
   it('a swap replaces the warmup list and keeps the position', () => {
@@ -518,8 +518,8 @@ describe('pause', () => {
   });
 
   it('freezes a warmup timer', () => {
-    const w = run(start(fresh(), T0), ['warmNext', 'warmNext', 'warmNext']).workout; // WHY: Dead bug, 3 + 30 s
-    const p = advance(w, { type: 'pause' }, T0 + sec(13)).workout; // WHY: 20 s left
+    const w = run(start(fresh(), T0), ['warmNext', 'warmNext', 'warmNext']).workout; // WHY: Dead bug, 10 + 3 + 30 s
+    const p = advance(w, { type: 'pause' }, T0 + sec(23)).workout; // WHY: 20 s left
     assert.equal(readout(p, T0 + sec(99)).remaining, 20);
     const r = advance(p, { type: 'pause' }, T0 + sec(99)).workout;
     assert.equal(readout(r, T0 + sec(99)).remaining, 20);
