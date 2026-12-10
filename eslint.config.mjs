@@ -13,6 +13,15 @@ import { local } from './scripts/eslint/plugin.ts';
 const NON_ARROW_FUNCTION =
   'FunctionExpression:not(Property[method=true] > FunctionExpression):not(MethodDefinition > FunctionExpression)';
 
+const RESTRICTED_SYNTAX = [
+  { selector: NON_ARROW_FUNCTION, message: 'Use an arrow function (ADR 0002).' },
+  { selector: 'ExportDefaultDeclaration', message: 'Use named exports only.' },
+  {
+    selector: "ExportSpecifier[exported.name='default']",
+    message: 'Use named exports only.',
+  },
+];
+
 const rules = {
   'no-var': 'error',
   'prefer-const': 'error',
@@ -20,15 +29,7 @@ const rules = {
   'no-unused-vars': 'warn',
   'no-param-reassign': 'error',
   'func-style': ['error', 'expression'],
-  'no-restricted-syntax': [
-    'error',
-    { selector: NON_ARROW_FUNCTION, message: 'Use an arrow function (ADR 0002).' },
-    { selector: 'ExportDefaultDeclaration', message: 'Use named exports only.' },
-    {
-      selector: "ExportSpecifier[exported.name='default']",
-      message: 'Use named exports only.',
-    },
-  ],
+  'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX],
   'max-lines': ['warn', 400],
   complexity: 'warn',
   'local/comments': 'error',
@@ -101,12 +102,30 @@ const UNIT_TEST_RULES = {
   'local/real-timers': 'error',
 };
 
+// WHY: the Playwright and DOM calls that take a CSS selector, and a selector that names a class or id.
+const SELECTOR_METHODS =
+  '/^(locator|querySelector|querySelectorAll|closest|matches|waitForSelector|click|dblclick|hover|fill|check|innerText|innerHTML|textContent|getAttribute|isVisible|\\$|\\$\\$|\\$eval|\\$\\$eval)$/';
+const CSS_CLASS_OR_ID = '/[.#][A-Za-z_-]/';
+
 const E2E_RULES = {
   'playwright/no-wait-for-timeout': 'error',
   'playwright/no-force-option': 'error',
   'playwright/no-networkidle': 'error',
   'playwright/missing-playwright-await': 'error',
   'playwright/prefer-web-first-assertions': 'error',
+  // WHY: a class or id is styling, so a test that finds elements by one breaks when the markup is
+  // renamed without any change a person would see. Role, label and visible text survive that.
+  'no-restricted-syntax': [
+    'error',
+    ...RESTRICTED_SYNTAX,
+    ...[
+      `CallExpression[callee.property.name=${SELECTOR_METHODS}][arguments.0.value=${CSS_CLASS_OR_ID}]`,
+      `CallExpression[callee.property.name=${SELECTOR_METHODS}][arguments.0.quasis.0.value.raw=${CSS_CLASS_OR_ID}]`,
+    ].map((selector) => ({
+      selector,
+      message: 'Find the element by role, label or visible text, not by a class or an id.',
+    })),
+  ],
 };
 
 const COMPONENT_TEST_RULES = {

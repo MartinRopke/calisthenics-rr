@@ -21,10 +21,13 @@ test.describe('video box', () => {
     await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     return { ctx, page };
   };
+  // WHY: the link is found by its text even while hidden, since hiding it is what these tests check.
+  const fallback = (page) => page.getByText('Video not loading? Open on YouTube').first();
+  const player = (page) => page.locator('iframe').first();
 
   test('shows a link to YouTube when the player never loads', async () => {
     const { ctx, page } = await openWorkout(() => {}); // WHY: the request hangs, so no load event fires.
-    const link = page.locator('.vid-fallback').first();
+    const link = fallback(page);
     await expect(link).toBeHidden(); // WHY: the player gets a few seconds to load before the link is offered.
     await expect(link).toBeVisible({ timeout: 10_000 });
     await expect(link).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/watch\?v=/);
@@ -35,16 +38,16 @@ test.describe('video box', () => {
     const { ctx, page } = await openWorkout((route) =>
       route.fulfill({ contentType: 'text/html', body: '<html><body>player</body></html>' })
     );
-    await expect(page.locator('.vid iframe').first()).toHaveClass(/\bok\b/);
+    await expect(player(page).contentFrame().getByText('player')).toBeVisible();
     // WHY: once the player has loaded, the link is taken out of the layout, so its 8 s timer can
     // never show it.
-    await expect(page.locator('.vid-fallback').first()).toHaveCSS('display', 'none');
+    await expect(fallback(page)).toHaveCSS('display', 'none');
     await ctx.close();
   });
 
   test('asks YouTube for no captions', async () => {
     const { ctx, page } = await openWorkout((route) => route.fulfill({ body: '' }));
-    const src = await page.locator('.vid iframe').first().getAttribute('src');
+    const src = await player(page).getAttribute('src');
     assert.equal(new URL(src).searchParams.get('cc_load_policy'), '0');
     await ctx.close();
   });

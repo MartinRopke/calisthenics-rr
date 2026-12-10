@@ -26,4 +26,4 @@ Tests prove behavior; only a look proves layout. This skill takes the look and m
    - The fixed tab bar covers no button you need.
    - Visible text follows `.claude/rules/content.md`: short sentences, imperative buttons, guide names.
    - Done when every shot has passed every item, or you have a list of what failed.
-4. **Report or fix.** A printed page error is a bug: fix it first. Fix what failed and shoot again. A layout rule worth keeping goes into `test/e2e/layout.e2e.js` as a test, so the next change cannot break it. Tell Martin the paths of the final shots.
+4. **Report or fix.** A printed page error is a bug: fix it first. Fix what failed and shoot again. A layout rule about what a person uses (a covered button, a screen that scrolls) goes into `test/e2e/layout.e2e.js` as a test, so the next change cannot break it. Spacing, alignment and other looks stay a matter of these shots (ADR 0024). Tell Martin the paths of the final shots.

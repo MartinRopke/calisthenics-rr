@@ -113,6 +113,25 @@ test('bans fixed waits, force, networkidle, missing await and non web first asse
   }
 });
 
+test('e2e tests find elements by role and text, never by a class or an id', async () => {
+  const pw = "import { test } from '@playwright/test';\n";
+  const body = (line) => pw + `test('flows', async ({ page }) => { ${line} });\n`;
+  for (const line of [
+    "await page.locator('.w-name').click();",
+    'await page.locator(`#sheet ${x}`).click();',
+    "await page.hover('.swap button');",
+    "await page.evaluate(() => document.querySelector('details.sess'));",
+  ]) {
+    const hits = await rulesHit(body(line), E2E);
+    assert.ok(hits.includes('no-restricted-syntax'), `${line} should be banned, got ${hits}`);
+  }
+  for (const line of [
+    "await page.locator('iframe').click();",
+    "await page.getByRole('button', { name: 'Done.' }).click();",
+  ])
+    assert.deepEqual(await rulesHit(body(line), E2E), [], line);
+});
+
 // WHY: component tests are .tsx, and typed linting reads them from disk through a tsconfig that
 // includes them, so the sample goes in a temporary project like the TypeScript lint test.
 const project = realpathSync(mkdtempSync(join(tmpdir(), 'rr-eslint-rtl-')));

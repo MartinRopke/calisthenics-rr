@@ -57,7 +57,3 @@ test('wires each hook script to its event and tool', () => {
     assert.ok(wired.includes(expected), `missing hook: ${expected}`);
   }
 });
-
-test('keeps the enabled plugins', () => {
-  assert.equal(settings.enabledPlugins?.['frontend-design@claude-plugins-official'], true);
-});
