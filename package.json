@@ -2,6 +2,7 @@
   "name": "calisthenics-rr",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Workout app for the Recommended Routine of r/bodyweightfitness",
   "type": "module",
   "engines": {
