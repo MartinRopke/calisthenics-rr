@@ -134,7 +134,7 @@ export const WorkoutScreen = ({ workout: w, summary, now, shell }: Props) => {
       ) : (
         <>
           <Head ro={ro} label="" over shell={shell} words={words} />
-          <SummaryBody summary={summary} />
+          <SummaryBody summary={summary} onDone={shell.close} />
         </>
       )}
     </div>

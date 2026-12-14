@@ -93,7 +93,7 @@ const Round = ({
   </Button>
 );
 
-const Primary = ({
+export const Primary = ({
   onClick,
   check,
   children,

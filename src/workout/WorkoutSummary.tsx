@@ -1,12 +1,19 @@
 import { SLOT_ORDER } from '../programs/index.ts';
 import { useText } from '../shared/ui.ts';
+import { Primary } from './WorkoutParts.tsx';
 import { setOutcomes, summaryMinutes } from './screen.ts';
 import type { Summary } from './types.ts';
 
 const MARKS = { hit: '✓', missed: '✕', skipped: '·' } as const;
 
 // WHY: the last screen of a workout: how long it took, the level ups and the sets of each exercise.
-export const SummaryBody = ({ summary }: { readonly summary: Summary | null }) => {
+export const SummaryBody = ({
+  summary,
+  onDone,
+}: {
+  readonly summary: Summary | null;
+  readonly onDone: () => void;
+}) => {
   const text = useText();
   const words = text.workout;
   const entries = summary?.entries ?? {};
@@ -57,6 +64,13 @@ export const SummaryBody = ({ summary }: { readonly summary: Summary | null }) =
         ) : (
           <p className="empty">{words.noSets}</p>
         )}
+      </div>
+      <div className="w-bar">
+        <span className="w-round-gap"></span>
+        <Primary check onClick={onDone}>
+          {words.done}
+        </Primary>
+        <span className="w-round-gap"></span>
       </div>
     </div>
   );
