@@ -10,6 +10,8 @@ export type WarmupItem = Readonly<{
   label?: string;
   equip?: string;
   q?: string;
+  // WHY: the key in VIDEOS of an item that shows another exercise's video.
+  video?: string;
   secs?: number;
   alts?: readonly WarmupItem[];
 }>;

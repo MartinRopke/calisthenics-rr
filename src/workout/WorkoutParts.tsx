@@ -3,6 +3,7 @@ import { SLOTS } from '../exercises/index.ts';
 import { Video, VideoChoice } from '../exercises/ui.ts';
 import type { Level, Slot, SlotInfo } from '../exercises/index.ts';
 import type { WarmupStep } from '../programs/index.ts';
+import { warmupVideoKey } from '../programs/index.ts';
 import type { Dictionary } from '../shared/index.ts';
 import type { readout } from './readout.ts';
 import { swapChoices, targetOf, warmupIndex } from './screen.ts';
@@ -201,7 +202,7 @@ const warmupParts = (w: Workout, ro: Readout, shell: WorkoutShell, words: Words)
     ),
     cue: item.how.join(' · '),
     afterCue: <WarmupSwap item={item} shell={shell} words={words} />,
-    video: item.q ? <Video videoKey={'w.' + item.id} query={item.q} /> : null,
+    video: item.q ? <Video videoKey={warmupVideoKey(item)} query={item.q} /> : null,
     more: running ? (
       <PauseButton workout={w} shell={shell} words={words} />
     ) : (
