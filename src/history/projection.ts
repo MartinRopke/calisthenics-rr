@@ -91,7 +91,12 @@ export const projectWorkouts = (
         before = now;
         const r = finishWorkout(
           simulated,
-          { startedAt: ++fakeStartedAt, logged: logged, hasRings: simulated.settings.hasRings },
+          {
+            startedAt: ++fakeStartedAt,
+            logged: logged,
+            hasRings: simulated.settings.hasRings,
+            hasAnchor: simulated.settings.hasAnchor,
+          },
           day,
           0
         );

@@ -84,6 +84,13 @@ describe('starting a workout', () => {
     assert.equal(start(s, T0).hasRings, true);
   });
 
+  it('remembers whether there is a band and anchor, so finishing knows if the nordic curls may come', () => {
+    const s = fresh();
+    assert.equal(start(s, T0).hasAnchor, false);
+    s.settings.hasAnchor = true;
+    assert.equal(start(s, T0).hasAnchor, true);
+  });
+
   it('does not depend on the state once started', () => {
     const s = fresh();
     const w = start(s, T0);

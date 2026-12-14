@@ -38,6 +38,8 @@ export type Workout = {
   cue: string | null;
   // WHY: optional, so a draft saved before the rings setting still loads. Missing means no rings.
   hasRings?: boolean;
+  // WHY: optional for the same reason. Missing means no band or anchor.
+  hasAnchor?: boolean;
 };
 export type WorkoutEvent =
   | Readonly<{ type: 'begin' }>

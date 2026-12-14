@@ -92,10 +92,19 @@ describe('changes to the history', () => {
 
   it('starts over with fresh data but keeps the equipment switches', () => {
     const changed = adjustRest(withSessions('a'), 'restMain', 2);
-    const s = toggleSetting(toggleSetting(toggleSetting(changed, 'hasDip'), 'hasBar'), 'hasRings');
+    const s = (['hasDip', 'hasBar', 'hasRings', 'hasAnchor'] as const).reduce(
+      (state, kind) => toggleSetting(state, kind),
+      changed
+    );
     assert.deepEqual(startOver(s), {
       ...fresh(),
-      settings: { ...fresh().settings, hasDip: true, hasBar: true, hasRings: true },
+      settings: {
+        ...fresh().settings,
+        hasDip: true,
+        hasBar: true,
+        hasRings: true,
+        hasAnchor: true,
+      },
     });
   });
 });

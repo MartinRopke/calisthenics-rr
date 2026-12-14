@@ -241,6 +241,12 @@ export const en = {
       on: 'Rings on: the ring ab rollouts come after the plank',
       off: 'Rings off: the anti-extension stays on the plank',
     },
+    hasAnchor: {
+      label: 'I have a band and a place to anchor my feet',
+      hint: 'Without them, the hinge stays on the single leg deadlift. With them, it moves on to the nordic curls.',
+      on: 'Band on: the nordic curls come after the single leg deadlift',
+      off: 'Band off: the hinge stays on the single leg deadlift',
+    },
     restMain: {
       label: 'Rest for strength',
       hint: 'Between sets of the pairs',

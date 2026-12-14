@@ -7,6 +7,7 @@ type Settings = Readonly<{
   hasBar: boolean;
   hasDip: boolean;
   hasRings: boolean;
+  hasAnchor: boolean;
   restMain: number;
   restCore: number;
   warmAlt?: Readonly<Record<string, string>>;
