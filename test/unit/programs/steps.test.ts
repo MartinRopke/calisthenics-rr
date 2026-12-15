@@ -6,7 +6,9 @@ import {
   isActive,
   restSeconds,
   warmupItems,
+  warmupVideoKey,
 } from '../../../src/programs/index.ts';
+import { ladderOf } from '../../../src/exercises/index.ts';
 import { defaultState } from '../../../src/history/index.ts';
 
 describe('workout structure', () => {
@@ -115,6 +117,20 @@ describe('warm-up', () => {
       "This is the level before today's",
       'Do it with clean technique, without rushing',
     ]);
+  });
+
+  it('shows the video of the level before today on a previous level extra', () => {
+    const s = defaultState();
+    s.levels.squat.idx = 3;
+    const extra = warmupItems(s).at(-1);
+    assert.ok(extra);
+    assert.equal(warmupVideoKey(extra), ladderOf(s, 'squat')[2]?.id);
+  });
+
+  it('shows the warm-up video of a fixed warm-up item', () => {
+    const first = warmupItems(defaultState())[0];
+    assert.ok(first);
+    assert.equal(warmupVideoKey(first), 'w.wrist');
   });
 });
 

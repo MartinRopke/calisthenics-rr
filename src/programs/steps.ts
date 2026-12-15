@@ -58,6 +58,9 @@ export const restSeconds = (state: Pick<ProgramState, 'settings'>, slot: Slot): 
   return slots[slot].core ? state.settings.restCore : state.settings.restMain;
 };
 
+// WHY: a warm-up item plays its own video, kept under w.<id>, unless it borrows a level's.
+export const warmupVideoKey = (item: WarmupItem): string => item.video ?? 'w.' + item.id;
+
 export const warmupItems = (state: ProgramState): readonly WarmupStep[] => {
   const alt = state.settings.warmAlt ?? {};
   const items: WarmupStep[] = warmup.map((w) => {
@@ -79,6 +82,7 @@ export const warmupItems = (state: ProgramState): readonly WarmupStep[] => {
       ...x,
       name: p.name,
       q: p.q,
+      video: p.id,
       how: ["This is the level before today's", 'Do it with clean technique, without rushing'],
     });
   });

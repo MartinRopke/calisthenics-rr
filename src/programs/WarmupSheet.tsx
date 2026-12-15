@@ -1,6 +1,7 @@
 import { Equipment, Video } from '../exercises/ui.ts';
 import { Sheet, SheetClose, useText } from '../shared/ui.ts';
 import type { WarmupItem } from './rr.ts';
+import { warmupVideoKey } from './steps.ts';
 
 // WHY: the sheet of one warm-up item: how much, how to do it and its video.
 export const WarmupSheet = ({
@@ -27,7 +28,7 @@ export const WarmupSheet = ({
       {item.q ? (
         <>
           <h3>{text.sheet.video}</h3>
-          <Video videoKey={'w.' + item.id} query={item.q} />
+          <Video videoKey={warmupVideoKey(item)} query={item.q} />
         </>
       ) : null}
       <SheetClose onClose={onClose} />
