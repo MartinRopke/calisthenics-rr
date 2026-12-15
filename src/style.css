@@ -2225,3 +2225,11 @@ html.no-scroll {
     box-shadow: 0 7px 0 var(--accent-deep);
   }
 }
+/* WHY: the summary scrolls, so its Done bar sticks to the bottom like the bar of the other workout screens. */
+.w-body.scrolls > .w-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto !important;
+  padding-top: 12px;
+  background: var(--bg);
+}

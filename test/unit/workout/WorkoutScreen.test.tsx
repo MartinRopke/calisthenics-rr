@@ -334,4 +334,10 @@ describe('the workout screen', () => {
     await user.click(button('Close'));
     expect(calls).toStrictEqual(['close']);
   });
+  it('closes the summary with the Done button at the bottom', async () => {
+    const summary: Summary = { durationSec: 0, promotions: [], entries: {} };
+    const { calls, user } = renderScreen(after(['begin', 'finish']), T0, summary);
+    await user.click(button('Done'));
+    expect(calls).toStrictEqual(['close']);
+  });
 });
