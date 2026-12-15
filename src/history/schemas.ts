@@ -56,6 +56,7 @@ export const SettingsPatchSchema = fieldByField(
     hasBar: z.boolean().exactOptional(),
     hasDip: z.boolean().exactOptional(),
     hasRings: z.boolean().exactOptional(),
+    hasAnchor: z.boolean().exactOptional(),
     restMain: numeric.exactOptional(),
     restCore: numeric.exactOptional(),
     warmAlt: z.record(z.string(), z.string()).exactOptional(),
@@ -92,6 +93,7 @@ const level = z.object({
   std: z.string(),
   note: z.string(),
   needsRings: z.boolean().default(false),
+  needsAnchor: z.boolean().default(false),
   q: z.string(),
   lo: z.number(),
   hi: z.number(),
@@ -151,4 +153,5 @@ export const DraftSchema = z.object({
   pausedAt: nullableNumber,
   cue: z.string().nullable(),
   hasRings: z.boolean().exactOptional(),
+  hasAnchor: z.boolean().exactOptional(),
 }) satisfies z.ZodType<Workout>;

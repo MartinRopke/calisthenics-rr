@@ -59,6 +59,22 @@ describe('level promotion', () => {
     assert.equal(currentLevel(s, 'core_ae').name, 'Ring ab rollouts');
   });
 
+  it('stays on the single leg deadlift at 3x8 without a place to anchor the feet', () => {
+    const s = defaultState();
+    s.levels.hinge.idx = 1;
+    const r = finish(s, mkW(s, { hinge: [8, 8, 8] }), '2026-11-16', 0);
+    assert.equal(r.promotions.length, 0);
+    assert.equal(currentLevel(s, 'hinge').name, 'Single leg deadlift');
+  });
+
+  it('moves on to the nordic curl negatives with a band and a place to anchor the feet', () => {
+    const s = defaultState();
+    s.levels.hinge.idx = 1;
+    const r = finish(s, { ...mkW(s, { hinge: [8, 8, 8] }), hasAnchor: true }, '2026-11-16', 0);
+    assert.equal(r.promotions.length, 1);
+    assert.equal(currentLevel(s, 'hinge').name, 'Banded nordic curl negative');
+  });
+
   it('uses a rep range of 8 to 12 for core and promotes at 12', () => {
     const s = defaultState();
     s.levels.core_ex.idx = 0;

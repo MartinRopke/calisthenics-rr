@@ -11,6 +11,7 @@ export type Level = Readonly<{
   std: string;
   note: string;
   needsRings: boolean;
+  needsAnchor: boolean;
   q: string;
   lo: number;
   hi: number;
@@ -38,6 +39,7 @@ type LevelOptions = Readonly<{
   std?: string;
   note?: string;
   needsRings?: boolean;
+  needsAnchor?: boolean;
   q?: string;
 }>;
 
@@ -59,6 +61,7 @@ const mk = (id: string, name: string, kind: Kind, opts: LevelOptions = {}): Leve
     std: opts.std ?? 'Standard',
     note: opts.note ?? '',
     needsRings: opts.needsRings ?? false,
+    needsAnchor: opts.needsAnchor ?? false,
     q: opts.q ?? name,
     lo: kind === 'hold' ? 10 : core ? 8 : 5,
     hi: kind === 'hold' ? 30 : core ? 12 : 8,
@@ -442,6 +445,7 @@ export const LADDERS = {
             cues: ['If you lack balance, rest a hand on a surface or widen your stance'],
           }),
           mk('hinge.nn', 'Banded nordic curl negative', 'reps', {
+            needsAnchor: true,
             q: 'banded nordic curl negative',
             equip: 'resistance band and something sturdy to anchor your feet',
             cues: [
@@ -452,6 +456,7 @@ export const LADDERS = {
             ],
           }),
           mk('hinge.nc', 'Banded nordic curl', 'reps', {
+            needsAnchor: true,
             q: 'banded nordic curl',
             equip: 'resistance band and something sturdy to anchor your feet',
             cues: [
@@ -460,6 +465,7 @@ export const LADDERS = {
             ],
           }),
           mk('hinge.nord', 'Nordic curl', 'reps', {
+            needsAnchor: true,
             q: 'nordic hamstring curl',
             equip: 'something sturdy to anchor your feet',
             cues: ['Squeeze the glutes, go down and come up without piking at the hips'],

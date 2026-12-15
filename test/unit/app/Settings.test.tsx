@@ -75,6 +75,15 @@ describe('the Settings screen', () => {
     expect(store.getState().data.settings.hasRings).toBe(true);
   });
 
+  it('turns the band and anchor on and says the nordic curls can come', async () => {
+    const { user, toasts, store } = renderSettings();
+    await user.click(
+      screen.getByRole('switch', { name: 'I have a band and a place to anchor my feet' })
+    );
+    expect(toasts).toStrictEqual(['Band on: the nordic curls come after the single leg deadlift']);
+    expect(store.getState().data.settings.hasAnchor).toBe(true);
+  });
+
   it('says the dip leaves the workout when the dip setup is turned off', async () => {
     const data = { ...defaultState(), settings: { ...defaultState().settings, hasDip: true } };
     const { user, toasts } = renderSettings({ data });

@@ -34,6 +34,7 @@ export type FinishInput = Readonly<{
   logged: Readonly<Partial<Record<Slot, LoggedSets>>>;
   warmDone?: number;
   hasRings?: boolean;
+  hasAnchor?: boolean;
 }>;
 
 const mastered = (level: Level, sets: readonly (number | null)[]): boolean => {
@@ -41,6 +42,11 @@ const mastered = (level: Level, sets: readonly (number | null)[]): boolean => {
   for (const done of sets) if ((done ?? 0) < level.hi) return false;
   return true;
 };
+
+// WHY: without the equipment the next level needs, the exercise stays on its level, as the plank
+// does until the rollouts and the single leg deadlift until the nordic curls.
+const hasEquipment = (W: FinishInput, next: Level): boolean =>
+  (W.hasRings === true || !next.needsRings) && (W.hasAnchor === true || !next.needsAnchor);
 
 export const finishWorkout = (
   state: LevelsState,
@@ -67,8 +73,7 @@ export const finishWorkout = (
       targets: l.targets.slice(),
     };
     const next = lad[idx + 1];
-    // WHY: without rings the exercise stays on its level, as the plank does until the rollouts.
-    if (next && mastered(level, e.sets) && (W.hasRings || !next.needsRings)) {
+    if (next && mastered(level, e.sets) && hasEquipment(W, next)) {
       e.promotedTo = next.name;
       levels[slot] = { ...levels[slot], idx: idx + 1 };
       promotions.push({ slot, from: level.name, to: next.name });
